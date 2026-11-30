@@ -1,10 +1,11 @@
 --[[
-    Eazy UI v0.9.78
+    Eazy UI v0.9.79
     Open-source Roblox GUI library with minimal dependencies.
     Join our discord!: https://discord.gg/9VE4PXFDSg
 ]]
+
 local EZ = {}
-EZ.Version = "0.9.78"
+EZ.Version = "0.9.79"
 local EZ_Destroyed = false
 
 local TweenService = game:GetService("TweenService")
@@ -2001,6 +2002,7 @@ function EZ_Canvas.CreateManager(frame, window)
             end
             entry.restoreQueued = false
             unobserve(snapshot)
+            if snapshots[entry] and snapshots[entry] ~= snapshot then queuePendingRestore(entry) end
         end)
     end
 
@@ -2026,6 +2028,31 @@ function EZ_Canvas.CreateManager(frame, window)
         local entry = byScroll[scroll]
         local snapshot = entry and snapshots[entry]
         if snapshot then snapshots[entry] = nil; unobserve(snapshot) end
+    end
+    function manager:GetPosition(scroll)
+        local entry = byScroll[scroll]
+        local snapshot = entry and snapshots[entry]
+        if snapshot and not snapshot.cancelled then return snapshot.position end
+        return scroll and scroll.CanvasPosition
+    end
+    function manager:RestorePosition(scroll, position)
+        local entry = byScroll[scroll]
+        if not entry or not position then return end
+        local previous = snapshots[entry]
+        if previous then unobserve(previous) end
+        local snapshot = { position = position, atBottom = false }
+        snapshots[entry] = snapshot
+        if canMeasure(entry) then
+            observe(entry, snapshot)
+            scroll.CanvasPosition = position
+        end
+        requestCanvas(entry)
+        task.defer(function()
+            if snapshots[entry] == snapshot and not snapshot.cancelled and canMeasure(entry) then
+                scroll.CanvasPosition = position
+            end
+        end)
+        queuePendingRestore(entry)
     end
     function manager:Suspend()
         generation = generation + 1
@@ -4211,6 +4238,7 @@ function EZ:CreateWindow(options)
         local mobileSearchHeader, compactSearchOpen = false, false
         local searchValue = ""
         local searchGlobal = searchEnabled and (options.SearchScope == "global" or options.SearchScope == "all") or false
+        local searchScrollPositions = {}
         local globalGroupPool, globalResultPool = {}, {}
         local refreshQueued = false
 
@@ -4439,6 +4467,7 @@ function EZ:CreateWindow(options)
 
         local function applySearch(resetScroll)
             if EZ_Destroyed or not frame.Parent then return end
+            if resetScroll then table.clear(searchScrollPositions) end
             local query = EZ_SearchText(searchValue):gsub("^%s+", ""):gsub("%s+$", "")
             local useGlobal = searchGlobal and query ~= "" and globalResults ~= nil
             local count
@@ -4869,10 +4898,21 @@ function EZ:CreateWindow(options)
             if scope ~= "tab" and scope ~= "global" then return false, "Expected tab or global" end
             if scope == "global" and not searchEnabled then return false, "Search UI is disabled" end
             if searchGlobal == (scope == "global") then return true end
+            local filtered = searchValue:match("%S") ~= nil
+            local page = activeData and activeData.Page
+            local source = filtered and (searchGlobal and globalResults or page)
+            local position = source and canvasManager:GetPosition(source)
+            if source then
+                if position then searchScrollPositions[source] = position end
+                canvasManager:Forget(source)
+            end
             restoreSearch(activeData)
             searchGlobal = scope == "global"
             updateScopeText()
-            applySearch(true)
+            applySearch(false)
+            local target = filtered and (searchGlobal and globalResults or page)
+            local targetPosition = target and (searchScrollPositions[target] or position)
+            if target and target ~= source and targetPosition then canvasManager:RestorePosition(target, targetPosition) end
             if not silent and self.AutoSave and self._ScheduleSave then self:_ScheduleSave(self.CurrentConfig) end
             return true
         end
