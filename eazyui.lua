@@ -1,5 +1,5 @@
 --[[
-    Eazy UI v0.9.85
+    Eazy UI v0.9.87
     Open-source Roblox GUI library with minimal dependencies.
     Join our discord!: https://discord.gg/9VE4PXFDSg
 ]]
