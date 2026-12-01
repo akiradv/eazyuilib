@@ -1,11 +1,11 @@
 --[[
-    Eazy UI v0.9.84
+    Eazy UI v0.9.85
     Open-source Roblox GUI library with minimal dependencies.
     Join our discord!: https://discord.gg/9VE4PXFDSg
 ]]
 
 local EZ = {}
-EZ.Version = "0.9.84"
+EZ.Version = "0.9.85"
 local EZ_Destroyed = false
 
 local TweenService = game:GetService("TweenService")
@@ -386,20 +386,20 @@ end
 
 local EZ_Themes = {
     Default = {
-        Background = EZ_C(15, 16, 20),
-        Card = EZ_C(24, 26, 31),
-        CardHover = EZ_C(35, 38, 44),
-        Border = EZ_C(65, 68, 75),
-        BorderHover = EZ_C(86, 90, 99),
-        TabActive = EZ_C(52, 39, 32),
-        Text = EZ_C(240, 241, 243),
-        TextDim = EZ_C(166, 169, 178),
-        Accent = EZ_C(247, 147, 82),
-        AccentDim = EZ_C(204, 108, 52),
+        Background = EZ_C(16, 17, 20),
+        Card = EZ_C(26, 27, 31),
+        CardHover = EZ_C(40, 41, 46),
+        Border = EZ_C(70, 72, 79),
+        BorderHover = EZ_C(89, 91, 99),
+        TabActive = EZ_C(52, 53, 58),
+        Text = EZ_C(242, 243, 245),
+        TextDim = EZ_C(168, 170, 178),
+        Accent = EZ_C(232, 234, 238),
+        AccentDim = EZ_C(177, 180, 188),
         Success = EZ_C(115, 200, 150),
         Warning = EZ_C(240, 180, 90),
         Error = EZ_C(230, 95, 95),
-        Info = EZ_C(247, 147, 82),
+        Info = EZ_C(186, 200, 224),
         Radius = 10,
         RadiusWindow = 16,
     },
@@ -1598,7 +1598,12 @@ EZ_DropdownPad.PaddingBottom = UDim.new(0, 4)
 EZ_DropdownPad.Parent = EZ_DropdownList
 
 local EZ_DropdownCurrent = nil
-local EZ_DropdownTransition = 0
+local EZ_DropdownTransition = { Version = 0, Tween = nil }
+function EZ_DropdownTransition.CancelTween()
+    local tween = EZ_DropdownTransition.Tween
+    EZ_DropdownTransition.Tween = nil
+    if tween then pcall(function() tween:Cancel() end) end
+end
 EZ_Paint(function()
     EZ_DropdownList.ScrollBarImageColor3 = EZ_Theme.BorderHover
     if EZ_DropdownCurrent and EZ_DropdownCurrent.refreshTheme then EZ_DropdownCurrent.refreshTheme() end
@@ -1609,23 +1614,35 @@ EZ_OnLocaleChange(function()
     if EZ_DropdownCurrent and EZ_DropdownCurrent.refreshOptions then EZ_DropdownCurrent.refreshOptions() end
 end)
 
-local function EZ_CloseDropdown()
-    if not EZ_DropdownCurrent then return end
+local function EZ_CloseDropdown(immediate)
     local prev = EZ_DropdownCurrent
+    if not prev and not immediate then return end
     EZ_DropdownCurrent = nil
-    EZ_DropdownTransition = EZ_DropdownTransition + 1
-    local version = EZ_DropdownTransition
-    prev.refreshOptions, prev.refreshTheme = nil, nil
-    local focused = UserInputService:GetFocusedTextBox()
-    if focused and focused:IsDescendantOf(EZ_DropdownPopup) then focused:ReleaseFocus() end
-    if prev.sign and prev.sign.Parent then
-        EZ_Animate(prev.sign, EZ_Ease.Med, { Rotation = 0 }):Play()
+    EZ_DropdownTransition.Version = EZ_DropdownTransition.Version + 1
+    local version = EZ_DropdownTransition.Version
+    EZ_DropdownTransition.CancelTween()
+    if prev then
+        prev.refreshOptions, prev.refreshTheme = nil, nil
+        local focused = UserInputService:GetFocusedTextBox()
+        if focused and focused:IsDescendantOf(EZ_DropdownPopup) then focused:ReleaseFocus() end
+        if prev.sign and prev.sign.Parent then
+            EZ_Animate(prev.sign, EZ_Ease.Med, { Rotation = 0 }):Play()
+        end
+    end
+    if immediate then
+        EZ_DropdownPopup.Visible = false
+        return
     end
     local w = EZ_DropdownPopup.Size.X.Offset
-    EZ_Animate(EZ_DropdownPopup, TweenInfo.new(0.15, Enum.EasingStyle.Quint), { Size = UDim2.fromOffset(w, 0) }):Play()
-    task.delay(0.16, function()
-        if not EZ_Destroyed and version == EZ_DropdownTransition and not EZ_DropdownCurrent then EZ_DropdownPopup.Visible = false end
+    local tween = EZ_Animate(EZ_DropdownPopup, TweenInfo.new(0.15, Enum.EasingStyle.Quint), { Size = UDim2.fromOffset(w, 0) })
+    EZ_DropdownTransition.Tween = tween
+    tween.Completed:Connect(function(state)
+        if state == Enum.PlaybackState.Completed and not EZ_Destroyed and version == EZ_DropdownTransition.Version and not EZ_DropdownCurrent then
+            EZ_DropdownPopup.Visible = false
+            if EZ_DropdownTransition.Tween == tween then EZ_DropdownTransition.Tween = nil end
+        end
     end)
+    tween:Play()
 end
 
 local function EZ_OpenDropdown(entry)
@@ -1641,7 +1658,8 @@ local function EZ_OpenDropdown(entry)
         EZ_DropdownCurrent.refreshOptions, EZ_DropdownCurrent.refreshTheme = nil, nil
     end
     EZ_DropdownCurrent = entry
-    EZ_DropdownTransition = EZ_DropdownTransition + 1
+    EZ_DropdownTransition.Version = EZ_DropdownTransition.Version + 1
+    EZ_DropdownTransition.CancelTween()
     for _, child in ipairs(EZ_DropdownList:GetChildren()) do
         if child:IsA("TextButton") or child:IsA("TextBox") then child:Destroy() end
     end
@@ -1808,7 +1826,12 @@ local function EZ_OpenDropdown(entry)
     if entry.sign then
         EZ_Animate(entry.sign, EZ_Ease.Med, { Rotation = 180 }):Play()
     end
-    EZ_Animate(EZ_DropdownPopup, EZ_Ease.Med, { Size = UDim2.fromOffset(popW, popH) }):Play()
+    local tween = EZ_Animate(EZ_DropdownPopup, EZ_Ease.Med, { Size = UDim2.fromOffset(popW, popH) })
+    EZ_DropdownTransition.Tween = tween
+    tween.Completed:Connect(function()
+        if EZ_DropdownTransition.Tween == tween then EZ_DropdownTransition.Tween = nil end
+    end)
+    tween:Play()
 end
 
 EZ_ConnectGlobal(UserInputService.InputBegan, function(input, processed)
@@ -1822,7 +1845,8 @@ EZ_ConnectGlobal(UserInputService.InputBegan, function(input, processed)
         if not current.trigger or not current.trigger.Parent then
             EZ_DropdownCurrent = nil
             current.refreshOptions, current.refreshTheme = nil, nil
-            EZ_DropdownTransition = EZ_DropdownTransition + 1
+            EZ_DropdownTransition.Version = EZ_DropdownTransition.Version + 1
+            EZ_DropdownTransition.CancelTween()
             EZ_DropdownPopup.Visible = false
             return
         end
@@ -3515,6 +3539,7 @@ function EZ:CreateWindow(options)
     sidebarTextSize = math.clamp(sidebarTextSize, 12, 20)
     local sectionTextCase = type(options.SectionTextCase) == "string" and options.SectionTextCase:lower() or "original"
     local layoutOptions = type(options.Layout) == "table" and options.Layout or {}
+    local EZ_AllowTwoColumns = layoutOptions.TwoColumns == true or tonumber(layoutOptions.Columns) == 2
     local EZ_PagePadding = math.clamp(tonumber(layoutOptions.PagePadding) or 16, 8, 32)
     local EZ_HeaderGap = math.max(4, math.floor(EZ_PagePadding / 4))
     local EZ_ColumnGap = math.clamp(tonumber(layoutOptions.ColumnGap) or 16, 6, 32)
@@ -3825,22 +3850,28 @@ function EZ:CreateWindow(options)
         local titleSurface = Instance.new("Frame")
         titleSurface.Name = "EZ_TitleSurface"
         titleSurface.Size = UDim2.new(1, 0, 0, EZ_TITLEBAR_HEIGHT)
-        titleSurface.BackgroundColor3 = EZ_Theme.Background:Lerp(EZ_Theme.Card, 0.65)
         titleSurface.BorderSizePixel = 0
         titleSurface.Parent = frame
-        EZ_RegTrans(titleSurface, EZ_TransparencyStrength)
         local contentSurface = Instance.new("Frame")
         contentSurface.Name = "EZ_ContentSurface"
         contentSurface.Position = UDim2.fromOffset(0, EZ_TITLEBAR_HEIGHT)
         contentSurface.Size = UDim2.new(1, 0, 1, -EZ_TITLEBAR_HEIGHT)
-        contentSurface.BackgroundColor3 = EZ_Theme.Background
         contentSurface.BorderSizePixel = 0
         contentSurface.Parent = frame
-        EZ_RegTrans(contentSurface, EZ_TransparencyStrength)
-        EZ_Paint(function()
+        local windowGradient = Instance.new("UIGradient")
+        windowGradient.Name = "EZ_WindowGlassGradient"
+        windowGradient.Rotation = 90
+        windowGradient.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.new(0.96, 0.96, 0.96))
+        windowGradient.Parent = contentSurface
+        local function paintWindowGlass()
+            local transparency = math.clamp(EZ_GlobalTransparency * EZ_TransparencyStrength, 0, 0.9)
             titleSurface.BackgroundColor3 = EZ_Theme.Background:Lerp(EZ_Theme.Card, 0.65)
-            contentSurface.BackgroundColor3 = EZ_Theme.Background
-        end, frame)
+            contentSurface.BackgroundColor3 = EZ_Theme.Background:Lerp(EZ_Theme.Text, 0.035)
+            titleSurface.BackgroundTransparency = transparency
+            contentSurface.BackgroundTransparency = transparency
+        end
+        paintWindowGlass()
+        EZ_Paint(paintWindowGlass, frame)
 
         local EZ_BaseSize = Vector2.new(EZ_Size.X.Offset > 0 and EZ_Size.X.Offset or 760, EZ_Size.Y.Offset > 0 and EZ_Size.Y.Offset or 500)
         local windowInteraction = {}
@@ -3955,23 +3986,11 @@ function EZ:CreateWindow(options)
         EZ_RegTrans(tline, 1)
         EZ_Paint(function() tline.BackgroundColor3 = EZ_Theme.Border end)
 
-        local titleMark = Instance.new("Frame")
-        titleMark.Name = "EZ_TitleMark"
-        titleMark.AnchorPoint = Vector2.new(0, 0.5)
-        titleMark.Position = UDim2.new(0, 14, 0.5, 0)
-        titleMark.Size = UDim2.fromOffset(3, 22)
-        titleMark.BackgroundColor3 = EZ_Theme.Accent
-        titleMark.BorderSizePixel = 0
-        titleMark.Active = false
-        titleMark.Parent = titlebar
-        EZ_AddRadius(titleMark, 2)
-        EZ_Paint(function() titleMark.BackgroundColor3 = EZ_Theme.Accent end, titleMark)
-
         local tholder = Instance.new("Frame")
         tholder.BackgroundTransparency = 1
         tholder.ClipsDescendants = true
-        tholder.Position = UDim2.fromOffset(28, 0)
-        tholder.Size = UDim2.new(0.4, -28, 1, 0)
+        tholder.Position = UDim2.fromOffset(16, 0)
+        tholder.Size = UDim2.new(0.4, -16, 1, 0)
         tholder.Parent = titlebar
 
         local tlabel = Instance.new("TextLabel")
@@ -3990,8 +4009,8 @@ function EZ:CreateWindow(options)
 
         local slabel = Instance.new("TextLabel")
         slabel.Name = "EZ_TitleSubtitle"
-        slabel.Position = UDim2.fromOffset(28, 29)
-        slabel.Size = UDim2.new(0.4, -28, 0, 15)
+        slabel.Position = UDim2.fromOffset(16, 29)
+        slabel.Size = UDim2.new(0.4, -16, 0, 15)
         slabel.BackgroundTransparency = 1
         slabel.Text = EZ_TranslateText(EZ_SubTitle)
         slabel.Font = EZ_Brand.FontBody
@@ -4047,14 +4066,14 @@ function EZ:CreateWindow(options)
             local shrinking = EZ_Window.Minimized and EZ_Window.MinimizeMode == "shrink"
             local controlsWidth = searchEnabled and 94 or 50
             local showVersion = width >= 420 and not shrinking
-            local right = math.max(28, width - controlsWidth - (showVersion and 64 or 0))
-            local available = math.max(0, right - 28)
+            local right = math.max(16, width - controlsWidth - (showVersion and 64 or 0))
+            local available = math.max(0, right - 16)
             local showSubtitle = width >= 220 and EZ_TranslateText(EZ_SubTitle) ~= "" and not shrinking
-            tholder.Position = UDim2.fromOffset(28, 0)
+            tholder.Position = UDim2.fromOffset(16, 0)
             tholder.Size = UDim2.fromOffset(available, EZ_TITLEBAR_HEIGHT)
             tlabel.Position = UDim2.fromOffset(0, showSubtitle and 7 or 0)
             tlabel.Size = showSubtitle and UDim2.new(1, 0, 0, 20) or UDim2.fromScale(1, 1)
-            slabel.Position = UDim2.fromOffset(28, 29)
+            slabel.Position = UDim2.fromOffset(16, 29)
             slabel.Size = UDim2.fromOffset(available, 15)
             slabel.Visible = showSubtitle
             titleVersion.AnchorPoint = Vector2.new(1, 0.5)
@@ -4095,13 +4114,13 @@ function EZ:CreateWindow(options)
         end, minbtn)
 
         local function EZ_DockMuted()
-            return EZ_Theme.TextDim:Lerp(EZ_Theme.Text, 0.16)
+            return EZ_Theme.TextDim:Lerp(EZ_Theme.Text, 0.24)
         end
         local function EZ_DockActiveColor()
-            return EZ_Theme.CardHover:Lerp(EZ_Theme.Accent, 0.14)
+            return EZ_Theme.CardHover:Lerp(EZ_Theme.Accent, 0.12)
         end
         local function EZ_DockActiveTransparency()
-            return math.clamp(0.12 + EZ_GlobalTransparency * 0.35, 0, 0.9)
+            return math.clamp(0.20 + EZ_GlobalTransparency * 0.35, 0, 0.9)
         end
         local sidebar = Instance.new("Frame")
         sidebar.Name = "EZ_Dock"
@@ -4122,14 +4141,19 @@ function EZ:CreateWindow(options)
         glass.ZIndex = 20
         glass.Parent = sidebar
         EZ_AddRadius(glass, 12)
+        local glassGradient = Instance.new("UIGradient")
+        glassGradient.Name = "EZ_DockGlassGradient"
+        glassGradient.Rotation = 90
+        glassGradient.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.new(0.9, 0.9, 0.9))
+        glassGradient.Parent = glass
         local glassStroke = Instance.new("UIStroke")
         glassStroke.Thickness = 1
         glassStroke.Parent = glass
         local function paintGlass()
-            glass.BackgroundColor3 = EZ_Theme.Card
-            glass.BackgroundTransparency = math.clamp(EZ_GlobalTransparency * 0.45, 0, 0.9)
-            glassStroke.Color = EZ_Theme.Border
-            glassStroke.Transparency = math.clamp(0.4 + EZ_GlobalTransparency * 0.25, 0, 1)
+            glass.BackgroundColor3 = EZ_Theme.Card:Lerp(EZ_Theme.Text, 0.10)
+            glass.BackgroundTransparency = math.clamp(0.14 + EZ_GlobalTransparency * 0.36, 0, 0.9)
+            glassStroke.Color = EZ_Theme.Text:Lerp(EZ_Theme.Border, 0.55)
+            glassStroke.Transparency = math.clamp(0.72 + EZ_GlobalTransparency * 0.1, 0, 1)
         end
         paintGlass()
         EZ_Paint(paintGlass, glass)
@@ -4175,17 +4199,6 @@ function EZ:CreateWindow(options)
         local dockRight = dockButton("EZ_DockRight", "›")
         local dockMore = dockButton("EZ_DockMore", "•••")
         dockMore.TextSize = 15
-        local dockSeparator = Instance.new("Frame")
-        dockSeparator.Name = "EZ_DockMoreDivider"
-        dockSeparator.AnchorPoint = Vector2.new(0.5, 0.5)
-        dockSeparator.Size = UDim2.fromOffset(1, 20)
-        dockSeparator.BackgroundColor3 = EZ_Theme.Border
-        dockSeparator.BackgroundTransparency = 0.35
-        dockSeparator.BorderSizePixel = 0
-        dockSeparator.Active = false
-        dockSeparator.ZIndex = 23
-        dockSeparator.Parent = sidebar
-        EZ_Paint(function() dockSeparator.BackgroundColor3 = EZ_Theme.Border end, dockSeparator)
         EZ_Paint(function()
             for _, button in ipairs({ dockLeft, dockRight, dockMore }) do
                 button.BackgroundColor3 = EZ_Theme.CardHover
@@ -4452,6 +4465,22 @@ function EZ:CreateWindow(options)
 
         local registry = {}
         local activeData = nil
+        local function cancelDockAnimations(data)
+            if not data or not data.DockTweens then return end
+            for _, tween in pairs(data.DockTweens) do pcall(function() tween:Cancel() end) end
+            table.clear(data.DockTweens)
+        end
+        local function animateDock(data, key, target, info, properties)
+            data.DockTweens = data.DockTweens or {}
+            local previous = data.DockTweens[key]
+            if previous then pcall(function() previous:Cancel() end) end
+            local tween = EZ_Animate(target, info, properties)
+            data.DockTweens[key] = tween
+            tween.Completed:Connect(function()
+                if data.DockTweens and data.DockTweens[key] == tween then data.DockTweens[key] = nil end
+            end)
+            tween:Play()
+        end
         local function updateDockListFilter()
             local query = EZ_SearchText(dockSearch.Text):gsub("^%s+", ""):gsub("%s+$", "")
             local count = 0
@@ -4479,9 +4508,16 @@ function EZ:CreateWindow(options)
             table.insert(data.ResponsiveItems, update)
         end
         function EZ_Window:_refreshTabTransparency()
+            paintWindowGlass()
             paintGlass()
             for _, data in ipairs(registry) do
                 if data.Button.Parent then
+                    local tween = data.DockTweens and data.DockTweens.button
+                    if tween then
+                        data.DockTweens.button = nil
+                        pcall(function() tween:Cancel() end)
+                    end
+                    data.Button.BackgroundColor3 = data.Active and EZ_DockActiveColor() or EZ_Theme.CardHover
                     data.Button.BackgroundTransparency = data.Active and EZ_DockActiveTransparency() or 1
                 end
                 if data.PanelButton and data.PanelButton.Parent then
@@ -4795,21 +4831,7 @@ function EZ:CreateWindow(options)
             pageHeading.TextXAlignment = Enum.TextXAlignment.Left
             pageHeading.TextTruncate = Enum.TextTruncate.AtEnd
             pageHeading.Parent = content
-            local headingMark = Instance.new("Frame")
-            headingMark.Name = "EZ_PageHeadingMark"
-            headingMark.Position = UDim2.fromOffset(EZ_PagePadding, 13)
-            headingMark.Size = UDim2.fromOffset(3, 14)
-            headingMark.BackgroundColor3 = EZ_Theme.Accent
-            headingMark.BorderSizePixel = 0
-            headingMark.Active = false
-            headingMark.Visible = false
-            headingMark.Parent = content
-            EZ_AddRadius(headingMark, 2)
-
-            EZ_Paint(function()
-                pageHeading.TextColor3 = EZ_Theme.Text
-                headingMark.BackgroundColor3 = EZ_Theme.Accent
-            end, content)
+            EZ_Paint(function() pageHeading.TextColor3 = EZ_Theme.Text end, content)
 
             local compactSearchRing, compactSearchHandle
             if searchEnabled then
@@ -5076,7 +5098,6 @@ function EZ:CreateWindow(options)
                 local availableWidth = math.max(0, contentWidth - EZ_PagePadding * 2)
                 mobileSearchHeader = true
                 pageHeading.Visible = activeData ~= nil
-                headingMark.Visible = activeData ~= nil
                 if mobileSearchHeader and searchValue ~= "" then compactSearchOpen = true end
                 local stacked = (compact and (EZ_Window._layoutAutoScale or 1) >= 1) or contentWidth < EZ_PagePadding * 2 + EZ_MinColumnWidth * 1.5
                 local hintWidth, neededSearchWidth = 0, 0
@@ -5104,8 +5125,8 @@ function EZ:CreateWindow(options)
                 end
                 if mobileSearchHeader then
                     stacked = true
-                    pageHeading.Position = UDim2.fromOffset(EZ_PagePadding + 12, 8)
-                    pageHeading.Size = UDim2.new(1, -(2 * EZ_PagePadding + 12), 0, 24)
+                    pageHeading.Position = UDim2.fromOffset(EZ_PagePadding, 8)
+                    pageHeading.Size = UDim2.new(1, -(2 * EZ_PagePadding), 0, 24)
                     pageHeading.TextSize = compact and 16 or 17
                 else
                     pageHeading.Position = UDim2.fromOffset(EZ_PagePadding, stacked and 6 or (searchEnabled and 21 or 16))
@@ -5174,8 +5195,6 @@ function EZ:CreateWindow(options)
             if not pageHeading or not data then return end
             pageHeading.Text = data.Title
             pageHeading.Visible = true
-            local mark = content:FindFirstChild("EZ_PageHeadingMark")
-            if mark then mark.Visible = true end
             mobileTabTitle.Text = data.Title
         end
         function EZ_Window:SetSearch(value)
@@ -5429,6 +5448,7 @@ function EZ:CreateWindow(options)
         end
         local lastResponsiveCompact, lastResponsiveMobile, lastResponsiveScale, lastTwoColumns
         local function EZ_CanUseTwoColumns(sidebarWidth)
+            if not EZ_AllowTwoColumns then return false end
             local width = frame.Size.X.Offset - sidebarWidth
             if (EZ_Window._layoutAutoScale or 1) < 1 then
                 local minimum = EZ_PagePadding * 2 + EZ_ColumnGap + math.max(EZ_MinColumnWidth, 300) * 2
@@ -5501,8 +5521,6 @@ function EZ:CreateWindow(options)
             dockRight.Size = UDim2.fromOffset(arrowWidth, tabHeight)
             dockMore.Position = UDim2.fromOffset(actualWidth - padding - moreWidth, top)
             dockMore.Size = UDim2.fromOffset(moreWidth, tabHeight)
-            dockSeparator.Position = UDim2.fromOffset(actualWidth - padding - moreWidth - moreGap / 2, top + tabHeight / 2)
-            dockSeparator.Visible = actualWidth >= 100
             scrollDockTo(tabsContainer.CanvasPosition.X)
             if activeData then queueEnsureDock(activeData) end
 
@@ -5587,6 +5605,7 @@ function EZ:CreateWindow(options)
             local current = frame.Size
             if current == lastFrameSize then return end
             lastFrameSize = current
+            if frame:GetAttribute("EZ_ShrinkBusy") then return end
             local usable = EZ_ViewportUsable()
             local mobile = EZ_MobileViewport(usable)
             local scale = tonumber(frame:GetAttribute("EZ_Scale")) or EZ_Window.UIScale
@@ -5596,49 +5615,56 @@ function EZ:CreateWindow(options)
             updateResponsiveLayout()
         end)
 
+        local function animateSelection(data, active)
+            if not data then return end
+            data.Active = active
+            animateDock(data, "button", data.Button, EZ_Ease.Med, {
+                BackgroundColor3 = active and EZ_DockActiveColor() or EZ_Theme.CardHover,
+                BackgroundTransparency = active and EZ_DockActiveTransparency() or 1,
+            })
+            animateDock(data, "label", data.Label, EZ_Ease.Fast, {
+                TextColor3 = active and EZ_Theme.Text or EZ_DockMuted(),
+            })
+            data.IconInitial.TextColor3 = active and EZ_Theme.Accent or EZ_DockMuted()
+            if data.Icon then
+                animateDock(data, "icon", data.Icon, EZ_Ease.Fast, {
+                    ImageColor3 = active and EZ_Theme.Accent or EZ_DockMuted(),
+                })
+            end
+            if data.PanelButton then
+                data.PanelButton.BackgroundColor3 = active and EZ_DockActiveColor() or EZ_Theme.CardHover
+                data.PanelButton.BackgroundTransparency = active and EZ_DockActiveTransparency() or 1
+                data.PanelButton.TextColor3 = active and EZ_Theme.Text or EZ_DockMuted()
+            end
+        end
         selectTab = function(target)
+            if not target then return end
             EZ_CloseDropdown()
-            if activeData ~= target then restoreSearch(activeData) end
+            local previous = activeData
+            if previous ~= target then restoreSearch(previous) end
             activeData = target
             updatePageHeading(target)
             if EZ_Window._sidebarOpen then EZ_Window:SetSidebarCollapsed(true, true) end
             queueEnsureDock(target)
-            for _, d in ipairs(registry) do
-                local wasActive = d.Active
-                d.Active = (d == target)
-                if d.Active then
-                    if not wasActive then
-                        d.Page.Visible = true
-                        if d.PageTween then pcall(function() d.PageTween:Cancel() end) end
-                        d.Page.Position = UDim2.new(0.015, 0, 0, searchHeight)
-                        d.PageTween = EZ_Animate(d.Page, EZ_Ease.Med, {
-                            Position = UDim2.new(0, 0, 0, searchHeight)
-                        })
-                        d.PageTween:Play()
-                    end
-                else
-                    d.Page.Visible = false
+            if previous ~= target then
+                if previous then
+                    if previous.PageTween then pcall(function() previous.PageTween:Cancel() end); previous.PageTween = nil end
+                    previous.Page.Visible = false
+                    animateSelection(previous, false)
                 end
-                EZ_Animate(d.Button, TweenInfo.new(0.2, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
-                    BackgroundColor3 = d.Active and EZ_DockActiveColor() or EZ_Theme.CardHover,
-                    BackgroundTransparency = d.Active and EZ_DockActiveTransparency() or 1
-                }):Play()
-                EZ_Animate(d.Label, EZ_Ease.Fast, {
-                    TextColor3 = d.Active and EZ_Theme.Text or EZ_DockMuted()
-                }):Play()
-                if d.Icon then
-                    EZ_Animate(d.Icon, EZ_Ease.Fast, {
-                        ImageColor3 = d.Active and EZ_Theme.Accent or EZ_DockMuted()
-                    }):Play()
-                end
-                d.IconInitial.TextColor3 = d.Active and EZ_Theme.Accent or EZ_DockMuted()
-                d.Indicator.Visible = d.Active
-                d.Indicator.BackgroundColor3 = EZ_Theme.Accent
-                if d.PanelButton then
-                    d.PanelButton.BackgroundColor3 = d.Active and EZ_DockActiveColor() or EZ_Theme.CardHover
-                    d.PanelButton.BackgroundTransparency = d.Active and EZ_DockActiveTransparency() or 1
-                    d.PanelButton.TextColor3 = d.Active and EZ_Theme.Text or EZ_DockMuted()
-                end
+                target.Page.Visible = true
+                if target.PageTween then pcall(function() target.PageTween:Cancel() end) end
+                local offset = EZ_ReducedMotion and 0 or 6
+                target.Page.Position = UDim2.fromOffset(0, searchHeight + offset)
+                local tween = EZ_Animate(target.Page, EZ_Ease.Med, {
+                    Position = UDim2.fromOffset(0, searchHeight),
+                })
+                target.PageTween = tween
+                tween.Completed:Connect(function()
+                    if target.PageTween == tween then target.PageTween = nil end
+                end)
+                tween:Play()
+                animateSelection(target, true)
             end
             applySearch(searchValue:match("%S") ~= nil)
         end
@@ -5755,10 +5781,16 @@ function EZ:CreateWindow(options)
             frame.AnchorPoint = anchor
         end
 
-        local function restoreShrinkContents()
+        local function restoreShrinkContents(keepDockHidden)
             if not savedVisibility then return end
             for child, visible in pairs(savedVisibility) do
-                if child.Parent == frame then child.Visible = visible end
+                if child.Parent == frame then
+                    if keepDockHidden and child == sidebar then
+                        child.Visible = false
+                    else
+                        child.Visible = visible
+                    end
+                end
             end
         end
 
@@ -5782,6 +5814,7 @@ function EZ:CreateWindow(options)
             if originalAnchor then setAnchorPreservingTop(originalAnchor) end
             frame:SetAttribute("EZ_ShrinkBusy", false)
             shrinkPhase, savedVisibility, originalAnchor = nil, nil, nil
+            updateResponsiveLayout()
             if not EZ_Window.Minimized then recoverCanvases(minimizeVersion) end
         end
 
@@ -5914,6 +5947,8 @@ function EZ:CreateWindow(options)
                     setAnchorPreservingTop(Vector2.new(originalAnchor.X, 0))
                 end
                 shrinkPhase = "shrinking"
+                if savedVisibility[sidebar] == nil then savedVisibility[sidebar] = sidebar.Visible end
+                sidebar.Visible = false
                 local current = frame.Size
                 local target = UDim2.new(current.X.Scale, current.X.Offset, 0, EZ_TITLEBAR_HEIGHT)
                 shrinkTween = EZ_Animate(frame, EZ_Ease.Slow, { Size = target })
@@ -5929,17 +5964,19 @@ function EZ:CreateWindow(options)
                     end
                 end)
             else
-                restoreShrinkContents()
+                restoreShrinkContents(true)
                 shrinkPhase = "restoring"
                 shrinkTween = EZ_Animate(frame, EZ_Ease.Slow, { Size = expandedSize or UDim2.fromOffset(EZ_BaseSize.X, EZ_BaseSize.Y) })
                 shrinkTween:Play()
                 task.delay(EZ_ReducedMotion and 0.07 or 0.34, function()
                     if version ~= minimizeVersion or not frame.Parent or EZ_Window.Minimized or EZ_Window.MinimizeMode ~= "shrink" then return end
                     shrinkTween = nil
+                    restoreShrinkContents()
                     if windowInteraction.cancel then windowInteraction.cancel() end
                     if originalAnchor then setAnchorPreservingTop(originalAnchor) end
                     frame:SetAttribute("EZ_ShrinkBusy", false)
                     shrinkPhase, savedVisibility, originalAnchor = nil, nil, nil
+                    updateResponsiveLayout()
                     recoverCanvases(version)
                     if frame:GetAttribute("EZ_Moved") then
                         task.defer(function() if frame.Parent and not EZ_Window.Minimized then EZ_ClampToViewport(frame) end end)
@@ -5953,7 +5990,7 @@ function EZ:CreateWindow(options)
             if windowInteraction.cancel then windowInteraction.cancel() end
             minimizeVersion = minimizeVersion + 1
             local version = minimizeVersion
-            EZ_CloseDropdown()
+            EZ_CloseDropdown(true)
             if state and EZ_Window._sidebarOpen then EZ_Window:SetSidebarCollapsed(true, true) end
             if state then
                 cancelEnsureDock()
@@ -6181,19 +6218,6 @@ function EZ:CreateWindow(options)
             btn.Parent = tabsContainer
             EZ_AddRadius(btn, 8)
 
-            local indicator = Instance.new("Frame")
-            indicator.Name = "EZ_TabActiveIndicator"
-            indicator.AnchorPoint = Vector2.new(0.5, 1)
-            indicator.Position = UDim2.new(0.5, 0, 1, -3)
-            indicator.Size = UDim2.fromOffset(22, 2)
-            indicator.BackgroundColor3 = EZ_Theme.Accent
-            indicator.BorderSizePixel = 0
-            indicator.Active = false
-            indicator.Visible = false
-            indicator.ZIndex = 24
-            indicator.Parent = btn
-            EZ_AddRadius(indicator, 1)
-
             local iconInitial = Instance.new("TextLabel")
             iconInitial.Name = "EZ_TabIconInitial"
             iconInitial.ZIndex = 24
@@ -6234,7 +6258,7 @@ function EZ:CreateWindow(options)
             lbl.Parent = btn
 
             data.Button = btn; data.Label = lbl; data.Page = nil; data.Icon = iconLbl
-            data.IconInitial = iconInitial; data.Indicator = indicator; data.Active = false; data.Title = EZ_TranslateText(tabTitle)
+            data.IconInitial = iconInitial; data.Active = false; data.Title = EZ_TranslateText(tabTitle)
             data.DockSearchText = EZ_SearchText(data.Title .. " " .. EZ_SearchOriginal(tabTitle))
             local panelButton = Instance.new("TextButton")
             panelButton.Name = "EZ_DockItem"
@@ -6270,12 +6294,11 @@ function EZ:CreateWindow(options)
             end)
 
             EZ_Paint(function()
+                cancelDockAnimations(data)
                 btn.BackgroundColor3 = data.Active and EZ_DockActiveColor() or EZ_Theme.CardHover
                 btn.BackgroundTransparency = data.Active and EZ_DockActiveTransparency() or 1
                 iconInitial.TextColor3 = data.Active and EZ_Theme.Accent or EZ_DockMuted()
                 lbl.TextColor3 = data.Active and EZ_Theme.Text or EZ_DockMuted()
-                indicator.Visible = data.Active
-                indicator.BackgroundColor3 = EZ_Theme.Accent
                 if iconLbl and iconLbl:IsA("ImageLabel") then
                     iconLbl.ImageColor3 = data.Active and EZ_Theme.Accent or EZ_DockMuted()
                 end
@@ -6359,21 +6382,21 @@ function EZ:CreateWindow(options)
 
             btn.MouseEnter:Connect(function()
                 if not data.Active then
-                    EZ_Animate(btn, EZ_Ease.Fast, { BackgroundTransparency = 0.7 + EZ_GlobalTransparency * 0.15 }):Play()
-                    EZ_Animate(lbl, EZ_Ease.Fast, { TextColor3 = EZ_Theme.Text }):Play()
-                    EZ_Animate(iconInitial, EZ_Ease.Fast, { TextColor3 = EZ_Theme.Text }):Play()
+                    animateDock(data, "button", btn, EZ_Ease.Fast, { BackgroundColor3 = EZ_Theme.CardHover, BackgroundTransparency = 0.7 + EZ_GlobalTransparency * 0.15 })
+                    animateDock(data, "label", lbl, EZ_Ease.Fast, { TextColor3 = EZ_Theme.Text })
+                    iconInitial.TextColor3 = EZ_Theme.Text
                     if iconLbl and iconLbl:IsA("ImageLabel") then
-                        EZ_Animate(iconLbl, EZ_Ease.Fast, { ImageColor3 = EZ_Theme.Text }):Play()
+                        animateDock(data, "icon", iconLbl, EZ_Ease.Fast, { ImageColor3 = EZ_Theme.Text })
                     end
                 end
             end)
             btn.MouseLeave:Connect(function()
                 if not data.Active then
-                    EZ_Animate(btn, EZ_Ease.Fast, { BackgroundTransparency = 1 }):Play()
-                    EZ_Animate(lbl, EZ_Ease.Fast, { TextColor3 = EZ_DockMuted() }):Play()
-                    EZ_Animate(iconInitial, EZ_Ease.Fast, { TextColor3 = EZ_DockMuted() }):Play()
+                    animateDock(data, "button", btn, EZ_Ease.Fast, { BackgroundTransparency = 1 })
+                    animateDock(data, "label", lbl, EZ_Ease.Fast, { TextColor3 = EZ_DockMuted() })
+                    iconInitial.TextColor3 = EZ_DockMuted()
                     if iconLbl and iconLbl:IsA("ImageLabel") then
-                        EZ_Animate(iconLbl, EZ_Ease.Fast, { ImageColor3 = EZ_DockMuted() }):Play()
+                        animateDock(data, "icon", iconLbl, EZ_Ease.Fast, { ImageColor3 = EZ_DockMuted() })
                     end
                 end
             end)
@@ -6507,24 +6530,13 @@ function EZ:CreateWindow(options)
                 separator.Parent = holder
                 EZ_RegTrans(separator, 1)
 
-                local sectionMark = Instance.new("Frame")
-                sectionMark.Name = "EZ_SectionMark"
-                sectionMark.AnchorPoint = Vector2.new(0, 0.5)
-                sectionMark.Position = UDim2.new(0, 14, 0.5, 0)
-                sectionMark.Size = UDim2.fromOffset(3, 13)
-                sectionMark.BackgroundColor3 = EZ_Theme.Accent
-                sectionMark.BorderSizePixel = 0
-                sectionMark.Active = false
-                sectionMark.Parent = holder
-                EZ_AddRadius(sectionMark, 2)
-
                 local t = Instance.new("TextLabel")
-                t.Size = UDim2.new(1, -60, 1, 0)
-                t.Position = UDim2.new(0, 24, 0, 0)
+                t.Size = UDim2.new(1, -50, 1, 0)
+                t.Position = UDim2.new(0, 14, 0, 0)
                 t.BackgroundTransparency = 1
                 t.Text = EZ_TranslateText(o.Title)
-                t.Font = EZ_Brand.FontMedium
-                t.TextSize = EZ_Visual.ControlText
+                t.Font = EZ_Brand.Font
+                t.TextSize = 13
                 t.TextColor3 = EZ_Theme.Text
                 t.TextXAlignment = Enum.TextXAlignment.Left
                 t.TextTruncate = Enum.TextTruncate.AtEnd
@@ -6541,7 +6553,6 @@ function EZ:CreateWindow(options)
                     holder.BackgroundColor3 = EZ_Theme.CardHover
                     holder.BackgroundTransparency = headerHovering and (0.65 + EZ_GlobalTransparency * 0.2) or 1
                     separator.BackgroundColor3 = EZ_Theme.Border
-                    sectionMark.BackgroundColor3 = EZ_Theme.Accent
                     t.TextColor3 = EZ_Theme.Text
                     if chev then chev.ImageColor3 = headerHovering and EZ_Theme.Accent or EZ_Theme.TextDim end
                 end, holder)
