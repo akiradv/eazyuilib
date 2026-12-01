@@ -5,7 +5,7 @@
 ]]
 
 local EZ = {}
-EZ.Version = "0.9.85"
+EZ.Version = "0.9.86"
 local EZ_Destroyed = false
 
 local TweenService = game:GetService("TweenService")
@@ -1585,6 +1585,7 @@ EZ_DropdownList.ScrollBarThickness = 3
 EZ_DropdownList.ScrollBarImageColor3 = EZ_Theme.BorderHover
 EZ_DropdownList.AutomaticCanvasSize = Enum.AutomaticSize.Y
 EZ_DropdownList.CanvasSize = UDim2.new(0, 0, 0, 0)
+EZ_DropdownList.Visible = false
 EZ_DropdownList.Parent = EZ_DropdownPopup
 
 local EZ_DropdownLayout = Instance.new("UIListLayout")
@@ -1604,6 +1605,27 @@ function EZ_DropdownTransition.CancelTween()
     EZ_DropdownTransition.Tween = nil
     if tween then pcall(function() tween:Cancel() end) end
 end
+function EZ_DropdownTransition.HideBar()
+    local state = EZ_DropdownTransition.BarState
+    if not state then
+        state = { thickness = EZ_DropdownList.ScrollBarThickness, transparency = EZ_DropdownList.ScrollBarImageTransparency }
+        EZ_DropdownTransition.BarState = state
+    else
+        if EZ_DropdownList.ScrollBarThickness ~= 0 then state.thickness = EZ_DropdownList.ScrollBarThickness end
+        if EZ_DropdownList.ScrollBarImageTransparency ~= 1 then state.transparency = EZ_DropdownList.ScrollBarImageTransparency end
+    end
+    EZ_DropdownList.ScrollBarThickness = 0
+    EZ_DropdownList.ScrollBarImageTransparency = 1
+end
+function EZ_DropdownTransition.RestoreBar()
+    local state = EZ_DropdownTransition.BarState
+    if not state then return end
+    EZ_DropdownTransition.BarState = nil
+    if EZ_DropdownList.ScrollBarThickness ~= 0 then state.thickness = EZ_DropdownList.ScrollBarThickness end
+    if EZ_DropdownList.ScrollBarImageTransparency ~= 1 then state.transparency = EZ_DropdownList.ScrollBarImageTransparency end
+    EZ_DropdownList.ScrollBarThickness = state.thickness
+    EZ_DropdownList.ScrollBarImageTransparency = state.transparency
+end
 EZ_Paint(function()
     EZ_DropdownList.ScrollBarImageColor3 = EZ_Theme.BorderHover
     if EZ_DropdownCurrent and EZ_DropdownCurrent.refreshTheme then EZ_DropdownCurrent.refreshTheme() end
@@ -1621,6 +1643,7 @@ local function EZ_CloseDropdown(immediate)
     EZ_DropdownTransition.Version = EZ_DropdownTransition.Version + 1
     local version = EZ_DropdownTransition.Version
     EZ_DropdownTransition.CancelTween()
+    EZ_DropdownTransition.HideBar()
     if prev then
         prev.refreshOptions, prev.refreshTheme = nil, nil
         local focused = UserInputService:GetFocusedTextBox()
@@ -1630,6 +1653,7 @@ local function EZ_CloseDropdown(immediate)
         end
     end
     if immediate then
+        EZ_DropdownList.Visible = false
         EZ_DropdownPopup.Visible = false
         return
     end
@@ -1638,6 +1662,7 @@ local function EZ_CloseDropdown(immediate)
     EZ_DropdownTransition.Tween = tween
     tween.Completed:Connect(function(state)
         if state == Enum.PlaybackState.Completed and not EZ_Destroyed and version == EZ_DropdownTransition.Version and not EZ_DropdownCurrent then
+            EZ_DropdownList.Visible = false
             EZ_DropdownPopup.Visible = false
             if EZ_DropdownTransition.Tween == tween then EZ_DropdownTransition.Tween = nil end
         end
@@ -1659,7 +1684,9 @@ local function EZ_OpenDropdown(entry)
     end
     EZ_DropdownCurrent = entry
     EZ_DropdownTransition.Version = EZ_DropdownTransition.Version + 1
+    local version = EZ_DropdownTransition.Version
     EZ_DropdownTransition.CancelTween()
+    EZ_DropdownTransition.HideBar()
     for _, child in ipairs(EZ_DropdownList:GetChildren()) do
         if child:IsA("TextButton") or child:IsA("TextBox") then child:Destroy() end
     end
@@ -1821,6 +1848,7 @@ local function EZ_OpenDropdown(entry)
     y = EZ_Clamp(y, winY + px(6), winY + winSize.Y - popH - px(6))
     EZ_DropdownList.CanvasPosition = Vector2.new(0, 0)
     EZ_DropdownPopup.Position = UDim2.fromOffset(x, y)
+    EZ_DropdownList.Visible = true
     EZ_DropdownPopup.Visible = true
     EZ_DropdownPopup.Size = UDim2.fromOffset(popW, 0)
     if entry.sign then
@@ -1828,8 +1856,13 @@ local function EZ_OpenDropdown(entry)
     end
     local tween = EZ_Animate(EZ_DropdownPopup, EZ_Ease.Med, { Size = UDim2.fromOffset(popW, popH) })
     EZ_DropdownTransition.Tween = tween
-    tween.Completed:Connect(function()
-        if EZ_DropdownTransition.Tween == tween then EZ_DropdownTransition.Tween = nil end
+    tween.Completed:Connect(function(state)
+        if EZ_DropdownTransition.Tween == tween then
+            EZ_DropdownTransition.Tween = nil
+            if state == Enum.PlaybackState.Completed and version == EZ_DropdownTransition.Version and EZ_DropdownCurrent == entry and EZ_DropdownPopup.Visible then
+                EZ_DropdownTransition.RestoreBar()
+            end
+        end
     end)
     tween:Play()
 end
@@ -1843,11 +1876,7 @@ EZ_ConnectGlobal(UserInputService.InputBegan, function(input, processed)
     if EZ_DropdownCurrent and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
         local current = EZ_DropdownCurrent
         if not current.trigger or not current.trigger.Parent then
-            EZ_DropdownCurrent = nil
-            current.refreshOptions, current.refreshTheme = nil, nil
-            EZ_DropdownTransition.Version = EZ_DropdownTransition.Version + 1
-            EZ_DropdownTransition.CancelTween()
-            EZ_DropdownPopup.Visible = false
+            EZ_CloseDropdown(true)
             return
         end
         local pos = input.Position
@@ -1948,6 +1977,76 @@ function EZ_Canvas.CreateManager(frame, window)
     local beganConnection, changedConnection
     local queuePendingRestore
 
+    -- Scrollbars can outlive the clip of a frame that is being resized. Keep
+    -- them invisible until the window is back at its full, stable geometry.
+    local heldBars = {}
+    local barAddedConnection, barRemovingConnection
+    local function releaseBar(scroll)
+        local state = heldBars[scroll]
+        if not state then return end
+        heldBars[scroll] = nil
+        state.thicknessConnection:Disconnect()
+        state.transparencyConnection:Disconnect()
+        pcall(function()
+            if scroll.ScrollBarThickness ~= 0 then state.thickness = scroll.ScrollBarThickness end
+            if scroll.ScrollBarImageTransparency ~= 1 then state.transparency = scroll.ScrollBarImageTransparency end
+            scroll.ScrollBarThickness = state.thickness
+            scroll.ScrollBarImageTransparency = state.transparency
+            -- Managed vertical canvases have their own delayed restoration.
+            if not byScroll[scroll] and state.position then scroll.CanvasPosition = state.position end
+        end)
+    end
+    local function holdBar(scroll)
+        if heldBars[scroll] or not scroll:IsA("ScrollingFrame") then return end
+        local state = {
+            thickness = scroll.ScrollBarThickness,
+            transparency = scroll.ScrollBarImageTransparency,
+            position = scroll.CanvasPosition,
+        }
+        heldBars[scroll] = state
+        state.thicknessConnection = scroll:GetPropertyChangedSignal("ScrollBarThickness"):Connect(function()
+            if heldBars[scroll] ~= state then return end
+            local value = scroll.ScrollBarThickness
+            if value ~= 0 then state.thickness = value; scroll.ScrollBarThickness = 0 end
+        end)
+        state.transparencyConnection = scroll:GetPropertyChangedSignal("ScrollBarImageTransparency"):Connect(function()
+            if heldBars[scroll] ~= state then return end
+            local value = scroll.ScrollBarImageTransparency
+            if value ~= 1 then state.transparency = value; scroll.ScrollBarImageTransparency = 1 end
+        end)
+        scroll.ScrollBarThickness = 0
+        scroll.ScrollBarImageTransparency = 1
+    end
+    local function holdBars()
+        if not barAddedConnection then
+            barAddedConnection = frame.DescendantAdded:Connect(function(node)
+                if manager.suspended and node:IsA("ScrollingFrame") and node:IsDescendantOf(frame) then holdBar(node) end
+            end)
+            barRemovingConnection = frame.DescendantRemoving:Connect(function(node)
+                if not heldBars[node] then return end
+                task.defer(function()
+                    if heldBars[node] and not node:IsDescendantOf(frame) then releaseBar(node) end
+                end)
+            end)
+        end
+        for _, node in ipairs(frame:GetDescendants()) do
+            if node:IsA("ScrollingFrame") then holdBar(node) end
+        end
+    end
+    local function releaseBars()
+        if barAddedConnection then barAddedConnection:Disconnect(); barAddedConnection = nil end
+        if barRemovingConnection then barRemovingConnection:Disconnect(); barRemovingConnection = nil end
+        for scroll in pairs(heldBars) do releaseBar(scroll) end
+    end
+    local function actuallyVisible(scroll)
+        local current = scroll
+        while current and current ~= frame do
+            if current:IsA("GuiObject") and not current.Visible then return false end
+            current = current.Parent
+        end
+        return current == frame and frame.Visible
+    end
+
     local function canMeasure(entry)
         return not EZ_Destroyed and frame.Parent and frame.Visible and not manager.suspended and
             not window.Minimized and entry.scroll.Parent and entry.scroll.Visible
@@ -2007,7 +2106,7 @@ function EZ_Canvas.CreateManager(frame, window)
         local point = input.Position
         for snapshot, entry in pairs(observed) do
             local scroll = entry.scroll
-            if scroll.Parent and scroll.Visible then
+            if actuallyVisible(scroll) then
                 local hit = keyboard
                 if not hit and point then
                     local pos, size = scroll.AbsolutePosition, scroll.AbsoluteSize
@@ -2104,6 +2203,7 @@ function EZ_Canvas.CreateManager(frame, window)
         local entry = { scroll = scroll, layout = layout, padding = padding, dirty = true }
         table.insert(entries, entry)
         byScroll[scroll] = entry
+        if self.suspended then holdBar(scroll) end
         layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function() requestCanvas(entry) end)
         scroll:GetPropertyChangedSignal("Visible"):Connect(function()
             entry.visibilityVersion = (entry.visibilityVersion or 0) + 1
@@ -2158,6 +2258,7 @@ function EZ_Canvas.CreateManager(frame, window)
             end
         end
         self.suspended = true
+        holdBars()
     end
     function manager:WatchRestoration()
         for _, entry in ipairs(entries) do
@@ -2173,6 +2274,7 @@ function EZ_Canvas.CreateManager(frame, window)
             task.wait(); task.wait()
             if serial ~= generation or not isCurrent() then return end
             manager.suspended = false
+            releaseBars()
             for _, update in ipairs(window._responsiveItems or {}) do update(window._compact, window._twoColumns) end
             for _, entry in ipairs(entries) do requestCanvas(entry) end
             task.wait(); task.wait()
@@ -3539,7 +3641,7 @@ function EZ:CreateWindow(options)
     sidebarTextSize = math.clamp(sidebarTextSize, 12, 20)
     local sectionTextCase = type(options.SectionTextCase) == "string" and options.SectionTextCase:lower() or "original"
     local layoutOptions = type(options.Layout) == "table" and options.Layout or {}
-    local EZ_AllowTwoColumns = layoutOptions.TwoColumns == true or tonumber(layoutOptions.Columns) == 2
+    local EZ_AllowTwoColumns = options.TwoColumns == true or layoutOptions.TwoColumns == true or tonumber(layoutOptions.Columns) == 2
     local EZ_PagePadding = math.clamp(tonumber(layoutOptions.PagePadding) or 16, 8, 32)
     local EZ_HeaderGap = math.max(4, math.floor(EZ_PagePadding / 4))
     local EZ_ColumnGap = math.clamp(tonumber(layoutOptions.ColumnGap) or 16, 6, 32)
@@ -3869,6 +3971,7 @@ function EZ:CreateWindow(options)
             contentSurface.BackgroundColor3 = EZ_Theme.Background:Lerp(EZ_Theme.Text, 0.035)
             titleSurface.BackgroundTransparency = transparency
             contentSurface.BackgroundTransparency = transparency
+            if frame:GetAttribute("EZ_ShrinkBusy") then frame.BackgroundTransparency = transparency end
         end
         paintWindowGlass()
         EZ_Paint(paintWindowGlass, frame)
@@ -3978,6 +4081,7 @@ function EZ:CreateWindow(options)
         titlebar.Parent = frame
 
         local tline = Instance.new("Frame")
+        tline.Name = "EZ_TitleDivider"
         tline.Size = UDim2.new(1, 0, 0, 1)
         tline.Position = UDim2.new(0, 0, 1, -1)
         tline.BackgroundColor3 = EZ_Theme.Border
@@ -4114,7 +4218,8 @@ function EZ:CreateWindow(options)
         end, minbtn)
 
         local function EZ_DockMuted()
-            return EZ_Theme.TextDim:Lerp(EZ_Theme.Text, 0.24)
+            -- Retain legibility over bright or dark game scenes as transparency rises.
+            return EZ_Theme.TextDim:Lerp(EZ_Theme.Text, math.clamp(0.36 + EZ_GlobalTransparency * 0.28, 0, 1))
         end
         local function EZ_DockActiveColor()
             return EZ_Theme.CardHover:Lerp(EZ_Theme.Accent, 0.12)
@@ -4135,25 +4240,65 @@ function EZ:CreateWindow(options)
 
         local glass = Instance.new("Frame")
         glass.Name = "EZ_DockGlass"
-        glass.Size = UDim2.fromScale(1, 1)
+        -- The extra height is clipped by the window's CanvasGroup. This keeps a
+        -- flat bottom and broad upper curves even on clients without per-corner radii.
+        glass.Size = UDim2.new(1, 0, 1, 28)
         glass.BackgroundColor3 = EZ_Theme.Card
         glass.BorderSizePixel = 0
         glass.ZIndex = 20
         glass.Parent = sidebar
-        EZ_AddRadius(glass, 12)
-        local glassGradient = Instance.new("UIGradient")
-        glassGradient.Name = "EZ_DockGlassGradient"
-        glassGradient.Rotation = 90
-        glassGradient.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.new(0.9, 0.9, 0.9))
-        glassGradient.Parent = glass
-        local glassStroke = Instance.new("UIStroke")
-        glassStroke.Thickness = 1
-        glassStroke.Parent = glass
-        local function paintGlass()
-            glass.BackgroundColor3 = EZ_Theme.Card:Lerp(EZ_Theme.Text, 0.10)
-            glass.BackgroundTransparency = math.clamp(0.14 + EZ_GlobalTransparency * 0.36, 0, 0.9)
-            glassStroke.Color = EZ_Theme.Text:Lerp(EZ_Theme.Border, 0.55)
-            glassStroke.Transparency = math.clamp(0.72 + EZ_GlobalTransparency * 0.1, 0, 1)
+        local paintGlass
+        do
+            EZ_AddRadius(glass, 28)
+            local glassGradient = Instance.new("UIGradient")
+            glassGradient.Name = "EZ_DockGlassGradient"
+            glassGradient.Rotation = 90
+            glassGradient.Color = ColorSequence.new({
+                ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
+                ColorSequenceKeypoint.new(0.35, Color3.new(0.96, 0.96, 0.96)),
+                ColorSequenceKeypoint.new(1, Color3.new(0.90, 0.90, 0.90)),
+            })
+            glassGradient.Parent = glass
+            local glassStroke = Instance.new("UIStroke")
+            glassStroke.Thickness = 1
+            glassStroke.Parent = glass
+            local rimGradient = Instance.new("UIGradient")
+            rimGradient.Name = "EZ_DockRimGradient"
+            rimGradient.Rotation = 90
+            rimGradient.Transparency = NumberSequence.new({
+                NumberSequenceKeypoint.new(0, 0),
+                NumberSequenceKeypoint.new(0.6, 0.35),
+                NumberSequenceKeypoint.new(1, 0.7),
+            })
+            rimGradient.Parent = glassStroke
+
+            -- A faint reflected highlight, not a screen-wide blur or refraction.
+            local sheen = Instance.new("Frame")
+            sheen.Name = "EZ_DockSheen"
+            sheen.Size = UDim2.fromScale(1, 1)
+            sheen.BackgroundColor3 = Color3.new(1, 1, 1)
+            sheen.BorderSizePixel = 0
+            sheen.Active = false
+            sheen.ZIndex = 21
+            sheen.Parent = glass
+            EZ_AddRadius(sheen, 28)
+            local sheenGradient = Instance.new("UIGradient")
+            sheenGradient.Name = "EZ_DockSheenGradient"
+            sheenGradient.Rotation = 90
+            sheenGradient.Transparency = NumberSequence.new({
+                NumberSequenceKeypoint.new(0, 0),
+                NumberSequenceKeypoint.new(0.35, 0.85),
+                NumberSequenceKeypoint.new(0.7, 1),
+                NumberSequenceKeypoint.new(1, 1),
+            })
+            sheenGradient.Parent = sheen
+            paintGlass = function()
+                glass.BackgroundColor3 = EZ_Theme.Card:Lerp(EZ_Theme.Text, 0.10)
+                glass.BackgroundTransparency = math.clamp(0.14 + EZ_GlobalTransparency * 0.36, 0, 0.9)
+                glassStroke.Color = EZ_Theme.Text:Lerp(EZ_Theme.Border, 0.55)
+                glassStroke.Transparency = math.clamp(0.72 + EZ_GlobalTransparency * 0.1, 0, 1)
+                sheen.BackgroundTransparency = math.clamp(0.94 + EZ_GlobalTransparency * 0.05, 0, 1)
+            end
         end
         paintGlass()
         EZ_Paint(paintGlass, glass)
@@ -4510,18 +4655,21 @@ function EZ:CreateWindow(options)
         function EZ_Window:_refreshTabTransparency()
             paintWindowGlass()
             paintGlass()
+            for _, button in ipairs({ dockLeft, dockRight, dockMore }) do
+                button.TextColor3 = EZ_DockMuted()
+            end
             for _, data in ipairs(registry) do
+                cancelDockAnimations(data)
                 if data.Button.Parent then
-                    local tween = data.DockTweens and data.DockTweens.button
-                    if tween then
-                        data.DockTweens.button = nil
-                        pcall(function() tween:Cancel() end)
-                    end
                     data.Button.BackgroundColor3 = data.Active and EZ_DockActiveColor() or EZ_Theme.CardHover
                     data.Button.BackgroundTransparency = data.Active and EZ_DockActiveTransparency() or 1
+                    data.Label.TextColor3 = data.Active and EZ_Theme.Text or EZ_DockMuted()
+                    data.IconInitial.TextColor3 = data.Active and EZ_Theme.Accent or EZ_DockMuted()
+                    if data.Icon and data.Icon.Parent then data.Icon.ImageColor3 = data.Active and EZ_Theme.Accent or EZ_DockMuted() end
                 end
                 if data.PanelButton and data.PanelButton.Parent then
                     data.PanelButton.BackgroundTransparency = data.Active and EZ_DockActiveTransparency() or 1
+                    data.PanelButton.TextColor3 = data.Active and EZ_Theme.Text or EZ_DockMuted()
                 end
             end
         end
@@ -5460,17 +5608,17 @@ function EZ:CreateWindow(options)
         updateDockLayout = function()
             local width = math.max(1, frame.Size.X.Offset)
             local height = math.max(1, frame.Size.Y.Offset)
-            local margin = (EZ_Window._compact or EZ_Window._mobile) and 8 or 12
-            local bottomInset = (EZ_Window._compact or EZ_Window._mobile) and 8 or 10
+            local margin = (EZ_Window._compact or EZ_Window._mobile) and 12 or math.max(24, math.floor(width * 0.11))
+            local bottomInset = 0
             local actualWidth = math.max(1, width - margin * 2)
             local visualScale = math.max(0.1, tonumber(frame:GetAttribute("EZ_Scale")) or 1)
             local touchTarget = math.clamp(math.ceil(44 / visualScale), 44, 70)
             local tabHeight = EZ_Window._mobile and touchTarget or 40
-            dockHeight = tabHeight + 12
+            dockHeight = tabHeight + 20
             sidebar.Size = UDim2.fromOffset(actualWidth, dockHeight)
             sidebar.Position = UDim2.new(0.5, 0, 1, -bottomInset)
             local top = math.floor((dockHeight - tabHeight) / 2)
-            local padding = EZ_Window._mobile and 8 or 7
+            local padding = EZ_Window._mobile and 14 or 18
             padding = math.min(padding, math.floor(actualWidth / 8))
             local moreGap, gap = 8, EZ_Window._mobile and 2 or 4
             local moreWidth = math.min(EZ_Window._mobile and touchTarget or 40, math.max(1, actualWidth - padding * 2 - moreGap - 1))
@@ -5781,27 +5929,40 @@ function EZ:CreateWindow(options)
             frame.AnchorPoint = anchor
         end
 
-        local function restoreShrinkContents(keepDockHidden)
+        local function restoreShrinkContents()
             if not savedVisibility then return end
             for child, visible in pairs(savedVisibility) do
-                if child.Parent == frame then
-                    if keepDockHidden and child == sidebar then
-                        child.Visible = false
-                    else
-                        child.Visible = visible
-                    end
+                if child == frame then
+                    frame.BackgroundTransparency = visible
+                elseif child == tline and child.Parent == titlebar then
+                    child.Visible = visible
+                elseif child.Parent == frame then
+                    if child:IsA("UIStroke") then child.Enabled = visible else child.Visible = visible end
                 end
             end
         end
 
-        local function hideShrinkContents()
-            for _, child in ipairs(frame:GetChildren()) do
-                if child ~= titlebar and child ~= titleSurface and child ~= contentSurface and child:IsA("GuiObject") then
-                    if savedVisibility[child] == nil then savedVisibility[child] = child.Visible end
-                    child.Visible = false
-                end
+        local function hideShrinkChild(child)
+            if not savedVisibility or child == titlebar then return end
+            if child:IsA("UIStroke") then
+                if savedVisibility[child] == nil then savedVisibility[child] = child.Enabled end
+                child.Enabled = false
+            elseif child:IsA("GuiObject") then
+                if savedVisibility[child] == nil then savedVisibility[child] = child.Visible end
+                child.Visible = false
             end
         end
+        local function hideShrinkContents()
+            -- One plain fill preserves the configured opacity during the size tween.
+            if savedVisibility[frame] == nil then savedVisibility[frame] = frame.BackgroundTransparency end
+            frame.BackgroundTransparency = contentSurface.BackgroundTransparency
+            for _, child in ipairs(frame:GetChildren()) do hideShrinkChild(child) end
+            if savedVisibility[tline] == nil then savedVisibility[tline] = tline.Visible end
+            tline.Visible = false
+        end
+        frame.ChildAdded:Connect(function(child)
+            if shrinkPhase then hideShrinkChild(child) end
+        end)
 
         EZ_Window._finishShrink = function()
             if not shrinkPhase then return end
@@ -5947,16 +6108,11 @@ function EZ:CreateWindow(options)
                     setAnchorPreservingTop(Vector2.new(originalAnchor.X, 0))
                 end
                 shrinkPhase = "shrinking"
-                if savedVisibility[sidebar] == nil then savedVisibility[sidebar] = sidebar.Visible end
-                sidebar.Visible = false
+                hideShrinkContents()
                 local current = frame.Size
                 local target = UDim2.new(current.X.Scale, current.X.Offset, 0, EZ_TITLEBAR_HEIGHT)
                 shrinkTween = EZ_Animate(frame, EZ_Ease.Slow, { Size = target })
                 shrinkTween:Play()
-                task.delay(EZ_ReducedMotion and 0.02 or 0.12, function()
-                    if version ~= minimizeVersion or not frame.Parent or not EZ_Window.Minimized or EZ_Window.MinimizeMode ~= "shrink" then return end
-                    hideShrinkContents()
-                end)
                 task.delay(EZ_ReducedMotion and 0.07 or 0.34, function()
                     if version == minimizeVersion and frame.Parent and EZ_Window.Minimized and EZ_Window.MinimizeMode == "shrink" then
                         shrinkTween = nil
@@ -5964,7 +6120,8 @@ function EZ:CreateWindow(options)
                     end
                 end)
             else
-                restoreShrinkContents(true)
+                -- Keep the body and its bars hidden until the size animation finishes.
+                hideShrinkContents()
                 shrinkPhase = "restoring"
                 shrinkTween = EZ_Animate(frame, EZ_Ease.Slow, { Size = expandedSize or UDim2.fromOffset(EZ_BaseSize.X, EZ_BaseSize.Y) })
                 shrinkTween:Play()
