@@ -5,7 +5,7 @@
 ]]
 
 local EZ = {}
-EZ.Version = "0.9.86"
+EZ.Version = "0.9.87"
 local EZ_Destroyed = false
 
 local TweenService = game:GetService("TweenService")
@@ -4240,64 +4240,27 @@ function EZ:CreateWindow(options)
 
         local glass = Instance.new("Frame")
         glass.Name = "EZ_DockGlass"
-        -- The extra height is clipped by the window's CanvasGroup. This keeps a
-        -- flat bottom and broad upper curves even on clients without per-corner radii.
-        glass.Size = UDim2.new(1, 0, 1, 28)
+        glass.Size = UDim2.fromScale(1, 1)
         glass.BackgroundColor3 = EZ_Theme.Card
         glass.BorderSizePixel = 0
         glass.ZIndex = 20
         glass.Parent = sidebar
         local paintGlass
         do
-            EZ_AddRadius(glass, 28)
+            EZ_AddRadius(glass, 12)
             local glassGradient = Instance.new("UIGradient")
             glassGradient.Name = "EZ_DockGlassGradient"
             glassGradient.Rotation = 90
-            glassGradient.Color = ColorSequence.new({
-                ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
-                ColorSequenceKeypoint.new(0.35, Color3.new(0.96, 0.96, 0.96)),
-                ColorSequenceKeypoint.new(1, Color3.new(0.90, 0.90, 0.90)),
-            })
+            glassGradient.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.new(0.9, 0.9, 0.9))
             glassGradient.Parent = glass
             local glassStroke = Instance.new("UIStroke")
             glassStroke.Thickness = 1
             glassStroke.Parent = glass
-            local rimGradient = Instance.new("UIGradient")
-            rimGradient.Name = "EZ_DockRimGradient"
-            rimGradient.Rotation = 90
-            rimGradient.Transparency = NumberSequence.new({
-                NumberSequenceKeypoint.new(0, 0),
-                NumberSequenceKeypoint.new(0.6, 0.35),
-                NumberSequenceKeypoint.new(1, 0.7),
-            })
-            rimGradient.Parent = glassStroke
-
-            -- A faint reflected highlight, not a screen-wide blur or refraction.
-            local sheen = Instance.new("Frame")
-            sheen.Name = "EZ_DockSheen"
-            sheen.Size = UDim2.fromScale(1, 1)
-            sheen.BackgroundColor3 = Color3.new(1, 1, 1)
-            sheen.BorderSizePixel = 0
-            sheen.Active = false
-            sheen.ZIndex = 21
-            sheen.Parent = glass
-            EZ_AddRadius(sheen, 28)
-            local sheenGradient = Instance.new("UIGradient")
-            sheenGradient.Name = "EZ_DockSheenGradient"
-            sheenGradient.Rotation = 90
-            sheenGradient.Transparency = NumberSequence.new({
-                NumberSequenceKeypoint.new(0, 0),
-                NumberSequenceKeypoint.new(0.35, 0.85),
-                NumberSequenceKeypoint.new(0.7, 1),
-                NumberSequenceKeypoint.new(1, 1),
-            })
-            sheenGradient.Parent = sheen
             paintGlass = function()
                 glass.BackgroundColor3 = EZ_Theme.Card:Lerp(EZ_Theme.Text, 0.10)
                 glass.BackgroundTransparency = math.clamp(0.14 + EZ_GlobalTransparency * 0.36, 0, 0.9)
                 glassStroke.Color = EZ_Theme.Text:Lerp(EZ_Theme.Border, 0.55)
                 glassStroke.Transparency = math.clamp(0.72 + EZ_GlobalTransparency * 0.1, 0, 1)
-                sheen.BackgroundTransparency = math.clamp(0.94 + EZ_GlobalTransparency * 0.05, 0, 1)
             end
         end
         paintGlass()
@@ -5608,17 +5571,17 @@ function EZ:CreateWindow(options)
         updateDockLayout = function()
             local width = math.max(1, frame.Size.X.Offset)
             local height = math.max(1, frame.Size.Y.Offset)
-            local margin = (EZ_Window._compact or EZ_Window._mobile) and 12 or math.max(24, math.floor(width * 0.11))
-            local bottomInset = 0
+            local margin = (EZ_Window._compact or EZ_Window._mobile) and 8 or 12
+            local bottomInset = (EZ_Window._compact or EZ_Window._mobile) and 8 or 10
             local actualWidth = math.max(1, width - margin * 2)
             local visualScale = math.max(0.1, tonumber(frame:GetAttribute("EZ_Scale")) or 1)
             local touchTarget = math.clamp(math.ceil(44 / visualScale), 44, 70)
             local tabHeight = EZ_Window._mobile and touchTarget or 40
-            dockHeight = tabHeight + 20
+            dockHeight = tabHeight + 12
             sidebar.Size = UDim2.fromOffset(actualWidth, dockHeight)
             sidebar.Position = UDim2.new(0.5, 0, 1, -bottomInset)
             local top = math.floor((dockHeight - tabHeight) / 2)
-            local padding = EZ_Window._mobile and 14 or 18
+            local padding = EZ_Window._mobile and 8 or 7
             padding = math.min(padding, math.floor(actualWidth / 8))
             local moreGap, gap = 8, EZ_Window._mobile and 2 or 4
             local moreWidth = math.min(EZ_Window._mobile and touchTarget or 40, math.max(1, actualWidth - padding * 2 - moreGap - 1))
