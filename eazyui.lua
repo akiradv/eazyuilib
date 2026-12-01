@@ -1,11 +1,11 @@
 --[[
-    Eazy UI v0.9.76
+    Eazy UI v0.9.85
     Open-source Roblox GUI library with minimal dependencies.
     Join our discord!: https://discord.gg/9VE4PXFDSg
 ]]
 
 local EZ = {}
-EZ.Version = "0.9.76"
+EZ.Version = "0.9.87"
 local EZ_Destroyed = false
 
 local TweenService = game:GetService("TweenService")
@@ -30,6 +30,7 @@ local EZ_Locale = {
     Search = "Search...", SearchTab = "Search this tab...", SearchAll = "Search all tabs...", SearchEmpty = "No results found.",
     SearchScopeTab = "Tab", SearchScopeAll = "All",
     Navigation = "NAVIGATION", ControlPanel = "CONTROL PANEL",
+    AllTabs = "All tabs", SearchTabs = "Search tabs...", NoTabs = "No tabs found.",
     Language = "Language", LanguageDesc = "Change the language of Eazy UI",
     InputPlaceholder = "Type here...", LogoutMessage = "Logged out. Restart to re-enter key.",
     ConfigUnregistered = "%d saved field(s) were not registered and were kept.",
@@ -89,6 +90,7 @@ local EZ_Languages = {
         Search = "Buscar...", SearchTab = "Buscar nesta aba...", SearchAll = "Buscar em todas as abas...", SearchEmpty = "Nenhum resultado encontrado.",
         SearchScopeTab = "Aba", SearchScopeAll = "Todas",
         Navigation = "NAVEGAÇÃO", ControlPanel = "PAINEL DE CONTROLE",
+        AllTabs = "Todas as abas", SearchTabs = "Buscar abas...", NoTabs = "Nenhuma aba encontrada.",
         Language = "Idioma", LanguageDesc = "Mudar o idioma da Eazy UI", InputPlaceholder = "Digite aqui...",
         LogoutMessage = "Sessão encerrada. Reinicie para inserir a chave novamente.",
         ConfigUnregistered = "%d campo(s) salvo(s) ainda não foram registrados e foram mantidos.",
@@ -132,6 +134,7 @@ local EZ_Languages = {
         Search = "Buscar...", SearchTab = "Buscar en esta pestaña...", SearchAll = "Buscar en todas las pestañas...", SearchEmpty = "No se encontraron resultados.",
         SearchScopeTab = "Esta", SearchScopeAll = "Todas",
         Navigation = "NAVEGACIÓN", ControlPanel = "PANEL DE CONTROL",
+        AllTabs = "Todas las pestañas", SearchTabs = "Buscar pestañas...", NoTabs = "No se encontraron pestañas.",
         Language = "Idioma", LanguageDesc = "Cambiar el idioma de Eazy UI", InputPlaceholder = "Escribe aquí...",
         LogoutMessage = "Sesión cerrada. Reinicia para introducir la clave de nuevo.",
         ConfigUnregistered = "%d campo(s) guardado(s) no estaban registrados y se conservaron.",
@@ -383,22 +386,22 @@ end
 
 local EZ_Themes = {
     Default = {
-        Background = EZ_C(12, 12, 16),
-        Card = EZ_C(22, 22, 26),
-        CardHover = EZ_C(32, 31, 34),
-        Border = EZ_C(62, 57, 55),
-        BorderHover = EZ_C(91, 81, 76),
-        TabActive = EZ_C(48, 33, 26),
-        Text = EZ_C(247, 242, 238),
-        TextDim = EZ_C(172, 163, 157),
-        Accent = EZ_C(255, 139, 64),
-        AccentDim = EZ_C(217, 104, 39),
+        Background = EZ_C(16, 17, 20),
+        Card = EZ_C(26, 27, 31),
+        CardHover = EZ_C(40, 41, 46),
+        Border = EZ_C(70, 72, 79),
+        BorderHover = EZ_C(89, 91, 99),
+        TabActive = EZ_C(52, 53, 58),
+        Text = EZ_C(242, 243, 245),
+        TextDim = EZ_C(168, 170, 178),
+        Accent = EZ_C(232, 234, 238),
+        AccentDim = EZ_C(177, 180, 188),
         Success = EZ_C(115, 200, 150),
         Warning = EZ_C(240, 180, 90),
         Error = EZ_C(230, 95, 95),
-        Info = EZ_C(255, 139, 64),
-        Radius = 9,
-        RadiusWindow = 14,
+        Info = EZ_C(186, 200, 224),
+        Radius = 10,
+        RadiusWindow = 16,
     },
     Purple = {
         Background = EZ_C(10, 11, 16),
@@ -541,6 +544,7 @@ local EZ_ScaleConns = {}
 local EZ_MIN_SIZE = Vector2.new(420, 300)
 local EZ_STROKE_BASE = 0.72
 local EZ_Destroying = false
+local EZ_DestroyState = { complete = false, focused = {}, notifications = nil, transient = nil, gui = false, notifyGui = false }
 local EZ_Windows = {}
 local EZ_ServiceConnections = {}
 local EZ_TransientGuis = {}
@@ -700,18 +704,16 @@ local function EZ_EnsureSliderDispatcher()
     EZ_SliderDispatcherReady = true
     EZ_ConnectGlobal(UserInputService.InputBegan, function(i, p)
         if p or EZ_CapturingKeybind then return end
-        if not EZ_HoveredSlider then return end
-        if UserInputService:GetFocusedTextBox() then return end
-        if i.KeyCode == Enum.KeyCode.Left or i.KeyCode == Enum.KeyCode.DPadLeft then
-            EZ_HoveredSlider.dec()
-        elseif i.KeyCode == Enum.KeyCode.Right or i.KeyCode == Enum.KeyCode.DPadRight then
-            EZ_HoveredSlider.inc()
+        local slider = EZ_HoveredSlider
+        if not slider or UserInputService:GetFocusedTextBox() then return end
+        local left = i.KeyCode == Enum.KeyCode.Left or i.KeyCode == Enum.KeyCode.DPadLeft
+        local right = i.KeyCode == Enum.KeyCode.Right or i.KeyCode == Enum.KeyCode.DPadRight
+        if not left and not right then return end
+        if not slider.isVisible() then
+            if EZ_HoveredSlider == slider then EZ_HoveredSlider = nil end
+            return
         end
-    end)
-    EZ_ConnectGlobal(UserInputService.InputChanged, function(i)
-        if i.UserInputType ~= Enum.UserInputType.MouseWheel then return end
-        if not EZ_HoveredSlider then return end
-        EZ_HoveredSlider.wheel(i.Position.Z > 0)
+        if left then slider.dec() else slider.inc() end
     end)
 end
 
@@ -727,19 +729,29 @@ local function EZ_Paint(fn, element)
     return entry
 end
 
-local function EZ_ClearPaintersFor(element)
-    local list = EZ_PaintersByElement[element]
-    if not list then return end
-    for _, entry in ipairs(list) do
-        for i = #EZ_Painters, 1, -1 do
-            if EZ_Painters[i] == entry then
-                table.remove(EZ_Painters, i)
-                break
-            end
+local function EZ_ClearPaintersFor(elementOrElements)
+    local elements = typeof(elementOrElements) == "Instance" and { elementOrElements } or elementOrElements
+    local removed, any = {}, false
+    for _, element in ipairs(elements) do
+        local list = EZ_PaintersByElement[element]
+        if list then
+            for _, entry in ipairs(list) do removed[entry] = true end
+            EZ_PaintersByElement[element] = nil
+            any = true
         end
     end
-    EZ_PaintersByElement[element] = nil
+    if not any then return end
+    local count, write = #EZ_Painters, 1
+    for read = 1, count do
+        local entry = EZ_Painters[read]
+        if not removed[entry] then
+            if read ~= write then EZ_Painters[write] = entry end
+            write = write + 1
+        end
+    end
+    for i = write, count do EZ_Painters[i] = nil end
 end
+
 
 local function EZ_Connect(element, signal, fn)
     local conn = signal:Connect(function(...)
@@ -1153,15 +1165,78 @@ local function EZ_CreateIcon(parent, icon, size)
     img.Parent = parent
     if type(icon) == "string" and not icon:match("^rbxassetid://%d+$") then EZ_LoadIconList() end
     EZ_SetIconImage(img, icon)
+    if icon == "chevron-down" or icon == "search" then
+        local fallback = Instance.new("Frame")
+        fallback.Name = "EZ_IconFallback"
+        fallback.Size = UDim2.fromScale(1, 1)
+        fallback.BackgroundTransparency = 1
+        fallback.BorderSizePixel = 0
+        fallback.Active = false
+        fallback.Parent = img
+        local parts = {}
+        local function part(x, y, width, height, rotation)
+            local stroke = Instance.new("Frame")
+            stroke.AnchorPoint = Vector2.new(0.5, 0.5)
+            stroke.Position = UDim2.new(0.5, x, 0.5, y)
+            stroke.Size = UDim2.fromOffset(width, height)
+            stroke.Rotation = rotation
+            stroke.BorderSizePixel = 0
+            stroke.Active = false
+            stroke.Parent = fallback
+            table.insert(parts, stroke)
+        end
+        local ringStroke
+        if icon == "chevron-down" then
+            part(-2.3, 0, 6, 1.5, 45)
+            part(2.3, 0, 6, 1.5, -45)
+        else
+            local ring = Instance.new("Frame")
+            ring.Position = UDim2.fromOffset(1, 1)
+            ring.Size = UDim2.fromOffset(9, 9)
+            ring.BackgroundTransparency = 1
+            ring.BorderSizePixel = 0
+            ring.Active = false
+            ring.Parent = fallback
+            local corner = Instance.new("UICorner")
+            corner.CornerRadius = UDim.new(1, 0)
+            corner.Parent = ring
+            ringStroke = Instance.new("UIStroke")
+            ringStroke.Thickness = 1.5
+            ringStroke.Parent = ring
+            part(3.7, 3.7, 5, 1.5, 45)
+        end
+        local function syncFallback()
+            local show = img.Image == ""
+            fallback.Visible = show
+            if show and img.BackgroundTransparency ~= 1 then img.BackgroundTransparency = 1 end
+            local color = img.ImageColor3 or EZ_Theme.TextDim
+            for _, stroke in ipairs(parts) do stroke.BackgroundColor3 = color end
+            if ringStroke then ringStroke.Color = color end
+        end
+        img:GetPropertyChangedSignal("Image"):Connect(syncFallback)
+        img:GetPropertyChangedSignal("ImageColor3"):Connect(syncFallback)
+        img:GetPropertyChangedSignal("BackgroundTransparency"):Connect(function()
+            if img.Image == "" and img.BackgroundTransparency ~= 1 then img.BackgroundTransparency = 1 end
+        end)
+        syncFallback()
+    end
     if EZ_IconWatchers[img] then
         img.Destroying:Connect(function() EZ_IconWatchers[img] = nil end)
     end
     return img
 end
 
-local EZ_TITLEBAR_HEIGHT = 46
+local EZ_Visual = {
+    RowInset = 14,
+    RowHeight = 52,
+    ControlText = 14,
+    DetailText = 12,
+    SectionHeight = 44,
+    SectionPadding = 4,
+}
+local EZ_TITLEBAR_HEIGHT = 54
 local EZ_SIDEBAR_WIDTH = 178
-local EZ_NOTIFY_WIDTH = 320
+local EZ_NOTIFY_WIDTH = 300
 local EZ_ConfigFolder = "EazyUI_Configs"
 
 local function EZ_KeyFilePath(configId)
@@ -1312,16 +1387,42 @@ local function EZ_PrepareInstance(allowMultiple)
         table.insert(previous, EZ_PreviousInstance)
     end
     if not allowMultiple then
+        local failures = {}
         for _, instance in ipairs(previous) do
-            local ok, err = pcall(instance.Destroy, instance)
-            if not ok then warn("[Eazy UI] Could not close a previous execution: " .. tostring(err)) end
-            if ok and EZ_InstanceRegistry then
-                for i = #EZ_InstanceRegistry, 1, -1 do
-                    if EZ_InstanceRegistry[i] == instance then table.remove(EZ_InstanceRegistry, i) end
+            local ok, result, reason = pcall(instance.Destroy, instance)
+            local failure
+            if not ok then
+                failure = tostring(result)
+            elseif result == false then
+                failure = tostring(reason or "Cleanup is already in progress")
+            elseif EZ_InstanceRegistry then
+                local tracked = false
+                for _, registered in ipairs(EZ_InstanceRegistry) do
+                    if registered == instance then tracked = true; break end
+                end
+                if tracked then
+                    if result == true or type(instance._Windows) ~= "table" then
+                        for i = #EZ_InstanceRegistry, 1, -1 do
+                            if EZ_InstanceRegistry[i] == instance then table.remove(EZ_InstanceRegistry, i) end
+                        end
+                    else
+                        failure = "Previous execution did not confirm cleanup and remains registered"
+                    end
                 end
             end
+            if failure then
+                warn("[Eazy UI] Could not close a previous execution: " .. failure)
+                table.insert(failures, failure)
+            end
         end
+        pcall(function()
+            if EZ_Environment and EZ_Environment.EazyUI == nil then EZ_Environment.EazyUI = EZ end
+        end)
         EZ_PreviousInstance = nil
+        if #failures > 0 then
+            EZ_InstancePrepared = false
+            return 0, table.concat(failures, "; ")
+        end
         return 0
     end
     EZ_PreviousInstance = nil
@@ -1356,7 +1457,7 @@ EZ_NotifyLayout.Parent = EZ_NotifyContainer
 local function EZ_UpdateNotifyPosition()
     local viewport = Vector2.new(1280, 720)
     pcall(function() viewport = workspace.CurrentCamera.ViewportSize end)
-    EZ_NOTIFY_WIDTH = math.min(320, math.max(1, viewport.X - 32))
+    EZ_NOTIFY_WIDTH = math.min(300, math.max(1, viewport.X - 32))
     EZ_NotifyContainer.Size = UDim2.new(0, EZ_NOTIFY_WIDTH, 1, -40)
     for _, entry in ipairs(EZ_NotifyVisible) do
         if not entry.closed and entry.holder and entry.holder.Parent then
@@ -1410,9 +1511,9 @@ end
 EZ_OnLocaleChange(EZ_UpdateNotifyPosition)
 EZ_UpdateNotifyPosition()
 
-local function EZ_AddStroke(parent, color, thickness, owner)
+local function EZ_AddStroke(parent, color, thickness, owner, colorProvider)
     local s = Instance.new("UIStroke")
-    s.Color = color or EZ_Theme.Border
+    s.Color = colorProvider and colorProvider() or color or EZ_Theme.Border
     local fixedColor = color and color ~= EZ_Theme.Border and color or nil
     s.Thickness = thickness or 1
     local isTextObj = parent:IsA("TextBox") or parent:IsA("TextLabel") or parent:IsA("TextButton")
@@ -1421,7 +1522,9 @@ local function EZ_AddStroke(parent, color, thickness, owner)
     table.insert(EZ_StrokeSurf, s)
     s.Transparency = EZ_STROKE_BASE
     EZ_Paint(function()
-        if isTextObj and parent:IsA("TextBox") then
+        if colorProvider then
+            s.Color = colorProvider()
+        elseif isTextObj and parent:IsA("TextBox") then
             if UserInputService:GetFocusedTextBox() ~= parent then s.Color = EZ_Theme.Border end
         else
             s.Color = fixedColor or EZ_Theme.Border
@@ -1482,6 +1585,7 @@ EZ_DropdownList.ScrollBarThickness = 3
 EZ_DropdownList.ScrollBarImageColor3 = EZ_Theme.BorderHover
 EZ_DropdownList.AutomaticCanvasSize = Enum.AutomaticSize.Y
 EZ_DropdownList.CanvasSize = UDim2.new(0, 0, 0, 0)
+EZ_DropdownList.Visible = false
 EZ_DropdownList.Parent = EZ_DropdownPopup
 
 local EZ_DropdownLayout = Instance.new("UIListLayout")
@@ -1495,7 +1599,33 @@ EZ_DropdownPad.PaddingBottom = UDim.new(0, 4)
 EZ_DropdownPad.Parent = EZ_DropdownList
 
 local EZ_DropdownCurrent = nil
-local EZ_DropdownTransition = 0
+local EZ_DropdownTransition = { Version = 0, Tween = nil }
+function EZ_DropdownTransition.CancelTween()
+    local tween = EZ_DropdownTransition.Tween
+    EZ_DropdownTransition.Tween = nil
+    if tween then pcall(function() tween:Cancel() end) end
+end
+function EZ_DropdownTransition.HideBar()
+    local state = EZ_DropdownTransition.BarState
+    if not state then
+        state = { thickness = EZ_DropdownList.ScrollBarThickness, transparency = EZ_DropdownList.ScrollBarImageTransparency }
+        EZ_DropdownTransition.BarState = state
+    else
+        if EZ_DropdownList.ScrollBarThickness ~= 0 then state.thickness = EZ_DropdownList.ScrollBarThickness end
+        if EZ_DropdownList.ScrollBarImageTransparency ~= 1 then state.transparency = EZ_DropdownList.ScrollBarImageTransparency end
+    end
+    EZ_DropdownList.ScrollBarThickness = 0
+    EZ_DropdownList.ScrollBarImageTransparency = 1
+end
+function EZ_DropdownTransition.RestoreBar()
+    local state = EZ_DropdownTransition.BarState
+    if not state then return end
+    EZ_DropdownTransition.BarState = nil
+    if EZ_DropdownList.ScrollBarThickness ~= 0 then state.thickness = EZ_DropdownList.ScrollBarThickness end
+    if EZ_DropdownList.ScrollBarImageTransparency ~= 1 then state.transparency = EZ_DropdownList.ScrollBarImageTransparency end
+    EZ_DropdownList.ScrollBarThickness = state.thickness
+    EZ_DropdownList.ScrollBarImageTransparency = state.transparency
+end
 EZ_Paint(function()
     EZ_DropdownList.ScrollBarImageColor3 = EZ_Theme.BorderHover
     if EZ_DropdownCurrent and EZ_DropdownCurrent.refreshTheme then EZ_DropdownCurrent.refreshTheme() end
@@ -1506,23 +1636,38 @@ EZ_OnLocaleChange(function()
     if EZ_DropdownCurrent and EZ_DropdownCurrent.refreshOptions then EZ_DropdownCurrent.refreshOptions() end
 end)
 
-local function EZ_CloseDropdown()
-    if not EZ_DropdownCurrent then return end
+local function EZ_CloseDropdown(immediate)
     local prev = EZ_DropdownCurrent
+    if not prev and not immediate then return end
     EZ_DropdownCurrent = nil
-    EZ_DropdownTransition = EZ_DropdownTransition + 1
-    local version = EZ_DropdownTransition
-    prev.refreshOptions, prev.refreshTheme = nil, nil
-    local focused = UserInputService:GetFocusedTextBox()
-    if focused and focused:IsDescendantOf(EZ_DropdownPopup) then focused:ReleaseFocus() end
-    if prev.sign and prev.sign.Parent then
-        EZ_Animate(prev.sign, EZ_Ease.Med, { Rotation = 0 }):Play()
+    EZ_DropdownTransition.Version = EZ_DropdownTransition.Version + 1
+    local version = EZ_DropdownTransition.Version
+    EZ_DropdownTransition.CancelTween()
+    EZ_DropdownTransition.HideBar()
+    if prev then
+        prev.refreshOptions, prev.refreshTheme = nil, nil
+        local focused = UserInputService:GetFocusedTextBox()
+        if focused and focused:IsDescendantOf(EZ_DropdownPopup) then focused:ReleaseFocus() end
+        if prev.sign and prev.sign.Parent then
+            EZ_Animate(prev.sign, EZ_Ease.Med, { Rotation = 0 }):Play()
+        end
+    end
+    if immediate then
+        EZ_DropdownList.Visible = false
+        EZ_DropdownPopup.Visible = false
+        return
     end
     local w = EZ_DropdownPopup.Size.X.Offset
-    EZ_Animate(EZ_DropdownPopup, TweenInfo.new(0.15, Enum.EasingStyle.Quint), { Size = UDim2.fromOffset(w, 0) }):Play()
-    task.delay(0.16, function()
-        if version == EZ_DropdownTransition and not EZ_DropdownCurrent then EZ_DropdownPopup.Visible = false end
+    local tween = EZ_Animate(EZ_DropdownPopup, TweenInfo.new(0.15, Enum.EasingStyle.Quint), { Size = UDim2.fromOffset(w, 0) })
+    EZ_DropdownTransition.Tween = tween
+    tween.Completed:Connect(function(state)
+        if state == Enum.PlaybackState.Completed and not EZ_Destroyed and version == EZ_DropdownTransition.Version and not EZ_DropdownCurrent then
+            EZ_DropdownList.Visible = false
+            EZ_DropdownPopup.Visible = false
+            if EZ_DropdownTransition.Tween == tween then EZ_DropdownTransition.Tween = nil end
+        end
     end)
+    tween:Play()
 end
 
 local function EZ_OpenDropdown(entry)
@@ -1538,7 +1683,10 @@ local function EZ_OpenDropdown(entry)
         EZ_DropdownCurrent.refreshOptions, EZ_DropdownCurrent.refreshTheme = nil, nil
     end
     EZ_DropdownCurrent = entry
-    EZ_DropdownTransition = EZ_DropdownTransition + 1
+    EZ_DropdownTransition.Version = EZ_DropdownTransition.Version + 1
+    local version = EZ_DropdownTransition.Version
+    EZ_DropdownTransition.CancelTween()
+    EZ_DropdownTransition.HideBar()
     for _, child in ipairs(EZ_DropdownList:GetChildren()) do
         if child:IsA("TextButton") or child:IsA("TextBox") then child:Destroy() end
     end
@@ -1547,8 +1695,16 @@ local function EZ_OpenDropdown(entry)
     local function filterOptions()
         local q = searchBox and EZ_SearchText(searchBox.Text) or ""
         for _, data in ipairs(optionButtons) do
-            local combined = EZ_SearchOriginal(data.name) .. " " .. data.btn.Text
-            data.btn.Visible = q == "" or EZ_SearchText(combined):find(q, 1, true) ~= nil
+            local visible = true
+            if q ~= "" then
+                local display = data.btn.Text
+                if not data.folded or data.foldedDisplay ~= display then
+                    data.foldedDisplay = display
+                    data.folded = EZ_SearchText(EZ_SearchOriginal(data.name) .. " " .. display)
+                end
+                visible = data.folded:find(q, 1, true) ~= nil
+            end
+            if data.btn.Visible ~= visible then data.btn.Visible = visible end
         end
         EZ_DropdownList.CanvasPosition = Vector2.new(0, 0)
     end
@@ -1557,6 +1713,7 @@ local function EZ_OpenDropdown(entry)
             local display = entry.getDisplay(data.value)
             data.btn.Text = display
             data.label.Text = display
+            data.folded, data.foldedDisplay = nil, nil
         end
         filterOptions()
     end
@@ -1691,12 +1848,23 @@ local function EZ_OpenDropdown(entry)
     y = EZ_Clamp(y, winY + px(6), winY + winSize.Y - popH - px(6))
     EZ_DropdownList.CanvasPosition = Vector2.new(0, 0)
     EZ_DropdownPopup.Position = UDim2.fromOffset(x, y)
+    EZ_DropdownList.Visible = true
     EZ_DropdownPopup.Visible = true
     EZ_DropdownPopup.Size = UDim2.fromOffset(popW, 0)
     if entry.sign then
         EZ_Animate(entry.sign, EZ_Ease.Med, { Rotation = 180 }):Play()
     end
-    EZ_Animate(EZ_DropdownPopup, EZ_Ease.Med, { Size = UDim2.fromOffset(popW, popH) }):Play()
+    local tween = EZ_Animate(EZ_DropdownPopup, EZ_Ease.Med, { Size = UDim2.fromOffset(popW, popH) })
+    EZ_DropdownTransition.Tween = tween
+    tween.Completed:Connect(function(state)
+        if EZ_DropdownTransition.Tween == tween then
+            EZ_DropdownTransition.Tween = nil
+            if state == Enum.PlaybackState.Completed and version == EZ_DropdownTransition.Version and EZ_DropdownCurrent == entry and EZ_DropdownPopup.Visible then
+                EZ_DropdownTransition.RestoreBar()
+            end
+        end
+    end)
+    tween:Play()
 end
 
 EZ_ConnectGlobal(UserInputService.InputBegan, function(input, processed)
@@ -1708,10 +1876,7 @@ EZ_ConnectGlobal(UserInputService.InputBegan, function(input, processed)
     if EZ_DropdownCurrent and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
         local current = EZ_DropdownCurrent
         if not current.trigger or not current.trigger.Parent then
-            EZ_DropdownCurrent = nil
-            current.refreshOptions, current.refreshTheme = nil, nil
-            EZ_DropdownTransition = EZ_DropdownTransition + 1
-            EZ_DropdownPopup.Visible = false
+            EZ_CloseDropdown(true)
             return
         end
         local pos = input.Position
@@ -1739,7 +1904,7 @@ local function EZ_ViewportUsable()
 end
 
 local function EZ_MobileViewport(usable)
-    return UserInputService.TouchEnabled and math.min(usable.X, usable.Y) <= 600
+    return UserInputService.TouchEnabled and (not UserInputService.MouseEnabled or math.min(usable.X, usable.Y) <= 600)
 end
 
 local function EZ_AutoViewportScale(usable)
@@ -1798,9 +1963,347 @@ local function EZ_ApplyResponsiveScale(frame, baseSize)
     return scale
 end
 
-local function EZ_FrameVisualScale(frame)
+local EZ_Canvas = {}
+function EZ_Canvas.FrameVisualScale(frame)
     local scaler = frame:FindFirstChild("EZ_WindowScale")
     return math.max(0.01, tonumber(scaler and scaler.Scale) or tonumber(frame:GetAttribute("EZ_Scale")) or 1)
+end
+
+function EZ_Canvas.CreateManager(frame, window)
+    local manager = { suspended = false }
+    local entries, byScroll, snapshots = {}, {}, {}
+    local pending, flushQueued, generation, visibilityRefreshQueued = {}, false, 0, false
+    local observed = {}
+    local beganConnection, changedConnection
+    local queuePendingRestore
+    local heldBars = {}
+    local barAddedConnection, barRemovingConnection
+    local function releaseBar(scroll)
+        local state = heldBars[scroll]
+        if not state then return end
+        heldBars[scroll] = nil
+        state.thicknessConnection:Disconnect()
+        state.transparencyConnection:Disconnect()
+        pcall(function()
+            if scroll.ScrollBarThickness ~= 0 then state.thickness = scroll.ScrollBarThickness end
+            if scroll.ScrollBarImageTransparency ~= 1 then state.transparency = scroll.ScrollBarImageTransparency end
+            scroll.ScrollBarThickness = state.thickness
+            scroll.ScrollBarImageTransparency = state.transparency
+            if not byScroll[scroll] and state.position then scroll.CanvasPosition = state.position end
+        end)
+    end
+    local function holdBar(scroll)
+        if heldBars[scroll] or not scroll:IsA("ScrollingFrame") then return end
+        local state = {
+            thickness = scroll.ScrollBarThickness,
+            transparency = scroll.ScrollBarImageTransparency,
+            position = scroll.CanvasPosition,
+        }
+        heldBars[scroll] = state
+        state.thicknessConnection = scroll:GetPropertyChangedSignal("ScrollBarThickness"):Connect(function()
+            if heldBars[scroll] ~= state then return end
+            local value = scroll.ScrollBarThickness
+            if value ~= 0 then state.thickness = value; scroll.ScrollBarThickness = 0 end
+        end)
+        state.transparencyConnection = scroll:GetPropertyChangedSignal("ScrollBarImageTransparency"):Connect(function()
+            if heldBars[scroll] ~= state then return end
+            local value = scroll.ScrollBarImageTransparency
+            if value ~= 1 then state.transparency = value; scroll.ScrollBarImageTransparency = 1 end
+        end)
+        scroll.ScrollBarThickness = 0
+        scroll.ScrollBarImageTransparency = 1
+    end
+    local function holdBars()
+        if not barAddedConnection then
+            barAddedConnection = frame.DescendantAdded:Connect(function(node)
+                if manager.suspended and node:IsA("ScrollingFrame") and node:IsDescendantOf(frame) then holdBar(node) end
+            end)
+            barRemovingConnection = frame.DescendantRemoving:Connect(function(node)
+                if not heldBars[node] then return end
+                task.defer(function()
+                    if heldBars[node] and not node:IsDescendantOf(frame) then releaseBar(node) end
+                end)
+            end)
+        end
+        for _, node in ipairs(frame:GetDescendants()) do
+            if node:IsA("ScrollingFrame") then holdBar(node) end
+        end
+    end
+    local function releaseBars()
+        if barAddedConnection then barAddedConnection:Disconnect(); barAddedConnection = nil end
+        if barRemovingConnection then barRemovingConnection:Disconnect(); barRemovingConnection = nil end
+        for scroll in pairs(heldBars) do releaseBar(scroll) end
+    end
+    local function actuallyVisible(scroll)
+        local current = scroll
+        while current and current ~= frame do
+            if current:IsA("GuiObject") and not current.Visible then return false end
+            current = current.Parent
+        end
+        return current == frame and frame.Visible
+    end
+
+    local function canMeasure(entry)
+        return not EZ_Destroyed and frame.Parent and frame.Visible and not manager.suspended and
+            not window.Minimized and entry.scroll.Parent and entry.scroll.Visible
+    end
+    local function updateNow(entry)
+        if not canMeasure(entry) then entry.dirty = true; return false end
+        local size = entry.layout.AbsoluteContentSize
+        if not size or size.Y ~= size.Y then entry.dirty = true; return false end
+        local scale = EZ_Canvas.FrameVisualScale(frame)
+        local top = entry.padding.PaddingTop.Offset
+        local bottom = entry.padding.PaddingBottom.Offset
+        local height = math.max(0, math.ceil(size.Y / scale)) + top + bottom
+        local canvas = entry.scroll.CanvasSize
+        if canvas.X.Scale ~= 0 or canvas.X.Offset ~= 0 or canvas.Y.Scale ~= 0 or canvas.Y.Offset ~= height then
+            entry.scroll.CanvasSize = UDim2.fromOffset(0, height)
+        end
+        entry.dirty = false
+        return true
+    end
+    local function flush()
+        flushQueued = false
+        local batch = pending
+        pending = {}
+        for entry in pairs(batch) do updateNow(entry) end
+    end
+    local function requestCanvas(entry)
+        entry.dirty = true
+        if not canMeasure(entry) then return end
+        pending[entry] = true
+        if flushQueued then return end
+        flushQueued = true
+        task.defer(flush)
+    end
+
+    local function disconnectObservers()
+        if beganConnection then
+            beganConnection:Disconnect()
+            EZ_ServiceConnections[beganConnection] = nil
+            beganConnection = nil
+        end
+        if changedConnection then
+            changedConnection:Disconnect()
+            EZ_ServiceConnections[changedConnection] = nil
+            changedConnection = nil
+        end
+    end
+    local function unobserve(snapshot)
+        if snapshot then observed[snapshot] = nil end
+        if not next(observed) then disconnectObservers() end
+    end
+    local function stopObserving()
+        table.clear(observed)
+        disconnectObservers()
+    end
+    local function cancelFromInput(input, keyboard)
+        if not frame.Parent or not frame.Visible or window.Minimized then return end
+        local point = input.Position
+        for snapshot, entry in pairs(observed) do
+            local scroll = entry.scroll
+            if actuallyVisible(scroll) then
+                local hit = keyboard
+                if not hit and point then
+                    local pos, size = scroll.AbsolutePosition, scroll.AbsoluteSize
+                    hit = point.X >= pos.X and point.X <= pos.X + size.X and
+                        point.Y >= pos.Y and point.Y <= pos.Y + size.Y
+                end
+                if hit then snapshot.cancelled = true end
+            end
+        end
+    end
+    local function observe(entry, snapshot)
+        if not snapshot or snapshot.cancelled then return end
+        observed[snapshot] = entry
+        if beganConnection then return end
+        beganConnection = EZ_ConnectGlobal(UserInputService.InputBegan, function(input)
+            local kind, key = input.UserInputType, input.KeyCode
+            if kind == Enum.UserInputType.MouseButton1 or kind == Enum.UserInputType.Touch then
+                cancelFromInput(input, false)
+            elseif key == Enum.KeyCode.Up or key == Enum.KeyCode.Down or key == Enum.KeyCode.PageUp or
+                   key == Enum.KeyCode.PageDown or key == Enum.KeyCode.Home or key == Enum.KeyCode.End or
+                   key == Enum.KeyCode.DPadUp or key == Enum.KeyCode.DPadDown then
+                cancelFromInput(input, true)
+            end
+        end)
+        changedConnection = EZ_ConnectGlobal(UserInputService.InputChanged, function(input)
+            if input.UserInputType == Enum.UserInputType.MouseWheel or input.UserInputType == Enum.UserInputType.Touch then
+                cancelFromInput(input, false)
+            end
+        end)
+    end
+    local function capture(entry)
+        local scroll = entry.scroll
+        local position = scroll.CanvasPosition
+        local atBottom = false
+        if position.Y > 0 and scroll.Visible and frame.Visible and scroll.AbsoluteWindowSize.Y > 0 then
+            local lastBottom
+            for _, child in ipairs(scroll:GetChildren()) do
+                if child:IsA("GuiObject") and child.Visible then
+                    local y = child.AbsolutePosition.Y + child.AbsoluteSize.Y
+                    lastBottom = lastBottom and math.max(lastBottom, y) or y
+                end
+            end
+            if lastBottom then
+                local scale = EZ_Canvas.FrameVisualScale(frame)
+                local visibleBottom = scroll.AbsolutePosition.Y + scroll.AbsoluteWindowSize.Y
+                local paddedBottom = lastBottom + entry.padding.PaddingBottom.Offset * scale
+                atBottom = math.abs(visibleBottom - paddedBottom) <= math.max(4, scale * 3)
+            end
+        end
+        return { position = position, atBottom = atBottom }
+    end
+    local function applySnapshot(entry)
+        local snapshot = snapshots[entry]
+        if not snapshot then return end
+        if snapshot.cancelled then
+            snapshots[entry] = nil
+            unobserve(snapshot)
+            return
+        end
+        if not canMeasure(entry) then return end
+        local scroll = entry.scroll
+        local target = snapshot.position
+        if snapshot.atBottom then
+            local endPosition = math.max(scroll.CanvasSize.Y.Offset, scroll.AbsoluteCanvasSize.Y) + 4
+            target = Vector2.new(target.X, endPosition)
+        end
+        scroll.CanvasPosition = target
+        snapshots[entry] = nil
+        unobserve(snapshot)
+    end
+    queuePendingRestore = function(entry)
+        local snapshot = snapshots[entry]
+        if not snapshot or entry.restoreQueued or not canMeasure(entry) then return end
+        if snapshot.cancelled then applySnapshot(entry); return end
+        entry.restoreQueued = true
+        local serial = generation
+        observe(entry, snapshot)
+        task.spawn(function()
+            task.wait(); task.wait()
+            if serial == generation and snapshots[entry] == snapshot and canMeasure(entry) then
+                updateNow(entry)
+                task.wait()
+                if serial == generation and snapshots[entry] == snapshot and canMeasure(entry) then
+                    applySnapshot(entry)
+                end
+            end
+            entry.restoreQueued = false
+            unobserve(snapshot)
+            if snapshots[entry] and snapshots[entry] ~= snapshot then queuePendingRestore(entry) end
+        end)
+    end
+
+    function manager:Register(scroll, layout, padding)
+        local entry = { scroll = scroll, layout = layout, padding = padding, dirty = true }
+        table.insert(entries, entry)
+        byScroll[scroll] = entry
+        if self.suspended then holdBar(scroll) end
+        layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function() requestCanvas(entry) end)
+        scroll:GetPropertyChangedSignal("Visible"):Connect(function()
+            entry.visibilityVersion = (entry.visibilityVersion or 0) + 1
+            if scroll.Visible then
+                requestCanvas(entry)
+                queuePendingRestore(entry)
+                local version = entry.visibilityVersion
+                task.delay(0.05, function()
+                    if entry.visibilityVersion == version and scroll.Parent and scroll.Visible then requestCanvas(entry) end
+                end)
+            end
+        end)
+        requestCanvas(entry)
+    end
+    function manager:Forget(scroll)
+        local entry = byScroll[scroll]
+        local snapshot = entry and snapshots[entry]
+        if snapshot then snapshots[entry] = nil; unobserve(snapshot) end
+    end
+    function manager:GetPosition(scroll)
+        local entry = byScroll[scroll]
+        local snapshot = entry and snapshots[entry]
+        if snapshot and not snapshot.cancelled then return snapshot.position end
+        return scroll and scroll.CanvasPosition
+    end
+    function manager:RestorePosition(scroll, position)
+        local entry = byScroll[scroll]
+        if not entry or not position then return end
+        local previous = snapshots[entry]
+        if previous then unobserve(previous) end
+        local snapshot = { position = position, atBottom = false }
+        snapshots[entry] = snapshot
+        if canMeasure(entry) then
+            observe(entry, snapshot)
+            scroll.CanvasPosition = position
+        end
+        requestCanvas(entry)
+        task.defer(function()
+            if snapshots[entry] == snapshot and not snapshot.cancelled and canMeasure(entry) then
+                scroll.CanvasPosition = position
+            end
+        end)
+        queuePendingRestore(entry)
+    end
+    function manager:Suspend()
+        generation = generation + 1
+        stopObserving()
+        for _, entry in ipairs(entries) do
+            local previous = snapshots[entry]
+            if entry.scroll.Parent and (not previous or previous.cancelled) then
+                snapshots[entry] = capture(entry)
+            end
+        end
+        self.suspended = true
+        holdBars()
+    end
+    function manager:WatchRestoration()
+        for _, entry in ipairs(entries) do
+            local snapshot = snapshots[entry]
+            if snapshot and entry.scroll.Visible then observe(entry, snapshot) end
+        end
+    end
+    function manager:Resume(isCurrent)
+        generation = generation + 1
+        local serial = generation
+        self:WatchRestoration()
+        task.spawn(function()
+            task.wait(); task.wait()
+            if serial ~= generation or not isCurrent() then return end
+            manager.suspended = false
+            releaseBars()
+            for _, update in ipairs(window._responsiveItems or {}) do update(window._compact, window._twoColumns) end
+            for _, entry in ipairs(entries) do requestCanvas(entry) end
+            task.wait(); task.wait()
+            if serial ~= generation or not isCurrent() then return end
+            for _, entry in ipairs(entries) do updateNow(entry) end
+            task.wait()
+            if serial ~= generation or not isCurrent() then return end
+            for _, entry in ipairs(entries) do
+                local snapshot = snapshots[entry]
+                if snapshot then
+                    if snapshot.cancelled or canMeasure(entry) then applySnapshot(entry) else unobserve(snapshot) end
+                end
+            end
+        end)
+    end
+    frame:GetPropertyChangedSignal("Visible"):Connect(function()
+        if not frame.Visible or manager.suspended or window.Minimized then return end
+        for _, entry in ipairs(entries) do
+            if entry.dirty then requestCanvas(entry) end
+            if snapshots[entry] then queuePendingRestore(entry) end
+        end
+        if not visibilityRefreshQueued then
+            visibilityRefreshQueued = true
+            task.delay(0.05, function()
+                visibilityRefreshQueued = false
+                if not frame.Parent or not frame.Visible or manager.suspended or window.Minimized then return end
+                for _, entry in ipairs(entries) do
+                    if entry.scroll.Visible then requestCanvas(entry) end
+                end
+            end)
+        end
+    end)
+    return manager
 end
 
 local function EZ_ViewportLimits(frame)
@@ -1845,8 +2348,9 @@ local function EZ_CleanupTransientGui(gui)
         if data.connection.Connected then data.connection:Disconnect() end
         EZ_ServiceConnections[data.connection] = nil
     end
-    EZ_ClearPaintersFor(gui)
-    for _, child in ipairs(gui:GetDescendants()) do EZ_ClearPaintersFor(child) end
+    local painterOwners = gui:GetDescendants()
+    table.insert(painterOwners, gui)
+    EZ_ClearPaintersFor(painterOwners)
     for i = #EZ_TransSurf, 1, -1 do
         local inst = EZ_TransSurf[i]
         if inst:IsDescendantOf(gui) then EZ_TransFactors[inst] = nil; table.remove(EZ_TransSurf, i) end
@@ -2033,6 +2537,16 @@ local function EZ_NewRow(page, height, element, useHitbox)
     row.ClipsDescendants = true
     EZ_LayoutChild(page, row)
     EZ_AddRadius(row, "Theme")
+    local divider = Instance.new("ImageLabel")
+    divider.Name = "EZ_RowDivider"
+    divider.Position = UDim2.new(0, EZ_Visual.RowInset, 1, -1)
+    divider.Size = UDim2.new(1, -2 * EZ_Visual.RowInset, 0, 1)
+    divider.BackgroundColor3 = EZ_Theme.Border
+    divider.BackgroundTransparency = 0.55
+    divider.BorderSizePixel = 0
+    divider.Image = ""
+    divider.Active = false
+    divider.Parent = row
 
     local hoverTarget = row
     local hitbox = nil
@@ -2067,6 +2581,7 @@ local function EZ_NewRow(page, height, element, useHitbox)
         if hoverTween then pcall(function() hoverTween:Cancel() end); hoverTween = nil end
         row.BackgroundColor3 = EZ_Theme.CardHover
         row.BackgroundTransparency = hovering and not (element and element.Disabled) and (0.65 + EZ_GlobalTransparency * 0.2) or 1
+        divider.BackgroundColor3 = EZ_Theme.Border
     end, element)
     EZ_Connect(hoverTarget, hoverTarget.MouseEnter, function() setHover(true) end)
     EZ_Connect(hoverTarget, hoverTarget.MouseLeave, function() setHover(false) end)
@@ -2077,12 +2592,12 @@ local function EZ_RowTitle(row, text, desc, rightPad, element)
     local pad = rightPad or 130
     local hasDescription = desc and desc ~= ""
     local l = Instance.new("TextLabel")
-    l.Position = UDim2.fromOffset(14, hasDescription and 9 or 0)
+    l.Position = UDim2.fromOffset(EZ_Visual.RowInset, hasDescription and 9 or 0)
     l.Size = hasDescription and UDim2.new(1, -pad, 0, 16) or UDim2.new(1, -pad, 1, 0)
     l.BackgroundTransparency = 1
     l.Text = EZ_TranslateText(text)
     l.Font = EZ_Brand.FontMedium
-    l.TextSize = 13
+    l.TextSize = EZ_Visual.ControlText
     l.TextColor3 = EZ_Theme.Text
     l.TextXAlignment = Enum.TextXAlignment.Left
     l.TextTruncate = Enum.TextTruncate.AtEnd
@@ -2093,12 +2608,12 @@ local function EZ_RowTitle(row, text, desc, rightPad, element)
     if hasDescription then
         local d = Instance.new("TextLabel")
         descriptionLabel = d
-        d.Position = UDim2.fromOffset(14, 27)
+        d.Position = UDim2.fromOffset(EZ_Visual.RowInset, 27)
         d.Size = UDim2.new(1, -pad, 0, 14)
         d.BackgroundTransparency = 1
         d.Text = EZ_TranslateText(desc)
         d.Font = EZ_Brand.FontBody
-        d.TextSize = 12
+        d.TextSize = EZ_Visual.DetailText
         d.TextColor3 = EZ_Theme.TextDim
         d.TextXAlignment = Enum.TextXAlignment.Left
         d.TextTruncate = Enum.TextTruncate.AtEnd
@@ -2423,18 +2938,18 @@ local function EZ_ShowDiscordPrompt(invite, callback)
     EZ_RegTrans(frame)
     EZ_Paint(function() frame.BackgroundColor3 = EZ_Theme.Background end, gui)
     local iconFrame = Instance.new("Frame")
-    iconFrame.Size = UDim2.fromOffset(48, 48)
-    iconFrame.Position = UDim2.new(0.5, -24, 0, 22)
+    iconFrame.Size = UDim2.fromOffset(44, 44)
+    iconFrame.Position = UDim2.new(0.5, -22, 0, 20)
     iconFrame.BackgroundColor3 = EZ_Theme.Accent
     iconFrame.BorderSizePixel = 0
     iconFrame.Parent = frame
-    EZ_AddRadius(iconFrame, 12)
+    EZ_AddRadius(iconFrame, 10)
     EZ_Paint(function() iconFrame.BackgroundColor3 = EZ_Theme.Accent end, gui)
-    local iconLetter = EZ_CreateLogo(iconFrame, 38, function() return EZ_Theme.Background end)
+    local iconLetter = EZ_CreateLogo(iconFrame, 34, function() return EZ_Theme.Background end)
     iconLetter.Position = UDim2.fromOffset(5, 5)
     local title = Instance.new("TextLabel")
     title.Size = UDim2.new(1, -40, 0, 24)
-    title.Position = UDim2.new(0.5, 0, 0, 82)
+    title.Position = UDim2.new(0.5, 0, 0, 76)
     title.AnchorPoint = Vector2.new(0.5, 0)
     title.BackgroundTransparency = 1
     title.Text = EZ_Locale.JoinDiscord
@@ -2445,21 +2960,21 @@ local function EZ_ShowDiscordPrompt(invite, callback)
     title.Parent = frame
     EZ_Paint(function() title.TextColor3 = EZ_Theme.Text end, gui)
     local sub = Instance.new("TextLabel")
-    sub.Size = UDim2.new(1, -40, 0, 38)
-    sub.Position = UDim2.new(0.5, 0, 0, 112)
+    sub.Size = UDim2.new(1, -40, 0, 36)
+    sub.Position = UDim2.new(0.5, 0, 0, 108)
     sub.AnchorPoint = Vector2.new(0.5, 0)
     sub.BackgroundTransparency = 1
     sub.Text = EZ_Locale.DiscordSubtitle
     sub.Font = EZ_Brand.FontBody
-    sub.TextSize = 13
+    sub.TextSize = EZ_Visual.DetailText
     sub.TextColor3 = EZ_Theme.TextDim
     sub.TextXAlignment = Enum.TextXAlignment.Center
     sub.TextWrapped = true
     sub.Parent = frame
     EZ_Paint(function() sub.TextColor3 = EZ_Theme.TextDim end, gui)
     local inviteLabel = Instance.new("Frame")
-    inviteLabel.Size = UDim2.new(1, -40, 0, 46)
-    inviteLabel.Position = UDim2.new(0.5, 0, 0, 160)
+    inviteLabel.Size = UDim2.new(1, -40, 0, 44)
+    inviteLabel.Position = UDim2.new(0.5, 0, 0, 156)
     inviteLabel.AnchorPoint = Vector2.new(0.5, 0)
     inviteLabel.BackgroundColor3 = EZ_Theme.Card
     inviteLabel.BorderSizePixel = 0
@@ -2469,7 +2984,8 @@ local function EZ_ShowDiscordPrompt(invite, callback)
     EZ_RegTrans(inviteLabel)
     EZ_Paint(function() inviteLabel.BackgroundColor3 = EZ_Theme.Card end, gui)
     local inviteText = Instance.new("TextLabel")
-    inviteText.Size = UDim2.new(1, -20, 1, 0)
+    inviteText.Position = UDim2.fromOffset(12, 0)
+    inviteText.Size = UDim2.new(1, -24, 1, 0)
     inviteText.BackgroundTransparency = 1
     inviteText.Text = "discord.gg/" .. invite
     inviteText.Font = EZ_Brand.FontMono
@@ -2479,8 +2995,8 @@ local function EZ_ShowDiscordPrompt(invite, callback)
     inviteText.Parent = inviteLabel
     EZ_Paint(function() inviteText.TextColor3 = EZ_Theme.Accent end, gui)
     local copyBtn = Instance.new("TextButton")
-    copyBtn.Size = UDim2.new(0.5, -19, 0, 42)
-    copyBtn.Position = UDim2.new(0, 14, 0, 218)
+    copyBtn.Size = UDim2.new(0.5, -24, 0, 44)
+    copyBtn.Position = UDim2.new(0, 20, 0, 216)
     copyBtn.BackgroundColor3 = EZ_Theme.Accent
     copyBtn.BorderSizePixel = 0
     copyBtn.Text = EZ_Locale.CopyLink
@@ -2492,14 +3008,14 @@ local function EZ_ShowDiscordPrompt(invite, callback)
     EZ_AddRadius(copyBtn, "Theme")
     EZ_Paint(function() copyBtn.BackgroundColor3 = EZ_Theme.Accent; copyBtn.TextColor3 = EZ_Theme.Background end, gui)
     local skipBtn = Instance.new("TextButton")
-    skipBtn.Size = UDim2.new(0.5, -19, 0, 42)
-    skipBtn.Position = UDim2.new(0.5, 5, 0, 218)
-    skipBtn.BackgroundColor3 = EZ_Theme.CardHover
+    skipBtn.Size = UDim2.new(0.5, -24, 0, 44)
+    skipBtn.Position = UDim2.new(0.5, 4, 0, 216)
+    skipBtn.BackgroundColor3 = EZ_Theme.Card
     skipBtn.BorderSizePixel = 0
     skipBtn.Text = EZ_Locale.Skip
     skipBtn.Font = EZ_Brand.FontBody
     skipBtn.TextSize = 14
-    skipBtn.TextColor3 = EZ_Theme.TextDim
+    skipBtn.TextColor3 = EZ_Theme.Text
     skipBtn.AutoButtonColor = false
     skipBtn.Parent = frame
     local showingLink = false
@@ -2511,7 +3027,7 @@ local function EZ_ShowDiscordPrompt(invite, callback)
     end)
     local skipSt = EZ_AddStroke(skipBtn, EZ_Theme.Border)
     EZ_AddRadius(skipBtn, "Theme")
-    EZ_Paint(function() skipBtn.BackgroundColor3 = EZ_Theme.CardHover; skipBtn.TextColor3 = EZ_Theme.TextDim end, gui)
+    EZ_Paint(function() skipBtn.BackgroundColor3 = EZ_Theme.Card; skipBtn.TextColor3 = EZ_Theme.Text end, gui)
     skipBtn.MouseEnter:Connect(function() EZ_Animate(skipSt, EZ_Ease.Fast, { Color = EZ_Theme.BorderHover }):Play() end)
     skipBtn.MouseLeave:Connect(function() EZ_Animate(skipSt, EZ_Ease.Fast, { Color = EZ_Theme.Border }):Play() end)
     copyBtn.Activated:Connect(function()
@@ -2739,10 +3255,10 @@ end
 
 local function EZ_NotifyMetrics(title, content, hasInput, hasButtons, width, available)
     available = math.max(1, available)
-    local titleHeight = math.min(42, math.max(16, EZ_NotifyTextHeight(title, 14, width - 62, EZ_Brand.FontMedium)))
-    local contentY = 12 + titleHeight + 2
-    local contentHeight = math.max(28, EZ_NotifyTextHeight(content, 12, width - 38))
-    local extra = hasInput and 54 or (hasButtons and 46 or 10)
+    local titleHeight = math.min(42, math.max(16, EZ_NotifyTextHeight(title, EZ_Visual.ControlText, width - 72, EZ_Brand.FontMedium)))
+    local contentY = math.max(36, 13 + titleHeight + 4)
+    local contentHeight = math.max(18, EZ_NotifyTextHeight(content, EZ_Visual.DetailText, width - 40))
+    local extra = hasInput and 56 or (hasButtons and 54 or 14)
     local visibleHeight = math.min(contentHeight, math.max(1, available - contentY - extra))
     return {
         titleHeight = titleHeight, contentY = contentY, contentHeight = contentHeight,
@@ -2841,6 +3357,10 @@ function EZ:Notify(options)
         if style == "error" then return EZ_Theme.Error end
         return EZ_Theme.Info
     end
+    local function borderColor()
+        local base, tint = EZ_Theme.Border, styleColor()
+        return Color3.new((base.R + tint.R) * 0.5, (base.G + tint.G) * 0.5, (base.B + tint.B) * 0.5)
+    end
 
     local function render()
         if EZ_Destroyed then return end
@@ -2856,25 +3376,17 @@ function EZ:Notify(options)
         card.BackgroundColor3 = EZ_Theme.Card
         card.BorderSizePixel = 0
         card.Parent = holder
-        EZ_AddStroke(card, EZ_Theme.Border, nil, holder)
-        EZ_AddRadius(card, "Theme", holder)
+        EZ_AddStroke(card, nil, nil, holder, borderColor)
+        EZ_AddRadius(card, "Window", holder)
         EZ_RegTrans(card)
         EZ_Paint(function() card.BackgroundColor3 = EZ_Theme.Card end, holder)
-        local bar = Instance.new("Frame")
-        bar.Size = UDim2.new(0, 3, 1, -18)
-        bar.Position = UDim2.fromOffset(10, 9)
-        bar.BackgroundColor3 = styleColor()
-        bar.BorderSizePixel = 0
-        bar.Parent = card
-        EZ_AddRadius(bar, 2)
-        EZ_Paint(function() bar.BackgroundColor3 = styleColor() end, holder)
         local tl = Instance.new("TextLabel")
         tl.Name = "EZ_NotificationTitle"
-        tl.Position = UDim2.fromOffset(20, 12)
+        tl.Position = UDim2.fromOffset(16, 13)
         tl.BackgroundTransparency = 1
         tl.Text = t
         tl.Font = EZ_Brand.FontMedium
-        tl.TextSize = 14
+        tl.TextSize = EZ_Visual.ControlText
         tl.TextColor3 = EZ_Theme.Text
         tl.TextXAlignment = Enum.TextXAlignment.Left
         tl.TextYAlignment = Enum.TextYAlignment.Top
@@ -2883,11 +3395,11 @@ function EZ:Notify(options)
         tl.Parent = card
         EZ_Paint(function() tl.TextColor3 = EZ_Theme.Text end, holder)
         local close = Instance.new("TextButton")
-        close.Size = UDim2.fromOffset(32, 32)
-        close.Position = UDim2.new(1, -36, 0, 3)
+        close.Size = UDim2.fromOffset(40, 36)
+        close.Position = UDim2.new(1, -48, 0, 0)
         close.BackgroundTransparency = 1
         close.Text = "×"
-        close.TextSize = 20
+        close.TextSize = 18
         close.Font = EZ_Brand.FontBody
         close.TextColor3 = EZ_Theme.TextDim
         close.AutoButtonColor = false
@@ -2908,7 +3420,7 @@ function EZ:Notify(options)
         cl.BackgroundTransparency = 1
         cl.Text = c
         cl.Font = EZ_Brand.FontBody
-        cl.TextSize = 12
+        cl.TextSize = EZ_Visual.DetailText
         cl.TextColor3 = EZ_Theme.TextDim
         cl.TextXAlignment = Enum.TextXAlignment.Left
         cl.TextYAlignment = Enum.TextYAlignment.Top
@@ -2919,7 +3431,7 @@ function EZ:Notify(options)
         local inputBox, submit, btnRow
         if hasInput then
             inputBox = Instance.new("TextBox")
-            inputBox.Size = UDim2.new(1, -120, 0, 36)
+            inputBox.Size = UDim2.new(1, -112, 0, 36)
             inputBox.BackgroundColor3 = EZ_Theme.Background
             inputBox.BorderSizePixel = 0
             inputBox.Text = ""
@@ -3014,8 +3526,8 @@ function EZ:Notify(options)
         local timer, timeoutTask, timerTween
         if d > 0 and not hasInput then
             timer = Instance.new("Frame")
-            timer.Size = UDim2.new(1, -18, 0, 2)
-            timer.Position = UDim2.new(0, 9, 1, -7)
+            timer.Size = UDim2.new(1, -32, 0, 2)
+            timer.Position = UDim2.new(0, 16, 1, -7)
             timer.BackgroundColor3 = styleColor()
             timer.BackgroundTransparency = 0.5
             timer.BorderSizePixel = 0
@@ -3030,16 +3542,16 @@ function EZ:Notify(options)
             entry.height = metrics.height
             holder.Size = UDim2.fromOffset(width, metrics.height)
             card.Size = UDim2.fromOffset(width, metrics.height)
-            tl.Size = UDim2.new(1, -62, 0, metrics.titleHeight)
-            scroll.Position = UDim2.fromOffset(20, metrics.contentY)
-            scroll.Size = UDim2.new(1, -30, 0, metrics.visibleHeight)
+            tl.Size = UDim2.new(1, -72, 0, metrics.titleHeight)
+            scroll.Position = UDim2.fromOffset(16, metrics.contentY)
+            scroll.Size = UDim2.new(1, -32, 0, metrics.visibleHeight)
             scroll.CanvasSize = UDim2.fromOffset(0, metrics.contentHeight)
             scroll.ScrollBarThickness = metrics.contentHeight > metrics.visibleHeight and 3 or 0
             cl.Size = UDim2.new(1, -8, 0, metrics.contentHeight)
-            local controlsY = metrics.contentY + metrics.visibleHeight + 2
-            if inputBox then inputBox.Position = UDim2.fromOffset(20, controlsY) end
-            if submit then submit.Position = UDim2.new(1, -92, 0, controlsY) end
-            if btnRow then btnRow.Position = UDim2.fromOffset(20, controlsY) end
+            local controlsY = metrics.contentY + metrics.visibleHeight + 8
+            if inputBox then inputBox.Position = UDim2.fromOffset(16, controlsY) end
+            if submit then submit.Position = UDim2.new(1, -88, 0, controlsY) end
+            if btnRow then btnRow.Position = UDim2.fromOffset(16, controlsY) end
             if timer then timer.Visible = not (automaticDuration and metrics.contentHeight > metrics.visibleHeight) end
         end
         EZ_BindLocaleRefresh(holder, function()
@@ -3050,35 +3562,46 @@ function EZ:Notify(options)
         end)
         entry.resize(EZ_NOTIFY_WIDTH)
         table.insert(EZ_NotifyVisible, entry)
+        local closeRunning, closeComplete, closeNotified, closeReason = false, false, false, nil
         destroyNotify = function(reason)
-            if entry.closed then return end
+            if closeComplete or closeRunning then return end
+            closeRunning = true
             entry.closed = true
-            if timeoutTask then pcall(task.cancel, timeoutTask); timeoutTask = nil end
-            if timerTween then pcall(function() timerTween:Cancel() end); timerTween = nil end
-            EZ_ClearTextBindings(holder)
-            for i, e in ipairs(EZ_NotifyVisible) do
-                if e == entry then table.remove(EZ_NotifyVisible, i); break end
-            end
-            EZ_SafeUserCall(onClose, reason or "Closed")
-            if holder.Parent then
-                if EZ_Destroyed then
-                    holder:Destroy()
-                else
-                    EZ_Animate(holder, TweenInfo.new(0.2, Enum.EasingStyle.Quint, Enum.EasingDirection.In), { Size = UDim2.fromOffset(0, entry.height) }):Play()
-                    task.delay(0.22, function()
-                        EZ_ClearPaintersFor(holder)
-                        for i = #EZ_TransSurf, 1, -1 do
-                            local inst = EZ_TransSurf[i]
-                            if inst == holder or inst:IsDescendantOf(holder) then EZ_TransFactors[inst] = nil; table.remove(EZ_TransSurf, i) end
-                        end
-                        for i = #EZ_StrokeSurf, 1, -1 do
-                            if EZ_StrokeSurf[i]:IsDescendantOf(holder) then table.remove(EZ_StrokeSurf, i) end
-                        end
-                        holder:Destroy()
-                        if not EZ_Destroyed then EZ_FlushNotifyQueue() end
-                    end)
+            closeReason = closeReason or reason or "Closed"
+            local ok, err = pcall(function()
+                if timeoutTask then pcall(task.cancel, timeoutTask); timeoutTask = nil end
+                if timerTween then pcall(function() timerTween:Cancel() end); timerTween = nil end
+                EZ_ClearTextBindings(holder)
+                for i, e in ipairs(EZ_NotifyVisible) do
+                    if e == entry then table.remove(EZ_NotifyVisible, i); break end
                 end
-            end
+                if not closeNotified then
+                    closeNotified = true
+                    EZ_SafeUserCall(onClose, closeReason)
+                end
+                if holder.Parent then
+                    if EZ_Destroyed then
+                        holder:Destroy()
+                    else
+                        EZ_Animate(holder, TweenInfo.new(0.2, Enum.EasingStyle.Quint, Enum.EasingDirection.In), { Size = UDim2.fromOffset(0, entry.height) }):Play()
+                        task.delay(0.22, function()
+                            EZ_ClearPaintersFor(holder)
+                            for i = #EZ_TransSurf, 1, -1 do
+                                local inst = EZ_TransSurf[i]
+                                if inst == holder or inst:IsDescendantOf(holder) then EZ_TransFactors[inst] = nil; table.remove(EZ_TransSurf, i) end
+                            end
+                            for i = #EZ_StrokeSurf, 1, -1 do
+                                if EZ_StrokeSurf[i]:IsDescendantOf(holder) then table.remove(EZ_StrokeSurf, i) end
+                            end
+                            holder:Destroy()
+                            if not EZ_Destroyed then EZ_FlushNotifyQueue() end
+                        end)
+                    end
+                end
+            end)
+            closeRunning = false
+            if not ok then error(err, 0) end
+            closeComplete = true
         end
         entry.destroy = destroyNotify
         holder.Size = UDim2.fromOffset(0, entry.height)
@@ -3110,17 +3633,21 @@ function EZ:CreateWindow(options)
     local sidebarFont = options.SidebarFont
     if typeof(sidebarFont) ~= "EnumItem" or sidebarFont.EnumType ~= Enum.Font then sidebarFont = EZ_Brand.FontSidebar end
     local sidebarTextSize = tonumber(options.SidebarTextSize)
-    if not sidebarTextSize or sidebarTextSize ~= sidebarTextSize then sidebarTextSize = 15 end
+    if not sidebarTextSize or sidebarTextSize ~= sidebarTextSize then sidebarTextSize = 14 end
     sidebarTextSize = math.clamp(sidebarTextSize, 12, 20)
     local sectionTextCase = type(options.SectionTextCase) == "string" and options.SectionTextCase:lower() or "original"
     local layoutOptions = type(options.Layout) == "table" and options.Layout or {}
+    local EZ_AllowTwoColumns = options.TwoColumns == true or layoutOptions.TwoColumns == true or tonumber(layoutOptions.Columns) == 2
     local EZ_PagePadding = math.clamp(tonumber(layoutOptions.PagePadding) or 16, 8, 32)
     local EZ_HeaderGap = math.max(4, math.floor(EZ_PagePadding / 4))
     local EZ_ColumnGap = math.clamp(tonumber(layoutOptions.ColumnGap) or 16, 6, 32)
     local EZ_MinColumnWidth = math.clamp(tonumber(layoutOptions.MinColumnWidth) or 236, 180, 400)
     local EZ_ColumnThreshold = EZ_PagePadding * 2 + EZ_ColumnGap + EZ_MinColumnWidth * 2
     local searchEnabled = options.SearchEnabled ~= false and options.Search ~= false
-    local EZ_PreviousCount = EZ_PrepareInstance(options.AllowMultiple == true)
+    local EZ_PreviousCount, EZ_PreviousError = EZ_PrepareInstance(options.AllowMultiple == true)
+    if EZ_PreviousError then
+        error("[Eazy UI] Cannot create a window while previous cleanup is incomplete: " .. EZ_PreviousError .. ". Retry after restoring access, or rejoin the server if the previous execution is stuck.", 2)
+    end
     if options.Translations ~= nil then
         local ok, err = EZ:RegisterTranslations(options.Translations)
         if not ok then warn("[Eazy UI] Invalid translations: " .. tostring(err)) end
@@ -3350,9 +3877,6 @@ function EZ:CreateWindow(options)
             if type(meta.reducedMotion) == "boolean" then EZ_Window:SetReducedMotion(meta.reducedMotion) end
             if type(meta.searchScope) == "string" and EZ_Window.SetSearchScope then EZ_Window:SetSearchScope(meta.searchScope, true) end
             if meta.minimizeMode == "fade" or meta.minimizeMode == "shrink" then EZ_Window:SetMinimizeMode(meta.minimizeMode) end
-            if type(meta.sidebarCollapsed) == "boolean" and EZ_Window.SetSidebarCollapsed then
-                EZ_Window:SetSidebarCollapsed(EZ_Window._compact or meta.sidebarCollapsed, true)
-            end
             if type(meta.windowSize) == "table" and EZ_Window.Frame then
                 local usable = EZ_ViewportUsable()
                 local scale = EZ_Window.Frame:GetAttribute("EZ_Scale") or 1
@@ -3410,6 +3934,7 @@ function EZ:CreateWindow(options)
         frame:SetAttribute("EZ_UserScale", EZ_Window.UIScale)
         frame:SetAttribute("EZ_FadeFactor", 1)
         frame.Parent = EZ_Gui
+        local canvasManager = EZ_Canvas.CreateManager(frame, EZ_Window)
         if EZ_PreviousCount > 0 then
             local offset = math.min(EZ_PreviousCount, 5) * 24
             frame.Position = UDim2.new(0.5, offset, 0.5, offset)
@@ -3423,31 +3948,29 @@ function EZ:CreateWindow(options)
         local titleSurface = Instance.new("Frame")
         titleSurface.Name = "EZ_TitleSurface"
         titleSurface.Size = UDim2.new(1, 0, 0, EZ_TITLEBAR_HEIGHT)
-        titleSurface.BackgroundColor3 = EZ_Theme.Card
         titleSurface.BorderSizePixel = 0
         titleSurface.Parent = frame
-        EZ_RegTrans(titleSurface, EZ_TransparencyStrength)
-        local sidebarSurface = Instance.new("Frame")
-        sidebarSurface.Name = "EZ_SidebarSurface"
-        sidebarSurface.Position = UDim2.new(0, 0, 0, EZ_TITLEBAR_HEIGHT)
-        sidebarSurface.Size = UDim2.new(0, EZ_ExpandedSidebarWidth, 1, -EZ_TITLEBAR_HEIGHT)
-        sidebarSurface.BackgroundColor3 = EZ_Theme.Card
-        sidebarSurface.BorderSizePixel = 0
-        sidebarSurface.Parent = frame
-        EZ_RegTrans(sidebarSurface, EZ_TransparencyStrength)
         local contentSurface = Instance.new("Frame")
         contentSurface.Name = "EZ_ContentSurface"
-        contentSurface.Position = UDim2.new(0, EZ_ExpandedSidebarWidth, 0, EZ_TITLEBAR_HEIGHT)
-        contentSurface.Size = UDim2.new(1, -EZ_ExpandedSidebarWidth, 1, -EZ_TITLEBAR_HEIGHT)
-        contentSurface.BackgroundColor3 = EZ_Theme.Background
+        contentSurface.Position = UDim2.fromOffset(0, EZ_TITLEBAR_HEIGHT)
+        contentSurface.Size = UDim2.new(1, 0, 1, -EZ_TITLEBAR_HEIGHT)
         contentSurface.BorderSizePixel = 0
         contentSurface.Parent = frame
-        EZ_RegTrans(contentSurface, EZ_TransparencyStrength)
-        EZ_Paint(function()
-            titleSurface.BackgroundColor3 = EZ_Theme.Card
-            sidebarSurface.BackgroundColor3 = EZ_Theme.Card
-            contentSurface.BackgroundColor3 = EZ_Theme.Background
-        end, frame)
+        local windowGradient = Instance.new("UIGradient")
+        windowGradient.Name = "EZ_WindowGlassGradient"
+        windowGradient.Rotation = 90
+        windowGradient.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.new(0.96, 0.96, 0.96))
+        windowGradient.Parent = contentSurface
+        local function paintWindowGlass()
+            local transparency = math.clamp(EZ_GlobalTransparency * EZ_TransparencyStrength, 0, 0.9)
+            titleSurface.BackgroundColor3 = EZ_Theme.Background:Lerp(EZ_Theme.Card, 0.65)
+            contentSurface.BackgroundColor3 = EZ_Theme.Background:Lerp(EZ_Theme.Text, 0.035)
+            titleSurface.BackgroundTransparency = transparency
+            contentSurface.BackgroundTransparency = transparency
+            if frame:GetAttribute("EZ_ShrinkBusy") then frame.BackgroundTransparency = transparency end
+        end
+        paintWindowGlass()
+        EZ_Paint(paintWindowGlass, frame)
 
         local EZ_BaseSize = Vector2.new(EZ_Size.X.Offset > 0 and EZ_Size.X.Offset or 760, EZ_Size.Y.Offset > 0 and EZ_Size.Y.Offset or 500)
         local windowInteraction = {}
@@ -3476,7 +3999,9 @@ function EZ:CreateWindow(options)
             local scale = tonumber(frame:GetAttribute("EZ_Scale")) or EZ_Window.UIScale
             EZ_Window._compact = usable.X / scale < 700 or frame.Size.X.Offset < 560
             if updateResponsiveLayout then
-                if previous ~= nil and not previous and EZ_Window._compact then EZ_Window._sidebarOpen = false end
+                if previous ~= nil and not previous and EZ_Window._compact and EZ_Window._sidebarOpen and EZ_Window.SetSidebarCollapsed then
+                    EZ_Window:SetSidebarCollapsed(true, true)
+                end
                 updateResponsiveLayout()
             end
             if EZ_DropdownCurrent and EZ_DropdownCurrent.windowFrame == frame then EZ_CloseDropdown() end
@@ -3490,6 +4015,16 @@ function EZ:CreateWindow(options)
                 end)
             end
         end
+        local viewportQueued = false
+        local function queueViewportChanged()
+            if viewportQueued then return end
+            viewportQueued = true
+            task.defer(function()
+                if not viewportQueued then return end
+                viewportQueued = false
+                onViewportChanged()
+            end)
+        end
         function EZ_Window:SetScale(value)
             if EZ_Destroyed then return false, "Window was destroyed" end
             local scale = tonumber(value)
@@ -3497,6 +4032,7 @@ function EZ:CreateWindow(options)
             self.UIScale = math.clamp(scale, 0.8, 1.2)
             frame:SetAttribute("EZ_UserScale", self.UIScale)
             if self._cancelScaleTween then self._cancelScaleTween() end
+            viewportQueued = false
             onViewportChanged()
             if self._scaleSlider then self._scaleSlider:Set(self.UIScale * 100, true) end
             return true
@@ -3514,34 +4050,25 @@ function EZ:CreateWindow(options)
                 cameraConnection = nil
             end
             pcall(function()
-                cameraConnection = workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(onViewportChanged)
+                cameraConnection = workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(queueViewportChanged)
                 EZ_ScaleConns[cameraConnection] = true
             end)
         end
         bindCamera()
         pcall(function()
-            local conn = workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function() bindCamera(); onViewportChanged() end)
+            local conn = workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function() bindCamera(); queueViewportChanged() end)
             EZ_ScaleConns[conn] = true
         end)
         pcall(function()
-            local conn = EZ_Gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(onViewportChanged)
+            local conn = EZ_Gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(queueViewportChanged)
             EZ_ScaleConns[conn] = true
         end)
         pcall(function()
-            local conn = EZ_Gui:GetPropertyChangedSignal("AbsolutePosition"):Connect(onViewportChanged)
+            local conn = EZ_Gui:GetPropertyChangedSignal("AbsolutePosition"):Connect(queueViewportChanged)
             EZ_ScaleConns[conn] = true
         end)
         frame.GroupTransparency = 1
         EZ_Animate(frame, TweenInfo.new(0.25, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { GroupTransparency = 0 }):Play()
-
-        local windowsDesktop = false
-        pcall(function() windowsDesktop = GuiService.IsWindows == true end)
-        if windowsDesktop then
-            pcall(function() if RunService:IsStudio() then windowsDesktop = false end end)
-        end
-        local function EZ_UseMobileHeader()
-            return EZ_Window._mobile and not windowsDesktop
-        end
 
         local titlebar = Instance.new("Frame")
         titlebar.Size = UDim2.new(1, 0, 0, EZ_TITLEBAR_HEIGHT)
@@ -3550,6 +4077,7 @@ function EZ:CreateWindow(options)
         titlebar.Parent = frame
 
         local tline = Instance.new("Frame")
+        tline.Name = "EZ_TitleDivider"
         tline.Size = UDim2.new(1, 0, 0, 1)
         tline.Position = UDim2.new(0, 0, 1, -1)
         tline.BackgroundColor3 = EZ_Theme.Border
@@ -3558,62 +4086,41 @@ function EZ:CreateWindow(options)
         EZ_RegTrans(tline, 1)
         EZ_Paint(function() tline.BackgroundColor3 = EZ_Theme.Border end)
 
-        local logoLetter = EZ_CreateLogo(titlebar, 24, function() return EZ_Theme.Accent end)
-        logoLetter.Position = UDim2.new(0, 14, 0.5, -12)
-
         local tholder = Instance.new("Frame")
         tholder.BackgroundTransparency = 1
         tholder.ClipsDescendants = true
-        tholder.Size = UDim2.new(1, -120, 1, 0)
-        tholder.Position = UDim2.fromOffset(46, 0)
+        tholder.Position = UDim2.fromOffset(16, 0)
+        tholder.Size = UDim2.new(0.4, -16, 1, 0)
         tholder.Parent = titlebar
-        local tlay = Instance.new("UIListLayout")
-        tlay.FillDirection = Enum.FillDirection.Horizontal
-        tlay.SortOrder = Enum.SortOrder.LayoutOrder
-        tlay.VerticalAlignment = Enum.VerticalAlignment.Center
-        tlay.Padding = UDim.new(0, 6)
-        tlay.Parent = tholder
 
         local tlabel = Instance.new("TextLabel")
         tlabel.BackgroundTransparency = 1
-        tlabel.Size = UDim2.fromOffset(0, 20)
-        tlabel.AutomaticSize = Enum.AutomaticSize.X
+        tlabel.Position = UDim2.fromOffset(0, 7)
+        tlabel.Size = UDim2.new(1, 0, 0, 20)
         tlabel.Text = EZ_TranslateText(EZ_Name)
-        tlabel.LayoutOrder = 1
-        tlabel.Font = EZ_Brand.Font
+        tlabel.Font = EZ_Brand.FontMedium
         tlabel.TextSize = 15
         tlabel.TextColor3 = EZ_Theme.Text
+        tlabel.TextXAlignment = Enum.TextXAlignment.Left
+        tlabel.TextTruncate = Enum.TextTruncate.AtEnd
         tlabel.Parent = tholder
         EZ_BindText(tlabel, "Text", EZ_Name, frame)
-        EZ_Paint(function() tlabel.TextColor3 = EZ_Theme.Text end)
-
-        local tdiv = Instance.new("TextLabel")
-        tdiv.BackgroundTransparency = 1
-        tdiv.Size = UDim2.fromOffset(6, 20)
-        tdiv.Text = "·"
-        tdiv.LayoutOrder = 2
-        tdiv.Visible = EZ_TranslateText(EZ_SubTitle) ~= ""
-        tdiv.Font = EZ_Brand.FontBody
-        tdiv.TextSize = 14
-        tdiv.TextColor3 = EZ_Theme.TextDim
-        tdiv.Parent = tholder
-        EZ_Paint(function() tdiv.TextColor3 = EZ_Theme.TextDim end)
+        EZ_Paint(function() tlabel.TextColor3 = EZ_Theme.Text end, tlabel)
 
         local slabel = Instance.new("TextLabel")
+        slabel.Name = "EZ_TitleSubtitle"
+        slabel.Position = UDim2.fromOffset(16, 29)
+        slabel.Size = UDim2.new(0.4, -16, 0, 15)
         slabel.BackgroundTransparency = 1
-        slabel.Size = UDim2.fromOffset(0, 18)
-        slabel.AutomaticSize = Enum.AutomaticSize.X
         slabel.Text = EZ_TranslateText(EZ_SubTitle)
-        slabel.LayoutOrder = 3
         slabel.Font = EZ_Brand.FontBody
         slabel.TextSize = 12
         slabel.TextColor3 = EZ_Theme.TextDim
-        slabel.Parent = tholder
+        slabel.TextXAlignment = Enum.TextXAlignment.Left
+        slabel.TextTruncate = Enum.TextTruncate.AtEnd
+        slabel.Parent = titlebar
         EZ_BindText(slabel, "Text", EZ_SubTitle, frame)
-        EZ_BindLocaleRefresh(slabel, function()
-            tdiv.Visible = EZ_TranslateText(EZ_SubTitle) ~= ""
-        end)
-        EZ_Paint(function() slabel.TextColor3 = EZ_Theme.TextDim end)
+        EZ_Paint(function() slabel.TextColor3 = EZ_Theme.TextDim end, slabel)
 
         local titleVersion = Instance.new("TextLabel")
         titleVersion.Name = "EZ_TitleVersion"
@@ -3655,33 +4162,29 @@ function EZ:CreateWindow(options)
         end, titlebar)
 
         local function updateTitleVersion()
-            if EZ_UseMobileHeader() then
-                local controlsWidth = searchEnabled and 128 or 84
-                local right = math.max(46, frame.Size.X.Offset - controlsWidth - 6)
-                local available = math.max(0, right - 46)
-                local versionWidth = available >= 250 and 52 or 0
-                local brandWidth = math.min(148, math.max(0, (available - versionWidth - 18) * 0.42))
-                local dividerX = 46 + brandWidth + versionWidth + 8
-                local headingX = dividerX + 10
-                local headingWidth = math.max(0, right - headingX)
-                tholder.Size = UDim2.new(0, brandWidth, 1, 0)
-                titleVersion.Position = UDim2.new(0, 46 + brandWidth + 4, 0.5, -10)
-                titleVersion.Size = UDim2.fromOffset(52, 20)
-                titleVersion.Visible = versionWidth > 0
-                mobileTitleDivider.Position = UDim2.new(0, dividerX, 0.5, -10)
-                mobileTitleDivider.Visible = headingWidth > 0 and not EZ_Window.Minimized
-                mobileTabTitle.Position = UDim2.fromOffset(headingX, 0)
-                mobileTabTitle.Size = UDim2.new(0, headingWidth, 1, 0)
-                mobileTabTitle.Visible = headingWidth > 0 and not EZ_Window.Minimized
-            else
-                titleVersion.Position = UDim2.new(1, -140, 0.5, -10)
-                titleVersion.Size = UDim2.fromOffset(52, 20)
-                titleVersion.Visible = frame.Size.X.Offset >= 210
-                tholder.Size = UDim2.new(1, titleVersion.Visible and -190 or -150, 1, 0)
-                mobileTitleDivider.Visible = false
-                mobileTabTitle.Visible = false
-            end
+            local width = math.max(1, frame.Size.X.Offset)
+            local shrinking = EZ_Window.Minimized and EZ_Window.MinimizeMode == "shrink"
+            local controlsWidth = searchEnabled and 94 or 50
+            local showVersion = width >= 420 and not shrinking
+            local right = math.max(16, width - controlsWidth - (showVersion and 64 or 0))
+            local available = math.max(0, right - 16)
+            local showSubtitle = width >= 220 and EZ_TranslateText(EZ_SubTitle) ~= "" and not shrinking
+            tholder.Position = UDim2.fromOffset(16, 0)
+            tholder.Size = UDim2.fromOffset(available, EZ_TITLEBAR_HEIGHT)
+            tlabel.Position = UDim2.fromOffset(0, showSubtitle and 7 or 0)
+            tlabel.Size = showSubtitle and UDim2.new(1, 0, 0, 20) or UDim2.fromScale(1, 1)
+            slabel.Position = UDim2.fromOffset(16, 29)
+            slabel.Size = UDim2.fromOffset(available, 15)
+            slabel.Visible = showSubtitle
+            titleVersion.AnchorPoint = Vector2.new(1, 0.5)
+            titleVersion.Position = UDim2.new(1, -(controlsWidth + 8), 0.5, 0)
+            titleVersion.Size = UDim2.fromOffset(52, 18)
+            titleVersion.TextXAlignment = Enum.TextXAlignment.Right
+            titleVersion.Visible = showVersion
+            mobileTitleDivider.Visible = false
+            mobileTabTitle.Visible = false
         end
+        EZ_BindLocaleRefresh(slabel, updateTitleVersion)
         updateTitleVersion()
 
         local minbtn = Instance.new("TextButton")
@@ -3693,60 +4196,126 @@ function EZ:CreateWindow(options)
         minbtn.AutoButtonColor = false
         minbtn.Parent = titlebar
         EZ_AddRadius(minbtn, 6)
-        local minicon = EZ_CreateIcon(minbtn, "minus", 16)
+        local minicon = Instance.new("Frame")
+        minicon.Name = "EZ_MinimizeGlyph"
+        minicon.Size = UDim2.fromOffset(16, 2)
         minicon.AnchorPoint = Vector2.new(0.5, 0.5)
         minicon.Position = UDim2.fromScale(0.5, 0.5)
-        minicon.ImageColor3 = EZ_Theme.TextDim
+        minicon.BackgroundColor3 = EZ_Theme.TextDim
+        minicon.BorderSizePixel = 0
+        minicon.Active = false
+        minicon.Parent = minbtn
+        EZ_AddRadius(minicon, 1)
         local minHovered, minIconTween = false, nil
         EZ_Paint(function()
             if minIconTween then pcall(function() minIconTween:Cancel() end); minIconTween = nil end
             minbtn.BackgroundColor3 = EZ_Theme.CardHover
-            minicon.ImageColor3 = minHovered and EZ_Theme.Text or EZ_Theme.TextDim
+            minicon.BackgroundColor3 = minHovered and EZ_Theme.Text or EZ_Theme.TextDim
         end, minbtn)
 
-        local sidebarWidth = EZ_Window._compact and EZ_CollapsedSidebarWidth or EZ_ExpandedSidebarWidth
+        local function EZ_DockMuted()
+            return EZ_Theme.TextDim:Lerp(EZ_Theme.Text, math.clamp(0.36 + EZ_GlobalTransparency * 0.28, 0, 1))
+        end
+        local function EZ_DockActiveColor()
+            return EZ_Theme.CardHover:Lerp(EZ_Theme.Accent, 0.12)
+        end
+        local function EZ_DockActiveTransparency()
+            return math.clamp(0.20 + EZ_GlobalTransparency * 0.35, 0, 0.9)
+        end
         local sidebar = Instance.new("Frame")
-        sidebar.Size = UDim2.new(0, sidebarWidth, 1, -EZ_TITLEBAR_HEIGHT)
-        sidebar.Position = UDim2.new(0, 0, 0, EZ_TITLEBAR_HEIGHT)
+        sidebar.Name = "EZ_Dock"
+        sidebar.AnchorPoint = Vector2.new(0.5, 1)
+        sidebar.Position = UDim2.fromScale(0.5, 1)
+        sidebar.Size = UDim2.fromOffset(560, 76)
         sidebar.BackgroundTransparency = 1
         sidebar.BorderSizePixel = 0
-        sidebar.ClipsDescendants = true
+        sidebar.ClipsDescendants = false
+        sidebar.ZIndex = 20
         sidebar.Parent = frame
 
+        local glass = Instance.new("Frame")
+        glass.Name = "EZ_DockGlass"
+        glass.Size = UDim2.fromScale(1, 1)
+        glass.BackgroundColor3 = EZ_Theme.Card
+        glass.BorderSizePixel = 0
+        glass.ZIndex = 20
+        glass.Parent = sidebar
+        local paintGlass
+        do
+            EZ_AddRadius(glass, 12)
+            local glassGradient = Instance.new("UIGradient")
+            glassGradient.Name = "EZ_DockGlassGradient"
+            glassGradient.Rotation = 90
+            glassGradient.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.new(0.9, 0.9, 0.9))
+            glassGradient.Parent = glass
+            local glassStroke = Instance.new("UIStroke")
+            glassStroke.Thickness = 1
+            glassStroke.Parent = glass
+            paintGlass = function()
+                glass.BackgroundColor3 = EZ_Theme.Card:Lerp(EZ_Theme.Text, 0.10)
+                glass.BackgroundTransparency = math.clamp(0.14 + EZ_GlobalTransparency * 0.36, 0, 0.9)
+                glassStroke.Color = EZ_Theme.Text:Lerp(EZ_Theme.Border, 0.55)
+                glassStroke.Transparency = math.clamp(0.72 + EZ_GlobalTransparency * 0.1, 0, 1)
+            end
+        end
+        paintGlass()
+        EZ_Paint(paintGlass, glass)
+
         local tabsContainer = Instance.new("ScrollingFrame")
-        tabsContainer.ScrollBarThickness = 3
-        tabsContainer.VerticalScrollBarInset = Enum.ScrollBarInset.None
-        tabsContainer.ScrollBarImageColor3 = EZ_Theme.BorderHover
-        tabsContainer.CanvasSize = UDim2.new(0, 0, 0, 0)
+        tabsContainer.Name = "EZ_DockTabs"
+        tabsContainer.ScrollBarThickness = 0
+        tabsContainer.CanvasSize = UDim2.fromOffset(0, 0)
         tabsContainer.AutomaticCanvasSize = Enum.AutomaticSize.None
-        tabsContainer.ScrollingDirection = Enum.ScrollingDirection.Y
+        tabsContainer.ScrollingDirection = Enum.ScrollingDirection.X
         tabsContainer.BorderSizePixel = 0
-        tabsContainer.Size = UDim2.new(1, 0, 1, -74)
-        tabsContainer.Position = UDim2.fromOffset(0, 6)
         tabsContainer.BackgroundTransparency = 1
         tabsContainer.ClipsDescendants = true
-        tabsContainer.ZIndex = 11
+        tabsContainer.Active = true
+        tabsContainer.ZIndex = 22
         tabsContainer.Parent = sidebar
 
         local slay = Instance.new("UIListLayout")
+        slay.FillDirection = Enum.FillDirection.Horizontal
+        slay.VerticalAlignment = Enum.VerticalAlignment.Center
+        slay.HorizontalAlignment = Enum.HorizontalAlignment.Left
         slay.Padding = UDim.new(0, 4)
         slay.SortOrder = Enum.SortOrder.LayoutOrder
         slay.Parent = tabsContainer
 
-        local spad = Instance.new("UIPadding")
-        spad.PaddingTop = UDim.new(0, 10)
-        spad.PaddingBottom = UDim.new(0, 10)
-        spad.PaddingLeft = UDim.new(0, 8)
-        spad.PaddingRight = UDim.new(0, 8)
-        spad.Parent = tabsContainer
-        local function updateTabsCanvas()
-            if not tabsContainer.Parent then return end
-            local size = slay.AbsoluteContentSize
-            local height = (size and size.Y or 0) / EZ_FrameVisualScale(frame)
-            tabsContainer.CanvasSize = UDim2.fromOffset(0, height + spad.PaddingTop.Offset + spad.PaddingBottom.Offset)
+        local function dockButton(name, text)
+            local button = Instance.new("TextButton")
+            button.Name = name
+            button.BackgroundColor3 = EZ_Theme.CardHover
+            button.BackgroundTransparency = 1
+            button.BorderSizePixel = 0
+            button.Text = text
+            button.Font = EZ_Brand.FontMedium
+            button.TextSize = 20
+            button.TextColor3 = EZ_DockMuted()
+            button.AutoButtonColor = false
+            button.ZIndex = 23
+            button.Parent = sidebar
+            EZ_AddRadius(button, 12)
+            return button
         end
-        slay:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(updateTabsCanvas)
-        updateTabsCanvas()
+        local dockLeft = dockButton("EZ_DockLeft", "‹")
+        local dockRight = dockButton("EZ_DockRight", "›")
+        local dockMore = dockButton("EZ_DockMore", "•••")
+        dockMore.TextSize = 15
+        EZ_Paint(function()
+            for _, button in ipairs({ dockLeft, dockRight, dockMore }) do
+                button.BackgroundColor3 = EZ_Theme.CardHover
+                button.TextColor3 = EZ_DockMuted()
+            end
+        end, sidebar)
+        for _, button in ipairs({ dockLeft, dockRight, dockMore }) do
+            button.MouseEnter:Connect(function()
+                EZ_Animate(button, EZ_Ease.Fast, { BackgroundTransparency = 0.55, TextColor3 = EZ_Theme.Text }):Play()
+            end)
+            button.MouseLeave:Connect(function()
+                EZ_Animate(button, EZ_Ease.Fast, { BackgroundTransparency = 1, TextColor3 = EZ_DockMuted() }):Play()
+            end)
+        end
 
         local userCard = Instance.new("Frame")
         userCard.Name = "EZ_UserCard"
@@ -3757,6 +4326,7 @@ function EZ:CreateWindow(options)
         userCard.BorderSizePixel = 0
         userCard.ClipsDescendants = true
         userCard.Parent = sidebar
+        userCard.Visible = false
         local userAvatar = Instance.new("Frame")
         userAvatar.Name = "EZ_UserAvatar"
         userAvatar.Size = UDim2.fromOffset(34, 34)
@@ -3849,54 +4419,215 @@ function EZ:CreateWindow(options)
         end, userCard)
         EZ_Window.UserCard = userCard
 
-        local sline = Instance.new("Frame")
-        sline.Size = UDim2.new(0, 1, 1, -EZ_TITLEBAR_HEIGHT)
-        sline.Position = UDim2.new(0, sidebarWidth - 1, 0, EZ_TITLEBAR_HEIGHT)
-        sline.BackgroundColor3 = EZ_Theme.Border
-        sline.BorderSizePixel = 0
-        sline.Parent = frame
-        EZ_RegTrans(sline, 1)
-        EZ_Paint(function() sline.BackgroundColor3 = EZ_Theme.Border end, sline)
-
         local content = Instance.new("Frame")
-        content.Position = UDim2.new(0, sidebarWidth, 0, EZ_TITLEBAR_HEIGHT)
-        content.Size = UDim2.new(1, -sidebarWidth, 1, -EZ_TITLEBAR_HEIGHT)
+        content.Name = "EZ_Content"
+        content.Position = UDim2.fromOffset(0, EZ_TITLEBAR_HEIGHT)
+        content.Size = UDim2.new(1, 0, 1, -(EZ_TITLEBAR_HEIGHT + 80))
         content.BackgroundTransparency = 1
         content.ClipsDescendants = true
         content.Parent = frame
 
         local sidebarBackdrop = Instance.new("TextButton")
-        sidebarBackdrop.Name = "EZ_MobileSidebarBackdrop"
+        sidebarBackdrop.Name = "EZ_DockBackdrop"
         sidebarBackdrop.BackgroundColor3 = Color3.new(0, 0, 0)
         sidebarBackdrop.BackgroundTransparency = 0.5
         sidebarBackdrop.BorderSizePixel = 0
         sidebarBackdrop.Text = ""
         sidebarBackdrop.AutoButtonColor = false
         sidebarBackdrop.Active = true
-        sidebarBackdrop.ZIndex = 2
+        sidebarBackdrop.ZIndex = 10
         sidebarBackdrop.Visible = false
         sidebarBackdrop.Parent = frame
         sidebarBackdrop.Activated:Connect(function()
-            if EZ_Window.SetSidebarCollapsed then EZ_Window:SetSidebarCollapsed(true) end
+            if EZ_Window.SetSidebarCollapsed then EZ_Window:SetSidebarCollapsed(true, true) end
         end)
 
-        local function EZ_OverlaySidebar()
-            return EZ_Window._mobile and EZ_Window._compact
-        end
+        local dockPanel = Instance.new("Frame")
+        dockPanel.Name = "EZ_DockPanel"
+        dockPanel.AnchorPoint = Vector2.new(0.5, 1)
+        dockPanel.Position = UDim2.new(0.5, 0, 1, -84)
+        dockPanel.Size = UDim2.fromOffset(380, 280)
+        dockPanel.BackgroundColor3 = EZ_Theme.Card
+        dockPanel.BorderSizePixel = 0
+        dockPanel.ClipsDescendants = true
+        dockPanel.Visible = false
+        dockPanel.ZIndex = 15
+        dockPanel.Parent = frame
+        EZ_AddRadius(dockPanel, 14)
+        EZ_AddStroke(dockPanel, EZ_Theme.Border)
+        EZ_RegTrans(dockPanel, 0.35)
 
-        local function EZ_ContentSidebarWidth()
-            if EZ_OverlaySidebar() then return EZ_CollapsedSidebarWidth end
-            local open = EZ_Window._sidebarOpen
-            if open == nil then open = not EZ_Window._compact end
-            return open and EZ_ExpandedSidebarWidth or EZ_CollapsedSidebarWidth
-        end
+        local dockPanelTitle = Instance.new("TextLabel")
+        dockPanelTitle.Name = "EZ_DockPanelTitle"
+        dockPanelTitle.Position = UDim2.fromOffset(16, 8)
+        dockPanelTitle.Size = UDim2.new(1, -64, 0, 32)
+        dockPanelTitle.BackgroundTransparency = 1
+        dockPanelTitle.Text = EZ_Locale.AllTabs
+        dockPanelTitle.Font = EZ_Brand.FontMedium
+        dockPanelTitle.TextSize = 14
+        dockPanelTitle.TextXAlignment = Enum.TextXAlignment.Left
+        dockPanelTitle.TextColor3 = EZ_Theme.Text
+        dockPanelTitle.ZIndex = 16
+        dockPanelTitle.Parent = dockPanel
+
+        local dockClose = Instance.new("TextButton")
+        dockClose.Name = "EZ_DockClose"
+        dockClose.AnchorPoint = Vector2.new(1, 0)
+        dockClose.Position = UDim2.new(1, -5, 0, 2)
+        dockClose.Size = UDim2.fromOffset(40, 40)
+        dockClose.BackgroundTransparency = 1
+        dockClose.Text = "×"
+        dockClose.Font = EZ_Brand.FontBody
+        dockClose.TextSize = 21
+        dockClose.TextColor3 = EZ_Theme.TextDim
+        dockClose.AutoButtonColor = false
+        dockClose.ZIndex = 16
+        dockClose.Parent = dockPanel
+        dockClose.Activated:Connect(function()
+            if EZ_Window.SetSidebarCollapsed then EZ_Window:SetSidebarCollapsed(true, true) end
+        end)
+
+        local dockSearchSurface = Instance.new("Frame")
+        dockSearchSurface.Name = "EZ_DockSearchSurface"
+        dockSearchSurface.Position = UDim2.fromOffset(12, 44)
+        dockSearchSurface.Size = UDim2.new(1, -24, 0, 36)
+        dockSearchSurface.BackgroundColor3 = EZ_Theme.CardHover
+        dockSearchSurface.BorderSizePixel = 0
+        dockSearchSurface.ZIndex = 16
+        dockSearchSurface.Parent = dockPanel
+        EZ_AddRadius(dockSearchSurface, 8)
+        EZ_RegTrans(dockSearchSurface, 0.3)
+        local dockSearch = Instance.new("TextBox")
+        dockSearch.Name = "EZ_DockSearch"
+        dockSearch.Position = UDim2.fromOffset(12, 0)
+        dockSearch.Size = UDim2.new(1, -24, 1, 0)
+        dockSearch.BackgroundTransparency = 1
+        dockSearch.Text = ""
+        dockSearch.PlaceholderText = EZ_Locale.SearchTabs
+        dockSearch.ClearTextOnFocus = false
+        dockSearch.Font = EZ_Brand.FontBody
+        dockSearch.TextSize = 13
+        dockSearch.TextXAlignment = Enum.TextXAlignment.Left
+        dockSearch.TextColor3 = EZ_Theme.Text
+        dockSearch.PlaceholderColor3 = EZ_Theme.TextDim
+        dockSearch.ZIndex = 17
+        dockSearch.Parent = dockSearchSurface
+
+        local dockList = Instance.new("ScrollingFrame")
+        dockList.Name = "EZ_DockList"
+        dockList.Position = UDim2.fromOffset(8, 86)
+        dockList.Size = UDim2.new(1, -16, 1, -94)
+        dockList.BackgroundTransparency = 1
+        dockList.BorderSizePixel = 0
+        dockList.ScrollBarThickness = 3
+        dockList.ScrollBarImageColor3 = EZ_Theme.BorderHover
+        dockList.CanvasSize = UDim2.fromOffset(0, 0)
+        dockList.AutomaticCanvasSize = Enum.AutomaticSize.None
+        dockList.ScrollingDirection = Enum.ScrollingDirection.Y
+        dockList.ClipsDescendants = true
+        dockList.Visible = false
+        dockList.ZIndex = 16
+        dockList.Parent = dockPanel
+        local dockListLayout = Instance.new("UIListLayout")
+        dockListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+        dockListLayout.Padding = UDim.new(0, 2)
+        dockListLayout.Parent = dockList
+        local dockListPadding = Instance.new("UIPadding")
+        dockListPadding.PaddingTop = UDim.new(0, 2)
+        dockListPadding.PaddingBottom = UDim.new(0, 2)
+        dockListPadding.PaddingLeft = UDim.new(0, 2)
+        dockListPadding.PaddingRight = UDim.new(0, 5)
+        dockListPadding.Parent = dockList
+        canvasManager:Register(dockList, dockListLayout, dockListPadding)
+
+        local dockEmpty = Instance.new("TextLabel")
+        dockEmpty.Name = "EZ_DockEmpty"
+        dockEmpty.Position = UDim2.fromOffset(12, 86)
+        dockEmpty.Size = UDim2.new(1, -24, 1, -94)
+        dockEmpty.BackgroundTransparency = 1
+        dockEmpty.Text = EZ_Locale.NoTabs
+        dockEmpty.Font = EZ_Brand.FontBody
+        dockEmpty.TextSize = 13
+        dockEmpty.TextColor3 = EZ_Theme.TextDim
+        dockEmpty.TextWrapped = true
+        dockEmpty.Visible = false
+        dockEmpty.ZIndex = 17
+        dockEmpty.Parent = dockPanel
+        EZ_Paint(function()
+            dockPanel.BackgroundColor3 = EZ_Theme.Card
+            dockPanelTitle.TextColor3 = EZ_Theme.Text
+            dockClose.TextColor3 = EZ_Theme.TextDim
+            dockSearchSurface.BackgroundColor3 = EZ_Theme.CardHover
+            dockSearch.TextColor3 = EZ_Theme.Text
+            dockSearch.PlaceholderColor3 = EZ_Theme.TextDim
+            dockList.ScrollBarImageColor3 = EZ_Theme.BorderHover
+            dockEmpty.TextColor3 = EZ_Theme.TextDim
+        end, dockPanel)
+
+        local function EZ_ContentSidebarWidth() return 0 end
 
         local registry = {}
         local activeData = nil
-        function EZ_Window:_refreshTabTransparency()
+        local function cancelDockAnimations(data)
+            if not data or not data.DockTweens then return end
+            for _, tween in pairs(data.DockTweens) do pcall(function() tween:Cancel() end) end
+            table.clear(data.DockTweens)
+        end
+        local function animateDock(data, key, target, info, properties)
+            data.DockTweens = data.DockTweens or {}
+            local previous = data.DockTweens[key]
+            if previous then pcall(function() previous:Cancel() end) end
+            local tween = EZ_Animate(target, info, properties)
+            data.DockTweens[key] = tween
+            tween.Completed:Connect(function()
+                if data.DockTweens and data.DockTweens[key] == tween then data.DockTweens[key] = nil end
+            end)
+            tween:Play()
+        end
+        local function updateDockListFilter()
+            local query = EZ_SearchText(dockSearch.Text):gsub("^%s+", ""):gsub("%s+$", "")
+            local count = 0
             for _, data in ipairs(registry) do
+                local matches = query == "" or (data.DockSearchText or ""):find(query, 1, true) ~= nil
+                if data.PanelButton and data.PanelButton.Parent then
+                    if data.PanelButton.Visible ~= matches then data.PanelButton.Visible = matches end
+                    if matches then count = count + 1 end
+                end
+            end
+            dockEmpty.Visible = EZ_Window._sidebarOpen == true and count == 0
+        end
+        dockSearch:GetPropertyChangedSignal("Text"):Connect(function()
+            dockList.CanvasPosition = Vector2.new(0, 0)
+            updateDockListFilter()
+        end)
+        EZ_BindLocaleRefresh(dockPanel, function()
+            dockPanelTitle.Text = EZ_Locale.AllTabs
+            dockSearch.PlaceholderText = EZ_Locale.SearchTabs
+            dockEmpty.Text = EZ_Locale.NoTabs
+            updateDockListFilter()
+        end)
+        local function registerResponsive(data, update)
+            table.insert(EZ_Window._responsiveItems, update)
+            table.insert(data.ResponsiveItems, update)
+        end
+        function EZ_Window:_refreshTabTransparency()
+            paintWindowGlass()
+            paintGlass()
+            for _, button in ipairs({ dockLeft, dockRight, dockMore }) do
+                button.TextColor3 = EZ_DockMuted()
+            end
+            for _, data in ipairs(registry) do
+                cancelDockAnimations(data)
                 if data.Button.Parent then
-                    data.Button.BackgroundTransparency = data.Active and (EZ_GlobalTransparency * 0.55) or 1
+                    data.Button.BackgroundColor3 = data.Active and EZ_DockActiveColor() or EZ_Theme.CardHover
+                    data.Button.BackgroundTransparency = data.Active and EZ_DockActiveTransparency() or 1
+                    data.Label.TextColor3 = data.Active and EZ_Theme.Text or EZ_DockMuted()
+                    data.IconInitial.TextColor3 = data.Active and EZ_Theme.Accent or EZ_DockMuted()
+                    if data.Icon and data.Icon.Parent then data.Icon.ImageColor3 = data.Active and EZ_Theme.Accent or EZ_DockMuted() end
+                end
+                if data.PanelButton and data.PanelButton.Parent then
+                    data.PanelButton.BackgroundTransparency = data.Active and EZ_DockActiveTransparency() or 1
+                    data.PanelButton.TextColor3 = data.Active and EZ_Theme.Text or EZ_DockMuted()
                 end
             end
         end
@@ -3906,43 +4637,46 @@ function EZ:CreateWindow(options)
         local mobileSearchHeader, compactSearchOpen = false, false
         local searchValue = ""
         local searchGlobal = searchEnabled and (options.SearchScope == "global" or options.SearchScope == "all") or false
+        local searchScrollPositions = {}
         local globalGroupPool, globalResultPool = {}, {}
-        local refreshQueued = false
+        local refreshQueued, updatingSearchBox = false, false
 
         local function syncSectionVisibility(data)
             for _, group in ipairs(data.SearchSections) do
                 local slot = group.header.Parent
-                if slot and slot.Name == "EZ_SectionBlock" then slot.Visible = group.header.Visible end
+                if slot and slot.Name == "EZ_SectionBlock" and slot.Visible ~= group.header.Visible then
+                    slot.Visible = group.header.Visible
+                end
             end
             for _, group in ipairs(data.SectionRows) do
                 local anyVisible = false
                 for _, slot in ipairs(group.slots) do
                     if slot.Parent and slot.Visible then anyVisible = true; break end
                 end
-                if group.container.Parent then group.container.Visible = anyVisible end
+                if group.container.Parent and group.container.Visible ~= anyVisible then group.container.Visible = anyVisible end
             end
-            for _, update in ipairs(EZ_Window._responsiveItems) do update(EZ_Window._compact, EZ_Window._twoColumns) end
+            for _, update in ipairs(data.ResponsiveItems) do update(EZ_Window._compact, EZ_Window._twoColumns) end
         end
 
         local function restoreSearch(data)
             if not data or not data.Searching then return end
             for _, item in ipairs(data.SearchItems) do
-                if item.row.Parent then item.row.Visible = item.originalVisible end
+                if item.row.Parent and item.row.Visible ~= item.originalVisible then item.row.Visible = item.originalVisible end
                 item.originalVisible = nil
             end
             for _, group in ipairs(data.SearchSections) do
-                if group.header.Parent then group.header.Visible = group.originalHeader end
-                if group.body and group.body.Parent then group.body.Visible = group.originalBody end
-                if group.chevron and group.chevron.Parent then group.chevron.Rotation = group.originalBody and 0 or -90 end
+                if group.header.Parent and group.header.Visible ~= group.originalHeader then group.header.Visible = group.originalHeader end
+                if group.body and group.body.Parent and group.body.Visible ~= group.originalBody then group.body.Visible = group.originalBody end
+                local rotation = group.originalBody and 0 or -90
+                if group.chevron and group.chevron.Parent and group.chevron.Rotation ~= rotation then group.chevron.Rotation = rotation end
                 group.originalHeader, group.originalBody, group.searchOverride = nil, nil, nil
             end
             data.Searching = false
             syncSectionVisibility(data)
         end
 
-        local function filterSearch(data, value)
+        local function filterSearch(data, query)
             if not data then return 0 end
-            local query = EZ_SearchText(value):gsub("^%s+", ""):gsub("%s+$", "")
             if query == "" then restoreSearch(data); return 0 end
             if not data.Searching then
                 data.Searching = true
@@ -3963,7 +4697,8 @@ function EZ:CreateWindow(options)
                 local inSection = not group or group.originalHeader
                 local match = row.Parent and item.originalVisible and inSection and not row:GetAttribute("EZ_SearchSkip") and
                     ((group and group.match) or (row:GetAttribute("EZ_SearchFolded") or ""):find(query, 1, true) ~= nil)
-                row.Visible = match and true or false
+                local visible = match and true or false
+                if row.Visible ~= visible then row.Visible = visible end
                 if match then
                     count = count + 1
                     if group then group.matches = group.matches + 1 end
@@ -3971,22 +4706,31 @@ function EZ:CreateWindow(options)
             end
             for _, group in ipairs(data.SearchSections) do
                 local visible = group.originalHeader and (group.match or group.matches > 0)
-                group.header.Visible = visible and true or false
+                local headerVisible = visible and true or false
+                if group.header.Visible ~= headerVisible then group.header.Visible = headerVisible end
                 local bodyVisible = visible and (group.searchOverride == nil or group.searchOverride)
-                if group.body and group.body.Parent then group.body.Visible = bodyVisible and true or false end
-                if group.chevron and group.chevron.Parent then group.chevron.Rotation = bodyVisible and 0 or -90 end
+                local showBody = bodyVisible and true or false
+                if group.body and group.body.Parent and group.body.Visible ~= showBody then group.body.Visible = showBody end
+                local rotation = bodyVisible and 0 or -90
+                if group.chevron and group.chevron.Parent and group.chevron.Rotation ~= rotation then group.chevron.Rotation = rotation end
                 if visible and group.match and group.matches == 0 then count = count + 1 end
             end
             syncSectionVisibility(data)
             return count
         end
 
-        local function clearGlobalResults()
-            for _, label in ipairs(globalGroupPool) do label.Visible = false end
-            for _, entry in ipairs(globalResultPool) do
-                entry.button.Visible = false
+        local function hideUnusedGlobalResults(usedGroups, usedResults)
+            for i = usedGroups + 1, #globalGroupPool do
+                if globalGroupPool[i].Visible then globalGroupPool[i].Visible = false end
+            end
+            for i = usedResults + 1, #globalResultPool do
+                local entry = globalResultPool[i]
+                if entry.button.Visible then entry.button.Visible = false end
                 entry.data, entry.row, entry.section = nil, nil, nil
             end
+        end
+        local function clearGlobalResults()
+            hideUnusedGlobalResults(0, 0)
         end
 
         local function updateScopeText()
@@ -4005,7 +4749,6 @@ function EZ:CreateWindow(options)
 
         local function renderGlobalResults(query)
             if not globalResults then return 0 end
-            clearGlobalResults()
             local total, order, groupCount = 0, 0, 0
             local function resultTitle(row)
                 local title = row:GetAttribute("EZ_SearchTitle") or ""
@@ -4031,10 +4774,10 @@ function EZ:CreateWindow(options)
                     label.Parent = globalResults
                     globalGroupPool[groupCount] = label
                 end
-                label.LayoutOrder = order
-                label.Text = title
-                label.TextColor3 = EZ_Theme.TextDim
-                label.Visible = true
+                if label.LayoutOrder ~= order then label.LayoutOrder = order end
+                if label.Text ~= title then label.Text = title end
+                if label.TextColor3 ~= EZ_Theme.TextDim then label.TextColor3 = EZ_Theme.TextDim end
+                if not label.Visible then label.Visible = true end
             end
             local function addResult(data, row, section)
                 local title = resultTitle(row)
@@ -4048,7 +4791,7 @@ function EZ:CreateWindow(options)
                     button:SetAttribute("EZ_GlobalEntry", true)
                     button.BorderSizePixel = 0
                     button.Font = EZ_Brand.FontBody
-                    button.TextSize = 13
+                    button.TextSize = EZ_Visual.ControlText
                     button.TextXAlignment = Enum.TextXAlignment.Left
                     button.TextTruncate = Enum.TextTruncate.AtEnd
                     button.AutoButtonColor = false
@@ -4077,35 +4820,46 @@ function EZ:CreateWindow(options)
                         if targetSection and targetSection.setCollapsed then targetSection.setCollapsed(false) end
                         task.delay(0.05, function()
                             if EZ_Destroyed or activeData ~= target or searchValue ~= "" or not targetRow.Parent or not target.Page.Parent then return end
-                            local scale = EZ_FrameVisualScale(frame)
+                            local scale = EZ_Canvas.FrameVisualScale(frame)
                             local delta = (targetRow.AbsolutePosition.Y - target.Page.AbsolutePosition.Y) / scale
                             local maxY = math.max(0, target.Page.CanvasSize.Y.Offset - target.Page.AbsoluteSize.Y / scale)
                             local currentY = target.Page.CanvasPosition and target.Page.CanvasPosition.Y or 0
+                            canvasManager:Forget(target.Page)
                             target.Page.CanvasPosition = Vector2.new(0, math.clamp(currentY + delta - EZ_HeaderGap, 0, maxY))
                         end)
                     end)
                 end
                 entry.data, entry.row, entry.section = data, row, section
                 local button = entry.button
-                button.LayoutOrder = order
-                button.Size = UDim2.new(1, 0, 0, UserInputService.TouchEnabled and 44 or 36)
-                button.BackgroundColor3 = EZ_Theme.CardHover
-                button.BackgroundTransparency = 1
-                button.TextColor3 = EZ_Theme.Text
-                button.Text = title
-                button.Visible = true
+                if button.LayoutOrder ~= order then button.LayoutOrder = order end
+                local size, height = button.Size, UserInputService.TouchEnabled and 44 or 36
+                if size.X.Scale ~= 1 or size.X.Offset ~= 0 or size.Y.Scale ~= 0 or size.Y.Offset ~= height then
+                    button.Size = UDim2.new(1, 0, 0, height)
+                end
+                if button.BackgroundColor3 ~= EZ_Theme.CardHover then button.BackgroundColor3 = EZ_Theme.CardHover end
+                if button.BackgroundTransparency ~= 1 then button.BackgroundTransparency = 1 end
+                if button.TextColor3 ~= EZ_Theme.Text then button.TextColor3 = EZ_Theme.Text end
+                if button.Text ~= title then button.Text = title end
+                if not button.Visible then button.Visible = true end
             end
             for _, data in ipairs(registry) do
                 local found = {}
-                local sectionsWithItems = {}
+                local sectionsWithItems, sectionMatches = {}, {}
                 for _, item in ipairs(data.SearchItems) do
                     local row, section = item.row, item.section
                     local sectionVisible = not section or (section.header and section.header.Parent and section.header.Visible)
-                    local sectionMatch = section and (section.header:GetAttribute("EZ_SearchFolded") or ""):find(query, 1, true) ~= nil
-                    local rowMatch = (row:GetAttribute("EZ_SearchFolded") or ""):find(query, 1, true) ~= nil
-                    if row.Parent and row.Visible and sectionVisible and not row:GetAttribute("EZ_SearchSkip") and (sectionMatch or rowMatch) then
-                        if resultTitle(row) ~= "" then
-                            table.insert(found, { row = row, section = section })
+                    if row.Parent and row.Visible and sectionVisible and not row:GetAttribute("EZ_SearchSkip") then
+                        local sectionMatch = false
+                        if section then
+                            sectionMatch = sectionMatches[section]
+                            if sectionMatch == nil then
+                                sectionMatch = (section.header:GetAttribute("EZ_SearchFolded") or ""):find(query, 1, true) ~= nil
+                                sectionMatches[section] = sectionMatch
+                            end
+                        end
+                        if (sectionMatch or (row:GetAttribute("EZ_SearchFolded") or ""):find(query, 1, true) ~= nil) and resultTitle(row) ~= "" then
+                            found[#found + 1] = row
+                            found[#found + 1] = section or false
                             if section then sectionsWithItems[section] = true end
                         end
                     end
@@ -4114,35 +4868,51 @@ function EZ:CreateWindow(options)
                     local header = section.header
                     if header and header.Parent and header.Visible and not sectionsWithItems[section] and
                        (header:GetAttribute("EZ_SearchFolded") or ""):find(query, 1, true) then
-                        table.insert(found, { row = header, section = section })
+                        found[#found + 1] = header
+                        found[#found + 1] = section
                     end
                 end
                 if #found > 0 then
                     addGroup(data.Title)
-                    for _, entry in ipairs(found) do addResult(data, entry.row, entry.section) end
+                    for i = 1, #found, 2 do addResult(data, found[i], found[i + 1] or nil) end
                 end
             end
+            hideUnusedGlobalResults(groupCount, total)
             return total
         end
 
         local function applySearch(resetScroll)
             if EZ_Destroyed or not frame.Parent then return end
+            if resetScroll then table.clear(searchScrollPositions) end
             local query = EZ_SearchText(searchValue):gsub("^%s+", ""):gsub("%s+$", "")
             local useGlobal = searchGlobal and query ~= "" and globalResults ~= nil
             local count
             if useGlobal then
                 restoreSearch(activeData)
                 count = renderGlobalResults(query)
-                if activeData and activeData.Page then activeData.Page.Visible = false end
-                globalResults.Visible = count > 0
-                if resetScroll then globalResults.CanvasPosition = Vector2.new(0, 0) end
+                if activeData and activeData.Page and activeData.Page.Visible then activeData.Page.Visible = false end
+                local showResults = count > 0
+                if globalResults.Visible ~= showResults then globalResults.Visible = showResults end
+                if resetScroll then
+                    canvasManager:Forget(globalResults)
+                    globalResults.CanvasPosition = Vector2.new(0, 0)
+                end
             else
-                if globalResults then globalResults.Visible = false; clearGlobalResults() end
-                if activeData and activeData.Page then activeData.Page.Visible = true end
-                count = filterSearch(activeData, searchValue)
-                if resetScroll and activeData and activeData.Page then activeData.Page.CanvasPosition = Vector2.new(0, 0) end
+                if globalResults then
+                    if globalResults.Visible then globalResults.Visible = false end
+                    clearGlobalResults()
+                end
+                if activeData and activeData.Page and not activeData.Page.Visible then activeData.Page.Visible = true end
+                count = filterSearch(activeData, query)
+                if resetScroll and activeData and activeData.Page then
+                    canvasManager:Forget(activeData.Page)
+                    activeData.Page.CanvasPosition = Vector2.new(0, 0)
+                end
             end
-            if searchEmpty then searchEmpty.Visible = activeData ~= nil and query ~= "" and count == 0 end
+            if searchEmpty then
+                local showEmpty = activeData ~= nil and query ~= "" and count == 0
+                if searchEmpty.Visible ~= showEmpty then searchEmpty.Visible = showEmpty end
+            end
         end
 
         local function queueSearch()
@@ -4167,7 +4937,6 @@ function EZ:CreateWindow(options)
             pageHeading.TextXAlignment = Enum.TextXAlignment.Left
             pageHeading.TextTruncate = Enum.TextTruncate.AtEnd
             pageHeading.Parent = content
-
             EZ_Paint(function() pageHeading.TextColor3 = EZ_Theme.Text end, content)
 
             local compactSearchRing, compactSearchHandle
@@ -4382,14 +5151,7 @@ function EZ:CreateWindow(options)
                 resultsPadding.PaddingLeft = UDim.new(0, EZ_PagePadding)
                 resultsPadding.PaddingRight = UDim.new(0, EZ_PagePadding)
                 resultsPadding.Parent = globalResults
-                local function updateGlobalCanvas()
-                    if not globalResults.Parent then return end
-                    local size = resultsLayout.AbsoluteContentSize
-                    local height = (size and size.Y or 0) / EZ_FrameVisualScale(frame)
-                    globalResults.CanvasSize = UDim2.fromOffset(0, height + resultsPadding.PaddingTop.Offset + resultsPadding.PaddingBottom.Offset)
-                end
-                resultsLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(updateGlobalCanvas)
-                updateGlobalCanvas()
+                canvasManager:Register(globalResults, resultsLayout, resultsPadding)
                 EZ_Paint(function()
                     globalResults.ScrollBarImageColor3 = EZ_Theme.BorderHover
                     for _, child in ipairs(globalResults:GetChildren()) do
@@ -4418,6 +5180,7 @@ function EZ:CreateWindow(options)
                     queueSearch()
                 end)
                 searchBox:GetPropertyChangedSignal("Text"):Connect(function()
+                    if updatingSearchBox then return end
                     searchValue = searchBox.Text
                     if mobileSearchHeader and searchValue ~= "" and not compactSearchOpen then
                         compactSearchOpen = true
@@ -4439,8 +5202,8 @@ function EZ:CreateWindow(options)
                 local sidebarWidth = EZ_ContentSidebarWidth()
                 local contentWidth = math.max(0, frame.Size.X.Offset - sidebarWidth)
                 local availableWidth = math.max(0, contentWidth - EZ_PagePadding * 2)
-                mobileSearchHeader = EZ_UseMobileHeader()
-                pageHeading.Visible = not mobileSearchHeader
+                mobileSearchHeader = true
+                pageHeading.Visible = activeData ~= nil
                 if mobileSearchHeader and searchValue ~= "" then compactSearchOpen = true end
                 local stacked = (compact and (EZ_Window._layoutAutoScale or 1) >= 1) or contentWidth < EZ_PagePadding * 2 + EZ_MinColumnWidth * 1.5
                 local hintWidth, neededSearchWidth = 0, 0
@@ -4468,9 +5231,9 @@ function EZ:CreateWindow(options)
                 end
                 if mobileSearchHeader then
                     stacked = true
-                    pageHeading.Position = UDim2.fromOffset(EZ_PagePadding, 6)
-                    pageHeading.Size = UDim2.new(1, -2 * EZ_PagePadding - (compactSearchToggle and 48 or 0), 0, 28)
-                    pageHeading.TextSize = 16
+                    pageHeading.Position = UDim2.fromOffset(EZ_PagePadding, 8)
+                    pageHeading.Size = UDim2.new(1, -(2 * EZ_PagePadding), 0, 24)
+                    pageHeading.TextSize = compact and 16 or 17
                 else
                     pageHeading.Position = UDim2.fromOffset(EZ_PagePadding, stacked and 6 or (searchEnabled and 21 or 16))
                     pageHeading.TextSize = stacked and 16 or 18
@@ -4478,7 +5241,7 @@ function EZ:CreateWindow(options)
                 if searchBar then
                     searchBar.Visible = not mobileSearchHeader or compactSearchOpen
                     searchBar.AnchorPoint = stacked and Vector2.new(0, 0) or Vector2.new(1, 0)
-                    searchBar.Position = stacked and UDim2.fromOffset(EZ_PagePadding, mobileSearchHeader and 4 or 34) or UDim2.new(1, -EZ_PagePadding, 0, 18)
+                    searchBar.Position = stacked and UDim2.fromOffset(EZ_PagePadding, mobileSearchHeader and 38 or 34) or UDim2.new(1, -EZ_PagePadding, 0, 18)
                     local widthOffset
                     if stacked then
                         searchBarWidth = availableWidth
@@ -4497,7 +5260,7 @@ function EZ:CreateWindow(options)
                 elseif not mobileSearchHeader then
                     pageHeading.Size = UDim2.new(1, -2 * EZ_PagePadding, 0, 24)
                 end
-                local bottom = mobileSearchHeader and 0 or pageHeading.Position.Y.Offset + pageHeading.Size.Y.Offset
+                local bottom = pageHeading.Position.Y.Offset + pageHeading.Size.Y.Offset
                 if searchBar and searchBar.Visible then bottom = math.max(bottom, searchBar.Position.Y.Offset + searchBar.Size.Y.Offset) end
                 local nextHeight = bottom > 0 and bottom + EZ_HeaderGap or 0
                 if searchHeight ~= nextHeight then
@@ -4522,7 +5285,7 @@ function EZ:CreateWindow(options)
             if compactSearchToggle then
                 compactSearchToggle.Activated:Connect(function()
                     if not mobileSearchHeader then return end
-                    if EZ_OverlaySidebar() and EZ_Window._sidebarOpen and EZ_Window.SetSidebarCollapsed then EZ_Window:SetSidebarCollapsed(true) end
+                    if EZ_Window._sidebarOpen and EZ_Window.SetSidebarCollapsed then EZ_Window:SetSidebarCollapsed(true, true) end
                     compactSearchOpen = not compactSearchOpen
                     if not compactSearchOpen then
                         if UserInputService:GetFocusedTextBox() == searchBox then searchBox:ReleaseFocus() end
@@ -4537,12 +5300,19 @@ function EZ:CreateWindow(options)
         local function updatePageHeading(data)
             if not pageHeading or not data then return end
             pageHeading.Text = data.Title
+            pageHeading.Visible = true
             mobileTabTitle.Text = data.Title
         end
         function EZ_Window:SetSearch(value)
             if EZ_Destroyed then return false, "Window was destroyed" end
             searchValue = tostring(value or "")
-            if searchBox then searchBox.Text = searchValue end
+            if searchBox then
+                local wasUpdating = updatingSearchBox
+                updatingSearchBox = true
+                searchBox.Text = searchValue
+                updatingSearchBox = wasUpdating
+                searchValue = searchBox.Text
+            end
             if mobileSearchHeader and searchValue ~= "" and not compactSearchOpen then
                 compactSearchOpen = true
                 if updateSearchLayout then updateSearchLayout(self._compact) end
@@ -4558,74 +5328,233 @@ function EZ:CreateWindow(options)
             if scope ~= "tab" and scope ~= "global" then return false, "Expected tab or global" end
             if scope == "global" and not searchEnabled then return false, "Search UI is disabled" end
             if searchGlobal == (scope == "global") then return true end
+            local filtered = searchValue:match("%S") ~= nil
+            local page = activeData and activeData.Page
+            local source = filtered and (searchGlobal and globalResults or page)
+            local position = source and canvasManager:GetPosition(source)
+            if source then
+                if position then searchScrollPositions[source] = position end
+                canvasManager:Forget(source)
+            end
             restoreSearch(activeData)
             searchGlobal = scope == "global"
             updateScopeText()
-            applySearch(true)
+            applySearch(false)
+            local target = filtered and (searchGlobal and globalResults or page)
+            local targetPosition = target and (searchScrollPositions[target] or position)
+            if target and target ~= source and targetPosition then canvasManager:RestorePosition(target, targetPosition) end
             if not silent and self.AutoSave and self._ScheduleSave then self:_ScheduleSave(self.CurrentConfig) end
             return true
         end
         function EZ_Window:GetSearchScope() return searchGlobal and "global" or "tab" end
-        EZ_Window._sidebarOpen = not EZ_Window._compact
-        if type(options.SidebarCollapsed) == "boolean" then EZ_Window._sidebarOpen = not options.SidebarCollapsed end
-        local menuBtn = Instance.new("TextButton")
-        menuBtn.Name = "EZ_SidebarToggle"
-        menuBtn.Size = UDim2.fromOffset(40, 40)
-        menuBtn.Position = UDim2.new(1, -84, 0.5, -20)
-        menuBtn.BackgroundColor3 = EZ_Theme.CardHover
-        menuBtn.BackgroundTransparency = 1
-        menuBtn.Text = ""
-        menuBtn.AutoButtonColor = false
-        menuBtn.Parent = titlebar
-        EZ_AddRadius(menuBtn, 6)
+        EZ_Window._sidebarOpen = false
+        local dockViewWidth, dockContentWidth = 1, 0
+        local dockHeight = 76
+        local ensureQueued, ensureTarget, ensureVersion = false, nil, 0
+        local dockSettleDelay, dockMaxAttempts = 0.05, 12
+        local dockLastMovement = -math.huge
+        local updateDockLayout, queueDockLayout
 
-        local menuGlyph = EZ_CreateIcon(menuBtn, "panel-left-close", 17)
-        menuGlyph.Name = "EZ_SidebarGlyph"
-        menuGlyph.AnchorPoint = Vector2.new(0.5, 0.5)
-        menuGlyph.Position = UDim2.fromScale(0.5, 0.5)
-        menuGlyph.ImageColor3 = EZ_Theme.TextDim
-        EZ_Paint(function()
-            menuBtn.BackgroundColor3 = EZ_Theme.CardHover
-            menuGlyph.ImageColor3 = EZ_Theme.TextDim
-        end, menuBtn)
-        menuBtn.MouseEnter:Connect(function() EZ_Animate(menuBtn, EZ_Ease.Fast, { BackgroundTransparency = 0.45 }):Play() end)
-        menuBtn.MouseLeave:Connect(function() EZ_Animate(menuBtn, EZ_Ease.Fast, { BackgroundTransparency = 1 }):Play() end)
-        updateTitleVersion()
-
-        local function updateSidebarTab(d, collapsed)
-            d.Button.Size = UDim2.new(1, 0, 0, EZ_Window._compact and 44 or 40)
-            d.IconInitial.AnchorPoint = collapsed and Vector2.new(0.5, 0.5) or Vector2.new(0, 0.5)
-            d.IconInitial.Position = collapsed and UDim2.fromScale(0.5, 0.5) or UDim2.new(0, 14, 0.5, 0)
-            local hasIcon = d.Icon and d.Icon.Image ~= ""
-            if d.Icon then
-                d.Icon.Visible = hasIcon
-                d.Icon.AnchorPoint = collapsed and Vector2.new(0.5, 0.5) or Vector2.new(0, 0.5)
-                d.Icon.Position = collapsed and UDim2.fromScale(0.5, 0.5) or UDim2.new(0, 20, 0.5, 0)
-            end
-            local ok, first = pcall(function() return utf8.char(utf8.codepoint(d.Title, 1)) end)
-            d.IconInitial.Text = ok and first or "?"
-            d.IconInitial.Visible = not hasIcon
-            d.Label.Visible = not collapsed
-            d.Label.Text = d.Title
-            d.Label.Position = UDim2.fromOffset(44, 0)
-            d.Label.Size = UDim2.new(1, -50, 1, 0)
-            d.Label.TextXAlignment = Enum.TextXAlignment.Left
+        local function dockScrollBound()
+            local maximum = math.max(0, dockContentWidth - dockViewWidth)
+            local visualScale = tabsContainer.AbsoluteWindowSize.X / math.max(1, dockViewWidth)
+            local frameScale = tonumber(frame:GetAttribute("EZ_Scale")) or 1
+            return maximum * math.max(1, visualScale, frameScale)
         end
-        local function updateSidebarVertical()
-            local height = math.max(0, frame.Size.Y.Offset - EZ_TITLEBAR_HEIGHT)
-            local scale = tonumber(frame:GetAttribute("EZ_Scale")) or EZ_Window.UIScale
-            local shortMobile = EZ_UseMobileHeader() and frame.Size.Y.Offset * scale <= 420
-            local showProfile = height >= 104 and not (shortMobile and not EZ_Window._sidebarOpen)
-            local tabsTop = 6
-            local bottom = showProfile and 68 or 6
-            tabsContainer.Position = UDim2.fromOffset(0, tabsTop)
-            tabsContainer.Size = UDim2.new(1, 0, 1, -(tabsTop + bottom))
-            spad.PaddingLeft = UDim.new(0, 8)
-            spad.PaddingRight = UDim.new(0, 8)
-            userCard.Visible = showProfile
+        local function updateDockArrows()
+            local position = tabsContainer.CanvasPosition.X
+            local canLeft = position > 0.5
+            local canRight = position < dockScrollBound() - 0.5
+            local first, last = registry[1], registry[#registry]
+            local view = tabsContainer.AbsoluteWindowSize.X
+            if first and last and view > 0 and first.Button.AbsoluteSize.X > 0 and last.Button.AbsoluteSize.X > 0 then
+                local origin = tabsContainer.AbsolutePosition.X
+                local firstLeft = first.Button.AbsolutePosition.X - origin
+                local lastRight = last.Button.AbsolutePosition.X - origin + last.Button.AbsoluteSize.X
+                local expectedSpan = dockContentWidth * view / math.max(1, dockViewWidth)
+                if math.abs((lastRight - firstLeft) - expectedSpan) <= math.max(2, expectedSpan * 0.02) then
+                    canLeft = firstLeft < -0.5
+                    canRight = lastRight > view + 0.5
+                end
+            end
+            if dockLeft.Active ~= canLeft then dockLeft.Active = canLeft end
+            if dockRight.Active ~= canRight then dockRight.Active = canRight end
+            local leftTransparency, rightTransparency = canLeft and 0 or 0.6, canRight and 0 or 0.6
+            if dockLeft.TextTransparency ~= leftTransparency then dockLeft.TextTransparency = leftTransparency end
+            if dockRight.TextTransparency ~= rightTransparency then dockRight.TextTransparency = rightTransparency end
+        end
+        local arrowsQueued = false
+        local function queueDockArrows()
+            if arrowsQueued then return end
+            arrowsQueued = true
+            task.delay(0.05, function()
+                arrowsQueued = false
+                if frame.Parent and not EZ_Destroyed then updateDockArrows() end
+            end)
+        end
+        local function scrollDockTo(position)
+            local nextPosition = math.clamp(position, 0, dockScrollBound())
+            if math.abs(tabsContainer.CanvasPosition.X - nextPosition) > 0.0001 or tabsContainer.CanvasPosition.Y ~= 0 then
+                dockLastMovement = tick()
+                tabsContainer.CanvasPosition = Vector2.new(nextPosition, 0)
+            end
+            queueDockArrows()
+        end
+        local function dockSnapshot(data)
+            if not data or not data.DockX or not data.DockWidth or not data.Button.Parent then return nil end
+            local view, width = tabsContainer.AbsoluteWindowSize.X, data.Button.AbsoluteSize.X
+            if view <= 0 or width <= 0 then return nil end
+            local scale = view / math.max(1, dockViewWidth)
+            if math.abs(width - data.DockWidth * scale) > math.max(2, width * 0.03) then return nil end
+            local first, last = registry[1], registry[#registry]
+            if not first or not last or first.Button.AbsoluteSize.X <= 0 or last.Button.AbsoluteSize.X <= 0 then return nil end
+            local firstLeft = first.Button.AbsolutePosition.X - tabsContainer.AbsolutePosition.X
+            local span = last.Button.AbsolutePosition.X + last.Button.AbsoluteSize.X - first.Button.AbsolutePosition.X
+            local expectedSpan = dockContentWidth * scale
+            if math.abs(span - expectedSpan) > math.max(2, expectedSpan * 0.02) then return nil end
+            local position = tabsContainer.CanvasPosition.X
+            if dockContentWidth > dockViewWidth then
+                local visualOffset = -firstLeft
+                local mismatch = math.min(math.abs(visualOffset - position), math.abs(visualOffset - position * scale))
+                if mismatch > 2 then return nil end
+            end
+            return {
+                left = data.Button.AbsolutePosition.X - tabsContainer.AbsolutePosition.X,
+                width = width, view = view, scale = scale, position = position,
+                dockX = data.DockX, dockWidth = data.DockWidth, dockView = dockViewWidth,
+            }
+        end
+        local function dockCorrection(snapshot)
+            if snapshot.width > snapshot.view + 0.5 then return snapshot.left end
+            if snapshot.left < -0.25 then return snapshot.left end
+            local right = snapshot.left + snapshot.width
+            if right > snapshot.view + 0.25 then return right - snapshot.view end
+            return 0
+        end
+        local function cancelEnsureDock()
+            ensureVersion = ensureVersion + 1
+            ensureTarget = nil
+        end
+        local function ensureDockVisible(data, version)
+            if not data or not data.DockX or not data.DockWidth then return end
+            local previous = dockSnapshot(data)
+            if not previous or dockCorrection(previous) ~= 0 then
+                local position = tabsContainer.CanvasPosition.X
+                if data.DockX < position then
+                    position = data.DockX
+                elseif data.DockX + data.DockWidth > position + dockViewWidth then
+                    position = data.DockX + data.DockWidth - dockViewWidth
+                end
+                scrollDockTo(position)
+            end
+            local function verify(attempt, before, visibleOnce)
+                if version ~= ensureVersion or EZ_Destroyed or not frame.Parent or EZ_Window.Minimized
+                    or not frame.Visible or not sidebar.Visible or activeData ~= data then return end
+                local current = dockSnapshot(data)
+                if not current then
+                    if attempt < dockMaxAttempts then task.delay(dockSettleDelay, function() verify(attempt + 1, before, false) end) end
+                    return
+                end
+                local difference = dockCorrection(current)
+                if difference == 0 then
+                    updateDockArrows()
+                    if attempt < dockMaxAttempts and (not visibleOnce or tick() - dockLastMovement < dockSettleDelay * 4) then
+                        task.delay(dockSettleDelay, function() verify(attempt + 1, current, true) end)
+                    end
+                    return
+                end
+                local rate = current.scale
+                if before and before.dockX == current.dockX and before.dockWidth == current.dockWidth
+                    and before.dockView == current.dockView and math.abs(before.view - current.view) < 1 then
+                    local movedCanvas = current.position - before.position
+                    local movedPixels = before.left - current.left
+                    if math.abs(movedCanvas) > 0.25 then
+                        if math.abs(movedPixels) < 0.1 then
+                            if attempt < dockMaxAttempts then task.delay(dockSettleDelay, function() verify(attempt + 1, before, false) end) end
+                            return
+                        end
+                        local measured = movedPixels / movedCanvas
+                        if measured > math.min(1, current.scale) * 0.5 and measured < math.max(1, current.scale) * 2 then
+                            rate = measured
+                        end
+                    end
+                end
+                if rate <= 0 then return end
+                scrollDockTo(current.position + difference / rate)
+                if attempt < dockMaxAttempts then task.delay(dockSettleDelay, function() verify(attempt + 1, current, false) end) end
+            end
+            task.delay(dockSettleDelay, function() verify(1, previous, false) end)
+        end
+        local function queueEnsureDock(data)
+            ensureVersion = ensureVersion + 1
+            ensureTarget = data
+            if ensureQueued then return end
+            ensureQueued = true
+            task.defer(function()
+                ensureQueued = false
+                local target, version = ensureTarget, ensureVersion
+                ensureTarget = nil
+                if frame.Parent and not EZ_Destroyed and not EZ_Window.Minimized then ensureDockVisible(target, version) end
+            end)
+        end
+        tabsContainer:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+            dockLastMovement = tick()
+            queueDockArrows()
+        end)
+        tabsContainer.InputBegan:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1
+                or input.UserInputType == Enum.UserInputType.MouseButton2 then cancelEnsureDock() end
+        end)
+        tabsContainer.InputChanged:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseWheel then cancelEnsureDock() end
+        end)
+        dockLeft.Activated:Connect(function()
+            cancelEnsureDock()
+            scrollDockTo(tabsContainer.CanvasPosition.X - math.max(80, dockViewWidth * 0.8))
+        end)
+        dockRight.Activated:Connect(function()
+            cancelEnsureDock()
+            scrollDockTo(tabsContainer.CanvasPosition.X + math.max(80, dockViewWidth * 0.8))
+        end)
+
+        local function updateSidebarTab(data)
+            local hasIcon = data.Icon and data.Icon.Image ~= ""
+            local buttonWidth = data.DockWidth or data.Button.Size.X.Offset
+            local showIcon = hasIcon and buttonWidth >= 40 + sidebarTextSize
+            data.IconInitial.Visible = false
+            if data.Icon then
+                data.Icon.Visible = showIcon
+                data.Icon.AnchorPoint = Vector2.new(0, 0.5)
+                data.Icon.Position = UDim2.new(0, 10, 0.5, 0)
+                data.Icon.Size = UDim2.fromOffset(16, 16)
+            end
+            local textLeft = showIcon and 31 or math.min(7, math.floor(buttonWidth / 4))
+            local textRight = showIcon and 9 or textLeft
+            data.Label.Visible = true
+            data.Label.Text = data.Title
+            data.Label.Position = UDim2.fromOffset(textLeft, 0)
+            data.Label.Size = UDim2.new(1, -(textLeft + textRight), 1, 0)
+            data.Label.TextXAlignment = Enum.TextXAlignment.Center
+        end
+        local function measureDockTab(data, touchTarget)
+            local hasIcon = data.Icon and data.Icon.Image ~= ""
+            local mobile = EZ_Window._mobile == true
+            local minimum = mobile and touchTarget or 78
+            local padding = mobile and (hasIcon and 40 or 16) or (hasIcon and 44 or 28)
+            local cache = data.DockMeasure
+            if cache and cache.title == data.Title and cache.icon == hasIcon and cache.minimum == minimum and cache.padding == padding then return cache.width end
+            local ok, bounds = pcall(function()
+                return TextService:GetTextSize(data.Title, sidebarTextSize, sidebarFont, Vector2.new(10000, 1000))
+            end)
+            local textWidth = ok and bounds and tonumber(bounds.X) or nil
+            if not textWidth or textWidth ~= textWidth or textWidth < 0 then textWidth = #data.Title * sidebarTextSize * 0.6 end
+            local width = math.clamp(math.ceil(textWidth) + padding, minimum, 190)
+            data.DockMeasure = { title = data.Title, icon = hasIcon, minimum = minimum, padding = padding, width = width }
+            return width
         end
         local lastResponsiveCompact, lastResponsiveMobile, lastResponsiveScale, lastTwoColumns
         local function EZ_CanUseTwoColumns(sidebarWidth)
+            if not EZ_AllowTwoColumns then return false end
             local width = frame.Size.X.Offset - sidebarWidth
             if (EZ_Window._layoutAutoScale or 1) < 1 then
                 local minimum = EZ_PagePadding * 2 + EZ_ColumnGap + math.max(EZ_MinColumnWidth, 300) * 2
@@ -4634,52 +5563,119 @@ function EZ:CreateWindow(options)
             if EZ_Window._compact then return false end
             return width >= EZ_ColumnThreshold
         end
-        local sidebarTweens = {}
-        local function layoutTransition(object, properties, animated)
-            if animated then
-                local tween = EZ_Animate(object, EZ_Ease.Med, properties)
-                table.insert(sidebarTweens, tween)
-                tween:Play()
-            else
-                for property, value in pairs(properties) do object[property] = value end
+        updateDockLayout = function()
+            local width = math.max(1, frame.Size.X.Offset)
+            local height = math.max(1, frame.Size.Y.Offset)
+            local margin = (EZ_Window._compact or EZ_Window._mobile) and 8 or 12
+            local bottomInset = (EZ_Window._compact or EZ_Window._mobile) and 8 or 10
+            local actualWidth = math.max(1, width - margin * 2)
+            local visualScale = math.max(0.1, tonumber(frame:GetAttribute("EZ_Scale")) or 1)
+            local touchTarget = math.clamp(math.ceil(44 / visualScale), 44, 70)
+            local tabHeight = EZ_Window._mobile and touchTarget or 40
+            dockHeight = tabHeight + 12
+            sidebar.Size = UDim2.fromOffset(actualWidth, dockHeight)
+            sidebar.Position = UDim2.new(0.5, 0, 1, -bottomInset)
+            local top = math.floor((dockHeight - tabHeight) / 2)
+            local padding = EZ_Window._mobile and 8 or 7
+            padding = math.min(padding, math.floor(actualWidth / 8))
+            local moreGap, gap = 8, EZ_Window._mobile and 2 or 4
+            local moreWidth = math.min(EZ_Window._mobile and touchTarget or 40, math.max(1, actualWidth - padding * 2 - moreGap - 1))
+            slay.Padding = UDim.new(0, gap)
+            local baseView = math.max(1, actualWidth - padding * 2 - moreWidth - moreGap)
+            local widths = {}
+            local fittedIntrinsic = math.max(0, #registry - 1) * gap
+            for index, data in ipairs(registry) do
+                local tabWidth = measureDockTab(data, touchTarget)
+                widths[index] = tabWidth
+                fittedIntrinsic = fittedIntrinsic + math.min(tabWidth, baseView)
             end
+            local overflow = fittedIntrinsic > baseView
+            local arrowWidth = overflow and (EZ_Window._mobile and touchTarget or 30) or 0
+            local minimumView = EZ_Window._mobile and touchTarget or 64
+            local showArrows = overflow and baseView - arrowWidth * 2 >= minimumView
+            if not showArrows then arrowWidth = 0 end
+            dockViewWidth = math.max(1, baseView - arrowWidth * 2)
+            local extra = not overflow and #registry > 0 and math.floor(math.max(0, dockViewWidth - fittedIntrinsic) / #registry) or 0
+            dockContentWidth = math.max(0, #registry - 1) * gap
+            for index, data in ipairs(registry) do
+                local buttonWidth = math.min(190, dockViewWidth, widths[index] + extra)
+                data.DockWidth = buttonWidth
+                local buttonSize = UDim2.fromOffset(buttonWidth, tabHeight)
+                if data.Button.Size ~= buttonSize then data.Button.Size = buttonSize end
+                if data.PanelButton then
+                    local itemSize = UDim2.new(1, 0, 0, EZ_Window._mobile and touchTarget or 42)
+                    if data.PanelButton.Size ~= itemSize then data.PanelButton.Size = itemSize end
+                end
+                updateSidebarTab(data)
+                dockContentWidth = dockContentWidth + buttonWidth
+            end
+            local canvasWidth = math.max(dockViewWidth, dockContentWidth)
+            local start = not overflow and math.max(0, (dockViewWidth - dockContentWidth) / 2) or 0
+            local x = start
+            for _, data in ipairs(registry) do
+                data.DockX = x
+                x = x + data.DockWidth + gap
+            end
+            slay.HorizontalAlignment = overflow and Enum.HorizontalAlignment.Left or Enum.HorizontalAlignment.Center
+            tabsContainer.Position = UDim2.fromOffset(padding + arrowWidth, top)
+            tabsContainer.Size = UDim2.fromOffset(dockViewWidth, tabHeight)
+            tabsContainer.CanvasSize = UDim2.fromOffset(canvasWidth, tabHeight)
+            dockLeft.Visible, dockRight.Visible = showArrows, showArrows
+            dockLeft.Position = UDim2.fromOffset(padding, top)
+            dockLeft.Size = UDim2.fromOffset(arrowWidth, tabHeight)
+            dockRight.Position = UDim2.fromOffset(padding + arrowWidth + dockViewWidth, top)
+            dockRight.Size = UDim2.fromOffset(arrowWidth, tabHeight)
+            dockMore.Position = UDim2.fromOffset(actualWidth - padding - moreWidth, top)
+            dockMore.Size = UDim2.fromOffset(moreWidth, tabHeight)
+            scrollDockTo(tabsContainer.CanvasPosition.X)
+            if activeData then queueEnsureDock(activeData) end
+
+            content.Position = UDim2.fromOffset(0, EZ_TITLEBAR_HEIGHT)
+            content.Size = UDim2.new(1, 0, 1, -(EZ_TITLEBAR_HEIGHT + dockHeight + bottomInset + 8))
+            sidebarBackdrop.Position = content.Position
+            sidebarBackdrop.Size = content.Size
+            sidebarBackdrop.Visible = EZ_Window._sidebarOpen == true
+            dockPanel.Visible = EZ_Window._sidebarOpen == true
+            local panelWidth = math.max(1, math.min(420, width - 24))
+            local panelHeight = math.max(96, math.min(300, height - EZ_TITLEBAR_HEIGHT - dockHeight - bottomInset - 16))
+            dockPanel.Size = UDim2.fromOffset(panelWidth, panelHeight)
+            dockPanel.Position = UDim2.new(0.5, 0, 1, -(dockHeight + bottomInset + 8))
+            local panelHeader = EZ_Window._mobile and touchTarget or 40
+            local searchBoxHeight = EZ_Window._mobile and touchTarget or 36
+            local searchTop = panelHeader + 4
+            local listTop = searchTop + searchBoxHeight + 6
+            dockPanelTitle.Position = UDim2.fromOffset(16, 0)
+            dockPanelTitle.Size = UDim2.new(1, -(panelHeader + 28), 0, panelHeader)
+            dockClose.Position = UDim2.new(1, -4, 0, 0)
+            dockClose.Size = UDim2.fromOffset(panelHeader, panelHeader)
+            dockSearchSurface.Position = UDim2.fromOffset(12, searchTop)
+            dockSearchSurface.Size = UDim2.new(1, -24, 0, searchBoxHeight)
+            dockList.Position = UDim2.fromOffset(8, listTop)
+            dockList.Size = UDim2.new(1, -16, 1, -(listTop + 8))
+            dockEmpty.Position = UDim2.fromOffset(12, listTop)
+            dockEmpty.Size = UDim2.new(1, -24, 1, -(listTop + 8))
+            updateDockArrows()
         end
-        updateResponsiveLayout = function(animated)
-            for _, tween in ipairs(sidebarTweens) do pcall(function() tween:Cancel() end) end
-            table.clear(sidebarTweens)
-            local collapsed = not EZ_Window._sidebarOpen
-            local width = collapsed and EZ_CollapsedSidebarWidth or EZ_ExpandedSidebarWidth
-            local contentSidebarWidth = EZ_ContentSidebarWidth()
+        local dockLayoutQueued = false
+        queueDockLayout = function()
+            if dockLayoutQueued then return end
+            dockLayoutQueued = true
+            task.defer(function()
+                dockLayoutQueued = false
+                if frame.Parent and not EZ_Destroyed then updateDockLayout() end
+            end)
+        end
+        updateResponsiveLayout = function()
             updateTitleVersion()
-            local sideSize = UDim2.new(0, width, 1, -EZ_TITLEBAR_HEIGHT)
-            local contentPosition = UDim2.new(0, contentSidebarWidth, 0, EZ_TITLEBAR_HEIGHT)
-            local contentSize = UDim2.new(1, -contentSidebarWidth, 1, -EZ_TITLEBAR_HEIGHT)
-            sidebarBackdrop.Position, sidebarBackdrop.Size = contentPosition, contentSize
-            local overlay = EZ_OverlaySidebar()
-            sidebarBackdrop.Visible = overlay and not collapsed
-            sidebarSurface.ZIndex = overlay and 3 or 1
-            sidebar.ZIndex = overlay and 4 or 1
-            sline.ZIndex = overlay and 5 or 1
             minbtn.Size = UDim2.fromOffset(EZ_Window._mobile and 40 or 30, EZ_Window._mobile and 40 or 30)
             minbtn.Position = EZ_Window._mobile and UDim2.new(1, -44, 0.5, -20) or UDim2.new(1, -40, 0.5, -15)
-            layoutTransition(sidebar, { Size = sideSize }, animated)
-            layoutTransition(sidebarSurface, { Size = sideSize }, animated)
-            layoutTransition(contentSurface, { Position = contentPosition, Size = contentSize }, animated)
-            layoutTransition(content, { Position = contentPosition, Size = contentSize }, animated)
-            layoutTransition(sline, { Position = UDim2.new(0, width - 1, 0, EZ_TITLEBAR_HEIGHT) }, animated)
-            menuBtn.Visible = true
-            userCard.Position = UDim2.new(0, 8, 1, -8)
-            userCard.Size = UDim2.new(1, -16, 0, 52)
-            updateSidebarVertical()
-            local avatarSize = collapsed and math.min(34, width - 16) or 34
-            userAvatar.Size = UDim2.fromOffset(avatarSize, avatarSize)
-            userAvatar.Position = collapsed and UDim2.new(0.5, -avatarSize / 2, 0.5, -avatarSize / 2) or UDim2.new(0, 9, 0.5, -17)
-            displayName.Visible = not collapsed
-            userName.Visible = not collapsed and userName.Text ~= ""
-            EZ_SetIconImage(menuGlyph, collapsed and "panel-left-open" or "panel-left-close")
+            if compactSearchToggle then
+                compactSearchToggle.Position = UDim2.new(1, -44, 0.5, 0)
+                compactSearchToggle.Size = UDim2.fromOffset(EZ_Window._mobile and 44 or 38, EZ_Window._mobile and 44 or 38)
+            end
+            updateDockLayout()
             if updateSearchLayout then updateSearchLayout(EZ_Window._compact) end
-            for _, d in ipairs(registry) do updateSidebarTab(d, collapsed) end
-            local twoColumns = EZ_CanUseTwoColumns(contentSidebarWidth)
+            local twoColumns = EZ_CanUseTwoColumns(0)
             EZ_Window._twoColumns = twoColumns
             local autoScale = EZ_Window._layoutAutoScale or 1
             if lastResponsiveCompact ~= EZ_Window._compact or lastResponsiveMobile ~= EZ_Window._mobile or lastResponsiveScale ~= autoScale or lastTwoColumns ~= twoColumns then
@@ -4688,72 +5684,93 @@ function EZ:CreateWindow(options)
             end
         end
         function EZ_Window:SetSidebarCollapsed(collapsed, silent)
+            if EZ_Destroyed or not frame.Parent then return false, "Window was destroyed" end
             local open = not (collapsed == true)
-            if self._sidebarOpen == open then return end
+            if open and self.Minimized then return false, "Window is minimized" end
+            if self._sidebarOpen == open then return true end
             self._sidebarOpen = open
-            if EZ_DropdownCurrent and EZ_DropdownCurrent.windowFrame == frame then EZ_CloseDropdown() end
-            updateResponsiveLayout(not silent)
-            if not silent and self.AutoSave and self._ScheduleSave then self:_ScheduleSave(self.CurrentConfig) end
+            EZ_CloseDropdown()
+            if not open and UserInputService:GetFocusedTextBox() == dockSearch then dockSearch:ReleaseFocus() end
+            if not open and dockSearch.Text ~= "" then dockSearch.Text = "" end
+            dockPanel.Visible = open
+            dockList.Visible = open
+            sidebarBackdrop.Visible = open
+            updateDockListFilter()
+            return true
         end
-        menuBtn.Activated:Connect(function() EZ_Window:SetSidebarCollapsed(EZ_Window._sidebarOpen) end)
+        dockMore.Activated:Connect(function() EZ_Window:SetSidebarCollapsed(EZ_Window._sidebarOpen, true) end)
+        EZ_ConnectGlobal(UserInputService.InputBegan, function(input)
+            if input.KeyCode == Enum.KeyCode.Escape and EZ_Window._sidebarOpen then EZ_Window:SetSidebarCollapsed(true, true) end
+        end)
         updateResponsiveLayout()
+        if options.SidebarCollapsed == false then EZ_Window:SetSidebarCollapsed(false, true) end
+        local lastFrameSize = frame.Size
         frame:GetPropertyChangedSignal("Size"):Connect(function()
             if not frame.Parent then return end
-            updateTitleVersion()
             if EZ_DropdownCurrent and EZ_DropdownCurrent.windowFrame == frame then EZ_CloseDropdown() end
+            local current = frame.Size
+            if current == lastFrameSize then return end
+            lastFrameSize = current
+            if frame:GetAttribute("EZ_ShrinkBusy") then return end
             local usable = EZ_ViewportUsable()
             local mobile = EZ_MobileViewport(usable)
             local scale = tonumber(frame:GetAttribute("EZ_Scale")) or EZ_Window.UIScale
             local compact = usable.X / scale < 700 or frame.Size.X.Offset < 560
-            if compact ~= EZ_Window._compact or mobile ~= EZ_Window._mobile then
-                local wasCompact = EZ_Window._compact
-                EZ_Window._compact, EZ_Window._mobile = compact, mobile
-                if compact and not wasCompact then EZ_Window._sidebarOpen = false end
-                updateResponsiveLayout()
-            else
-                if updateSearchLayout then updateSearchLayout(compact) end
-                local width = EZ_ContentSidebarWidth()
-                updateSidebarVertical()
-                if EZ_CanUseTwoColumns(width) ~= EZ_Window._twoColumns then updateResponsiveLayout() end
-            end
+            if compact and not EZ_Window._compact and EZ_Window._sidebarOpen then EZ_Window:SetSidebarCollapsed(true, true) end
+            EZ_Window._compact, EZ_Window._mobile = compact, mobile
+            updateResponsiveLayout()
         end)
 
+        local function animateSelection(data, active)
+            if not data then return end
+            data.Active = active
+            animateDock(data, "button", data.Button, EZ_Ease.Med, {
+                BackgroundColor3 = active and EZ_DockActiveColor() or EZ_Theme.CardHover,
+                BackgroundTransparency = active and EZ_DockActiveTransparency() or 1,
+            })
+            animateDock(data, "label", data.Label, EZ_Ease.Fast, {
+                TextColor3 = active and EZ_Theme.Text or EZ_DockMuted(),
+            })
+            data.IconInitial.TextColor3 = active and EZ_Theme.Accent or EZ_DockMuted()
+            if data.Icon then
+                animateDock(data, "icon", data.Icon, EZ_Ease.Fast, {
+                    ImageColor3 = active and EZ_Theme.Accent or EZ_DockMuted(),
+                })
+            end
+            if data.PanelButton then
+                data.PanelButton.BackgroundColor3 = active and EZ_DockActiveColor() or EZ_Theme.CardHover
+                data.PanelButton.BackgroundTransparency = active and EZ_DockActiveTransparency() or 1
+                data.PanelButton.TextColor3 = active and EZ_Theme.Text or EZ_DockMuted()
+            end
+        end
         selectTab = function(target)
+            if not target then return end
             EZ_CloseDropdown()
-            if activeData ~= target then restoreSearch(activeData) end
+            local previous = activeData
+            if previous ~= target then restoreSearch(previous) end
             activeData = target
             updatePageHeading(target)
-            if EZ_Window._compact and EZ_Window._sidebarOpen then EZ_Window._sidebarOpen = false; updateResponsiveLayout() end
-            for _, d in ipairs(registry) do
-                local wasActive = d.Active
-                d.Active = (d == target)
-                if d.Active then
-                    if not wasActive then
-                        d.Page.Visible = true
-                        if d.PageTween then pcall(function() d.PageTween:Cancel() end) end
-                        d.Page.Position = UDim2.new(0.015, 0, 0, searchHeight)
-                        d.PageTween = EZ_Animate(d.Page, EZ_Ease.Med, {
-                            Position = UDim2.new(0, 0, 0, searchHeight)
-                        })
-                        d.PageTween:Play()
-                    end
-                else
-                    d.Page.Visible = false
+            if EZ_Window._sidebarOpen then EZ_Window:SetSidebarCollapsed(true, true) end
+            queueEnsureDock(target)
+            if previous ~= target then
+                if previous then
+                    if previous.PageTween then pcall(function() previous.PageTween:Cancel() end); previous.PageTween = nil end
+                    previous.Page.Visible = false
+                    animateSelection(previous, false)
                 end
-                EZ_Animate(d.Button, TweenInfo.new(0.2, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
-                    BackgroundTransparency = d.Active and (EZ_GlobalTransparency * 0.55) or 1
-                }):Play()
-                EZ_Animate(d.Label, EZ_Ease.Fast, {
-                    TextColor3 = d.Active and EZ_Theme.Text or EZ_Theme.TextDim
-                }):Play()
-                if d.Icon then
-                    EZ_Animate(d.Icon, EZ_Ease.Fast, {
-                        ImageColor3 = d.Active and EZ_Theme.Accent or EZ_Theme.TextDim
-                    }):Play()
-                end
-                EZ_Animate(d.IconInitial, EZ_Ease.Fast, {
-                    TextColor3 = d.Active and EZ_Theme.Accent or EZ_Theme.TextDim
-                }):Play()
+                target.Page.Visible = true
+                if target.PageTween then pcall(function() target.PageTween:Cancel() end) end
+                local offset = EZ_ReducedMotion and 0 or 6
+                target.Page.Position = UDim2.fromOffset(0, searchHeight + offset)
+                local tween = EZ_Animate(target.Page, EZ_Ease.Med, {
+                    Position = UDim2.fromOffset(0, searchHeight),
+                })
+                target.PageTween = tween
+                tween.Completed:Connect(function()
+                    if target.PageTween == tween then target.PageTween = nil end
+                end)
+                tween:Play()
+                animateSelection(target, true)
             end
             applySearch(searchValue:match("%S") ~= nil)
         end
@@ -4833,6 +5850,12 @@ function EZ:CreateWindow(options)
         end
 
         local minimizeVersion = 0
+        local function recoverCanvases(version)
+            canvasManager:Resume(function()
+                return version == minimizeVersion and frame.Parent and not EZ_Window.Minimized
+            end)
+            if activeData then queueEnsureDock(activeData) end
+        end
         local fadeTween, fadeScaleTween, shrinkTween
         local expandedSize, savedVisibility, originalAnchor, shrinkPhase
         local windowScale = frame:FindFirstChild("EZ_WindowScale")
@@ -4867,18 +5890,36 @@ function EZ:CreateWindow(options)
         local function restoreShrinkContents()
             if not savedVisibility then return end
             for child, visible in pairs(savedVisibility) do
-                if child.Parent == frame then child.Visible = visible end
-            end
-        end
-
-        local function hideShrinkContents()
-            for _, child in ipairs(frame:GetChildren()) do
-                if child ~= titlebar and child ~= titleSurface and child ~= sidebarSurface and child ~= contentSurface and child:IsA("GuiObject") then
-                    if savedVisibility[child] == nil then savedVisibility[child] = child.Visible end
-                    child.Visible = false
+                if child == frame then
+                    frame.BackgroundTransparency = visible
+                elseif child == tline and child.Parent == titlebar then
+                    child.Visible = visible
+                elseif child.Parent == frame then
+                    if child:IsA("UIStroke") then child.Enabled = visible else child.Visible = visible end
                 end
             end
         end
+
+        local function hideShrinkChild(child)
+            if not savedVisibility or child == titlebar then return end
+            if child:IsA("UIStroke") then
+                if savedVisibility[child] == nil then savedVisibility[child] = child.Enabled end
+                child.Enabled = false
+            elseif child:IsA("GuiObject") then
+                if savedVisibility[child] == nil then savedVisibility[child] = child.Visible end
+                child.Visible = false
+            end
+        end
+        local function hideShrinkContents()
+            if savedVisibility[frame] == nil then savedVisibility[frame] = frame.BackgroundTransparency end
+            frame.BackgroundTransparency = contentSurface.BackgroundTransparency
+            for _, child in ipairs(frame:GetChildren()) do hideShrinkChild(child) end
+            if savedVisibility[tline] == nil then savedVisibility[tline] = tline.Visible end
+            tline.Visible = false
+        end
+        frame.ChildAdded:Connect(function(child)
+            if shrinkPhase then hideShrinkChild(child) end
+        end)
 
         EZ_Window._finishShrink = function()
             if not shrinkPhase then return end
@@ -4891,6 +5932,8 @@ function EZ:CreateWindow(options)
             if originalAnchor then setAnchorPreservingTop(originalAnchor) end
             frame:SetAttribute("EZ_ShrinkBusy", false)
             shrinkPhase, savedVisibility, originalAnchor = nil, nil, nil
+            updateResponsiveLayout()
+            if not EZ_Window.Minimized then recoverCanvases(minimizeVersion) end
         end
 
         EZ_Window._applyWindowSize = function(width, height)
@@ -4986,6 +6029,7 @@ function EZ:CreateWindow(options)
                 frame:SetAttribute("EZ_FadeFactor", 1)
                 frame:SetAttribute("EZ_ScaleTweening", false)
                 frame.Visible = true
+                recoverCanvases(version)
                 fadeTween = EZ_Animate(frame, fadeInfo, { GroupTransparency = 0 })
                 fadeTween:Play()
                 finishFade(false)
@@ -5021,14 +6065,11 @@ function EZ:CreateWindow(options)
                     setAnchorPreservingTop(Vector2.new(originalAnchor.X, 0))
                 end
                 shrinkPhase = "shrinking"
+                hideShrinkContents()
                 local current = frame.Size
                 local target = UDim2.new(current.X.Scale, current.X.Offset, 0, EZ_TITLEBAR_HEIGHT)
                 shrinkTween = EZ_Animate(frame, EZ_Ease.Slow, { Size = target })
                 shrinkTween:Play()
-                task.delay(EZ_ReducedMotion and 0.02 or 0.12, function()
-                    if version ~= minimizeVersion or not frame.Parent or not EZ_Window.Minimized or EZ_Window.MinimizeMode ~= "shrink" then return end
-                    hideShrinkContents()
-                end)
                 task.delay(EZ_ReducedMotion and 0.07 or 0.34, function()
                     if version == minimizeVersion and frame.Parent and EZ_Window.Minimized and EZ_Window.MinimizeMode == "shrink" then
                         shrinkTween = nil
@@ -5036,17 +6077,20 @@ function EZ:CreateWindow(options)
                     end
                 end)
             else
-                restoreShrinkContents()
+                hideShrinkContents()
                 shrinkPhase = "restoring"
                 shrinkTween = EZ_Animate(frame, EZ_Ease.Slow, { Size = expandedSize or UDim2.fromOffset(EZ_BaseSize.X, EZ_BaseSize.Y) })
                 shrinkTween:Play()
                 task.delay(EZ_ReducedMotion and 0.07 or 0.34, function()
                     if version ~= minimizeVersion or not frame.Parent or EZ_Window.Minimized or EZ_Window.MinimizeMode ~= "shrink" then return end
                     shrinkTween = nil
+                    restoreShrinkContents()
                     if windowInteraction.cancel then windowInteraction.cancel() end
                     if originalAnchor then setAnchorPreservingTop(originalAnchor) end
                     frame:SetAttribute("EZ_ShrinkBusy", false)
                     shrinkPhase, savedVisibility, originalAnchor = nil, nil, nil
+                    updateResponsiveLayout()
+                    recoverCanvases(version)
                     if frame:GetAttribute("EZ_Moved") then
                         task.defer(function() if frame.Parent and not EZ_Window.Minimized then EZ_ClampToViewport(frame) end end)
                     end
@@ -5059,14 +6103,20 @@ function EZ:CreateWindow(options)
             if windowInteraction.cancel then windowInteraction.cancel() end
             minimizeVersion = minimizeVersion + 1
             local version = minimizeVersion
-            EZ_CloseDropdown()
+            EZ_CloseDropdown(true)
+            if state and EZ_Window._sidebarOpen then EZ_Window:SetSidebarCollapsed(true, true) end
             if state then
+                cancelEnsureDock()
+                canvasManager:Suspend()
                 local focused = UserInputService:GetFocusedTextBox()
                 if focused then focused:ReleaseFocus() end
             end
             EZ_Window.Minimized = state
+            if not state then canvasManager:WatchRestoration() end
             if isMobile and fab then fab.Visible = state end
             if EZ_Window.MinimizeMode == "shrink" then
+                updateTitleVersion()
+                if updateSearchLayout then updateSearchLayout(EZ_Window._compact) end
                 cancelFade()
                 frame.Visible = true
                 frame.GroupTransparency = 0
@@ -5082,7 +6132,7 @@ function EZ:CreateWindow(options)
             minHovered = hovered
             EZ_Animate(minbtn, EZ_Ease.Fast, { BackgroundTransparency = hovered and 0 or 1 }):Play()
             cancelTween(minIconTween)
-            minIconTween = EZ_Animate(minicon, EZ_Ease.Fast, { ImageColor3 = hovered and EZ_Theme.Text or EZ_Theme.TextDim })
+            minIconTween = EZ_Animate(minicon, EZ_Ease.Fast, { BackgroundColor3 = hovered and EZ_Theme.Text or EZ_Theme.TextDim })
             minIconTween:Play()
         end
         minbtn.MouseEnter:Connect(function() setMinHovered(true) end)
@@ -5094,7 +6144,7 @@ function EZ:CreateWindow(options)
             if input.KeyCode == EZ_MinKey and EZ_CurrentModifiers(input.KeyCode) == EZ_MinMods then setMinimized(not EZ_Window.Minimized) end
         end)
 
-        local titleControls = { minbtn, menuBtn }
+        local titleControls = { minbtn }
         if compactSearchToggle then table.insert(titleControls, compactSearchToggle) end
         EZ_MakeDraggable(frame, titlebar, windowInteraction, titleControls)
         EZ_MakeResizable(frame, titlebar, windowInteraction, titleControls, EZ_BaseSize)
@@ -5106,71 +6156,145 @@ function EZ:CreateWindow(options)
         end)
 
         local EZ_InlineTextWidths = setmetatable({}, { __mode = "k" })
+        local function EZ_MeasureInlineText(text, size, font)
+            text = tostring(text or "")
+            local ok, bounds = pcall(function()
+                return TextService:GetTextSize(text, size, font, Vector2.new(100000, 1000))
+            end)
+            local measured = ok and bounds and tonumber(bounds.X)
+            return measured and (measured > 0 or text == "") and measured or #text * size * 0.6
+        end
+        local function EZ_InlineLabelWidth(label)
+            if not label then return 0 end
+            local text = tostring(label.Text or "")
+            local cached = EZ_InlineTextWidths[label]
+            if not cached or cached.text ~= text or cached.size ~= label.TextSize or cached.font ~= label.Font then
+                cached = { text = text, size = label.TextSize, font = label.Font,
+                    width = EZ_MeasureInlineText(text, label.TextSize, label.Font) }
+                EZ_InlineTextWidths[label] = cached
+            end
+            return cached.width
+        end
         local function EZ_InlineRowFits(row, title, description, titleShare)
-            local width = row.AbsoluteSize.X / EZ_FrameVisualScale(frame)
+            local width = row.AbsoluteSize.X / EZ_Canvas.FrameVisualScale(frame)
             if width < 400 then return false end
             local available = width * (titleShare or 0.6) - 22
-            local function fits(label)
-                if not label then return true end
-                local text = tostring(label.Text or "")
-                local cached = EZ_InlineTextWidths[label]
-                if not cached or cached.text ~= text or cached.size ~= label.TextSize or cached.font ~= label.Font then
-                    local ok, bounds = pcall(function()
-                        return TextService:GetTextSize(text, label.TextSize, label.Font, Vector2.new(100000, 1000))
-                    end)
-                    local measured = ok and bounds and tonumber(bounds.X)
-                    local width = measured and (measured > 0 or text == "") and measured or #text * label.TextSize * 0.6
-                    cached = { text = text, size = label.TextSize, font = label.Font, width = width }
-                    EZ_InlineTextWidths[label] = cached
-                end
-                return cached.width <= available
-            end
-            return fits(title) and fits(description)
+            return EZ_InlineLabelWidth(title) <= available and EZ_InlineLabelWidth(description) <= available
         end
 
-        local function EZ_ResponsiveSliderTarget(cap)
-            local function update()
-                cap.Position = UDim2.fromOffset(14, EZ_Window._mobile and 18 or 25)
-                cap.Size = UDim2.new(1, -28, 0, EZ_Window._mobile and 44 or 34)
+        local function EZ_ResponsiveSlider(data, row, title, value, track, cap, editButton, samples, getEditor)
+            local reservedValueWidth = 0
+            for _, text in ipairs(samples) do
+                reservedValueWidth = math.max(reservedValueWidth, EZ_MeasureInlineText(text, value.TextSize, value.Font))
             end
-            table.insert(EZ_Window._responsiveItems, update)
+            local updating = false
+            local lastWidth, lastMobile, lastValueWidth, lastTitleWidth
+            local function update()
+                if updating or canvasManager.suspended or not row.Parent then return end
+                updating = true
+                local width = row.AbsoluteSize.X / EZ_Canvas.FrameVisualScale(frame)
+                local mobile = EZ_Window._mobile == true
+                local valueWidth = math.max(44, math.ceil(math.max(reservedValueWidth, EZ_InlineLabelWidth(value))) + 2)
+                local measuredTitle = EZ_InlineLabelWidth(title)
+                if width == lastWidth and mobile == lastMobile and valueWidth == lastValueWidth and measuredTitle == lastTitleWidth then
+                    updating = false
+                    return
+                end
+                lastWidth, lastMobile, lastValueWidth, lastTitleWidth = width, mobile, valueWidth, measuredTitle
+                local trackWidth = math.min(180, math.max(mobile and 112 or 96, math.floor(math.max(0, width - 28) * 0.34)))
+                local trackX = width - EZ_Visual.RowInset - valueWidth - 12 - trackWidth
+                local titleWidth = trackX - EZ_Visual.RowInset - 12
+                local inline = width >= 320 and titleWidth >= math.max(64, measuredTitle)
+                local height = inline and (mobile and 52 or EZ_Visual.RowHeight) or (mobile and 72 or 64)
+                if row.Size.Y.Offset ~= height then row.Size = UDim2.new(1, 0, 0, height) end
+                if inline then
+                    title.Position = UDim2.fromOffset(EZ_Visual.RowInset, 0)
+                    title.Size = UDim2.new(0, titleWidth, 1, 0)
+                    value.AnchorPoint = Vector2.new(1, 0.5)
+                    value.Position = UDim2.new(1, -EZ_Visual.RowInset, 0.5, 0)
+                    value.Size = UDim2.fromOffset(valueWidth, 20)
+                    track.Position = UDim2.new(0, trackX, 0.5, -3)
+                    track.Size = UDim2.fromOffset(trackWidth, 6)
+                    cap.AnchorPoint = Vector2.new(0, 0.5)
+                    cap.Position = UDim2.new(0, trackX, 0.5, 0)
+                    cap.Size = UDim2.fromOffset(trackWidth, mobile and 44 or 34)
+                    if editButton then
+                        editButton.AnchorPoint = Vector2.new(1, 0.5)
+                        editButton.Position = UDim2.new(1, -EZ_Visual.RowInset, 0.5, 0)
+                        editButton.Size = UDim2.fromOffset(valueWidth, mobile and 44 or 36)
+                    end
+                else
+                    local titleShare = editButton and 0.6 or 0.55
+                    title.Position = UDim2.fromOffset(EZ_Visual.RowInset, 11)
+                    title.Size = UDim2.new(titleShare, -22, 0, 16)
+                    value.AnchorPoint = Vector2.new(1, 0)
+                    value.Position = UDim2.new(1, -EZ_Visual.RowInset, 0, 9)
+                    value.Size = UDim2.new(1 - titleShare, -14, 0, 20)
+                    track.Position = UDim2.fromOffset(EZ_Visual.RowInset, mobile and 43 or 41)
+                    track.Size = UDim2.new(1, -2 * EZ_Visual.RowInset, 0, 6)
+                    cap.AnchorPoint = Vector2.new(0, 0)
+                    cap.Position = UDim2.fromOffset(EZ_Visual.RowInset, mobile and 24 or 27)
+                    cap.Size = UDim2.new(1, -2 * EZ_Visual.RowInset, 0, mobile and 44 or 34)
+                    if editButton then
+                        editButton.AnchorPoint = Vector2.new(1, 0)
+                        editButton.Position = UDim2.new(1, -EZ_Visual.RowInset, 0, 0)
+                        editButton.Size = UDim2.new(1 - titleShare, -14, 0, 36)
+                    end
+                end
+                local editor = getEditor and getEditor()
+                if editor and editor.Parent then
+                    editor.AnchorPoint, editor.Position, editor.Size = value.AnchorPoint, value.Position, value.Size
+                end
+                updating = false
+            end
+            registerResponsive(data, update)
+            row:GetPropertyChangedSignal("AbsoluteSize"):Connect(update)
+            title:GetPropertyChangedSignal("Text"):Connect(update)
+            value:GetPropertyChangedSignal("Text"):Connect(update)
             update()
         end
 
-        local function EZ_ResponsiveRow(row, title, description, control)
+        local function EZ_ResponsiveRow(data, row, title, description, control)
+            local lastMode, lastMobile
             local function update(compact)
+                if canvasManager.suspended or not row.Parent then return end
                 local hasDescription = description ~= nil
                 local mobile = EZ_Window._mobile
+                local width = row.AbsoluteSize.X / EZ_Canvas.FrameVisualScale(frame)
+                local narrow = width > 0 and width < 320
                 local inline = (compact or mobile) and (EZ_Window._layoutAutoScale or 1) < 1 and EZ_InlineRowFits(row, title, description)
+                local mode = inline and 1 or ((compact or mobile or narrow) and 2 or 3)
+                if mode == lastMode and mobile == lastMobile then return end
+                lastMode, lastMobile = mode, mobile
                 if inline then
-                    row.Size = UDim2.new(1, 0, 0, 46)
+                    row.Size = UDim2.new(1, 0, 0, mobile and 52 or EZ_Visual.RowHeight)
                     title.Position = UDim2.fromOffset(14, hasDescription and 9 or 0)
                     title.Size = UDim2.new(0.6, -22, hasDescription and 0 or 1, hasDescription and 16 or 0)
                     if description then description.Size = UDim2.new(0.6, -22, 0, 14) end
                     control.AnchorPoint = Vector2.new(1, 0.5)
                     control.Position = UDim2.new(1, -14, 0.5, 0)
                     control.Size = UDim2.new(0.4, -14, 0, mobile and 44 or 28)
-                elseif compact or mobile then
-                    row.Size = UDim2.new(1, 0, 0, (hasDescription and 92 or 76) + (mobile and 4 or 0))
+                elseif compact or mobile or narrow then
+                    row.Size = UDim2.new(1, 0, 0, (hasDescription and 92 or 76) + (mobile and 8 or 0))
                     title.Position = UDim2.fromOffset(14, hasDescription and 9 or 5)
                     title.Size = UDim2.new(1, -28, 0, hasDescription and 16 or 22)
                     if description then description.Size = UDim2.new(1, -28, 0, 14) end
                     control.AnchorPoint = Vector2.new(0, 0)
-                    control.Position = UDim2.fromOffset(14, hasDescription and 49 or 33)
+                    control.Position = UDim2.fromOffset(14, hasDescription and 50 or 34)
                     control.Size = UDim2.new(1, -28, 0, mobile and 44 or 36)
                 else
-                    row.Size = UDim2.new(1, 0, 0, 46)
+                    row.Size = UDim2.new(1, 0, 0, mobile and 52 or EZ_Visual.RowHeight)
                     title.Position = UDim2.fromOffset(14, hasDescription and 9 or 0)
-                    title.Size = UDim2.new(0.6, -22, 0, hasDescription and 16 or 46)
+                    title.Size = UDim2.new(0.6, -22, hasDescription and 0 or 1, hasDescription and 16 or 0)
                     if description then description.Size = UDim2.new(0.6, -22, 0, 14) end
                     control.AnchorPoint = Vector2.new(1, 0.5)
                     control.Position = UDim2.new(1, -14, 0.5, 0)
                     control.Size = UDim2.new(0.4, -14, 0, 28)
                 end
             end
-            table.insert(EZ_Window._responsiveItems, update)
+            registerResponsive(data, update)
             row:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-                if EZ_Window._mobile or EZ_Window._compact then update(EZ_Window._compact) end
+                update(EZ_Window._compact)
             end)
             title:GetPropertyChangedSignal("Text"):Connect(function()
                 if EZ_Window._mobile or EZ_Window._compact then update(EZ_Window._compact) end
@@ -5192,27 +6316,31 @@ function EZ:CreateWindow(options)
             opt = opt or {}
             local tabTitle = opt.Title or "Tab"
             local tabIcon = opt.Icon
-            local data = { SearchItems = {}, SearchSections = {}, SectionRows = {} }
+            local data = { SearchItems = {}, SearchSections = {}, SectionRows = {}, ResponsiveItems = {} }
             local tab = {}
 
             local btn = Instance.new("TextButton")
-            btn.Size = UDim2.new(1, 0, 0, 36)
+            btn.Name = "EZ_DockTab"
+            btn.Size = UDim2.fromOffset(78, 40)
+            btn.ZIndex = 23
             btn.BackgroundColor3 = EZ_Theme.CardHover
             btn.BackgroundTransparency = 1
+            btn.ClipsDescendants = true
             btn.Text = ""
             btn.AutoButtonColor = false
             btn.Parent = tabsContainer
-            EZ_AddRadius(btn, "Theme")
+            EZ_AddRadius(btn, 8)
 
             local iconInitial = Instance.new("TextLabel")
             iconInitial.Name = "EZ_TabIconInitial"
+            iconInitial.ZIndex = 24
             iconInitial.Size = UDim2.fromOffset(28, 28)
             iconInitial.BackgroundTransparency = 1
             iconInitial.Font = sidebarFont
             iconInitial.TextSize = math.max(12, sidebarTextSize - 1)
             iconInitial.TextXAlignment = Enum.TextXAlignment.Center
             iconInitial.TextYAlignment = Enum.TextYAlignment.Center
-            iconInitial.TextColor3 = EZ_Theme.TextDim
+            iconInitial.TextColor3 = EZ_DockMuted()
             iconInitial.Text = ""
             iconInitial.Visible = false
             iconInitial.Parent = btn
@@ -5223,37 +6351,74 @@ function EZ:CreateWindow(options)
                 iconLbl = EZ_CreateIcon(btn, tabIcon, 18)
                 if iconLbl then
                     iconLbl.Position = UDim2.new(0, 20, 0.5, -9)
-                    iconLbl.ImageColor3 = EZ_Theme.TextDim
+                    iconLbl.ZIndex = 24
+                    iconLbl.ImageColor3 = EZ_DockMuted()
                     iconOffset = 44
                 end
             end
 
             local lbl = Instance.new("TextLabel")
+            lbl.ZIndex = 24
             lbl.Position = UDim2.fromOffset(iconOffset, 0)
             lbl.Size = UDim2.new(1, -(iconOffset + 6), 1, 0)
             lbl.BackgroundTransparency = 1
             lbl.Text = EZ_TranslateText(tabTitle)
             lbl.Font = sidebarFont
             lbl.TextSize = sidebarTextSize
-            lbl.TextColor3 = EZ_Theme.TextDim
+            lbl.TextColor3 = EZ_DockMuted()
             lbl.TextXAlignment = Enum.TextXAlignment.Left
             lbl.TextTruncate = Enum.TextTruncate.AtEnd
             lbl.Parent = btn
 
             data.Button = btn; data.Label = lbl; data.Page = nil; data.Icon = iconLbl
             data.IconInitial = iconInitial; data.Active = false; data.Title = EZ_TranslateText(tabTitle)
-
-            EZ_Paint(function()
-                btn.BackgroundColor3 = EZ_Theme.CardHover
-                iconInitial.TextColor3 = data.Active and EZ_Theme.Accent or EZ_Theme.TextDim
-                if data.Active then
-                    lbl.TextColor3 = EZ_Theme.Text
-                    if iconLbl and iconLbl:IsA("ImageLabel") then iconLbl.ImageColor3 = EZ_Theme.Accent end
-                else
-                    lbl.TextColor3 = EZ_Theme.TextDim
-                    if iconLbl and iconLbl:IsA("ImageLabel") then iconLbl.ImageColor3 = EZ_Theme.TextDim end
+            data.DockSearchText = EZ_SearchText(data.Title .. " " .. EZ_SearchOriginal(tabTitle))
+            local panelButton = Instance.new("TextButton")
+            panelButton.Name = "EZ_DockItem"
+            panelButton.Size = UDim2.new(1, 0, 0, 42)
+            panelButton.BackgroundColor3 = EZ_Theme.CardHover
+            panelButton.BackgroundTransparency = 1
+            panelButton.BorderSizePixel = 0
+            panelButton.Text = data.Title
+            panelButton.Font = sidebarFont
+            panelButton.TextSize = sidebarTextSize
+            panelButton.TextColor3 = EZ_DockMuted()
+            panelButton.TextXAlignment = Enum.TextXAlignment.Left
+            panelButton.TextTruncate = Enum.TextTruncate.AtEnd
+            panelButton.AutoButtonColor = false
+            panelButton.ZIndex = 17
+            panelButton.Parent = dockList
+            local panelButtonPadding = Instance.new("UIPadding")
+            panelButtonPadding.PaddingLeft = UDim.new(0, 12)
+            panelButtonPadding.PaddingRight = UDim.new(0, 12)
+            panelButtonPadding.Parent = panelButton
+            EZ_AddRadius(panelButton, 8)
+            data.PanelButton = panelButton
+            panelButton.Activated:Connect(function() selectTab(data) end)
+            panelButton.MouseEnter:Connect(function()
+                if not data.Active then
+                    EZ_Animate(panelButton, EZ_Ease.Fast, { BackgroundTransparency = 0.45, TextColor3 = EZ_Theme.Text }):Play()
                 end
             end)
+            panelButton.MouseLeave:Connect(function()
+                if not data.Active then
+                    EZ_Animate(panelButton, EZ_Ease.Fast, { BackgroundTransparency = 1, TextColor3 = EZ_DockMuted() }):Play()
+                end
+            end)
+
+            EZ_Paint(function()
+                cancelDockAnimations(data)
+                btn.BackgroundColor3 = data.Active and EZ_DockActiveColor() or EZ_Theme.CardHover
+                btn.BackgroundTransparency = data.Active and EZ_DockActiveTransparency() or 1
+                iconInitial.TextColor3 = data.Active and EZ_Theme.Accent or EZ_DockMuted()
+                lbl.TextColor3 = data.Active and EZ_Theme.Text or EZ_DockMuted()
+                if iconLbl and iconLbl:IsA("ImageLabel") then
+                    iconLbl.ImageColor3 = data.Active and EZ_Theme.Accent or EZ_DockMuted()
+                end
+                panelButton.BackgroundColor3 = data.Active and EZ_DockActiveColor() or EZ_Theme.CardHover
+                panelButton.BackgroundTransparency = data.Active and EZ_DockActiveTransparency() or 1
+                panelButton.TextColor3 = data.Active and EZ_Theme.Text or EZ_DockMuted()
+            end, btn)
 
             local page = Instance.new("ScrollingFrame")
             page.Position = UDim2.fromOffset(0, searchHeight)
@@ -5275,14 +6440,7 @@ function EZ:CreateWindow(options)
             local ppad = Instance.new("UIPadding")
             ppad.PaddingTop = UDim.new(0, EZ_HeaderGap); ppad.PaddingBottom = UDim.new(0, 16)
             ppad.PaddingLeft = UDim.new(0, EZ_PagePadding); ppad.PaddingRight = UDim.new(0, EZ_PagePadding); ppad.Parent = page
-            local function updatePageCanvas()
-                if not page.Parent then return end
-                local size = play.AbsoluteContentSize
-                local height = (size and size.Y or 0) / EZ_FrameVisualScale(frame)
-                page.CanvasSize = UDim2.fromOffset(0, height + ppad.PaddingTop.Offset + ppad.PaddingBottom.Offset)
-            end
-            play:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(updatePageCanvas)
-            updatePageCanvas()
+            canvasManager:Register(page, play, ppad)
             page:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
                 if EZ_DropdownCurrent and EZ_DropdownCurrent.trigger and EZ_DropdownCurrent.trigger:IsDescendantOf(page) then EZ_CloseDropdown() end
             end)
@@ -5315,36 +6473,43 @@ function EZ:CreateWindow(options)
 
             table.insert(registry, data)
             btn.LayoutOrder = #registry
-            updateSidebarTab(data, not EZ_Window._sidebarOpen)
+            panelButton.LayoutOrder = #registry
+            updateSidebarTab(data)
+            queueDockLayout()
+            updateDockListFilter()
             if iconLbl then
                 iconLbl:GetPropertyChangedSignal("Image"):Connect(function()
-                    if not EZ_Destroyed and iconLbl.Parent then updateSidebarTab(data, not EZ_Window._sidebarOpen) end
+                    if not EZ_Destroyed and iconLbl.Parent then updateSidebarTab(data); queueDockLayout() end
                 end)
             end
             EZ_BindLocaleRefresh(btn, function()
                 data.Title = EZ_TranslateText(tabTitle)
-                updateSidebarTab(data, not EZ_Window._sidebarOpen)
+                data.DockSearchText = EZ_SearchText(data.Title .. " " .. EZ_SearchOriginal(tabTitle))
+                panelButton.Text = data.Title
+                updateSidebarTab(data)
+                queueDockLayout()
+                updateDockListFilter()
                 if data.Active then updatePageHeading(data) end
                 queueSearch()
             end)
 
             btn.MouseEnter:Connect(function()
                 if not data.Active then
-                    EZ_Animate(btn, EZ_Ease.Fast, { BackgroundTransparency = 0.7 + EZ_GlobalTransparency * 0.15 }):Play()
-                    EZ_Animate(lbl, EZ_Ease.Fast, { TextColor3 = EZ_Theme.Text }):Play()
-                    EZ_Animate(iconInitial, EZ_Ease.Fast, { TextColor3 = EZ_Theme.Text }):Play()
+                    animateDock(data, "button", btn, EZ_Ease.Fast, { BackgroundColor3 = EZ_Theme.CardHover, BackgroundTransparency = 0.7 + EZ_GlobalTransparency * 0.15 })
+                    animateDock(data, "label", lbl, EZ_Ease.Fast, { TextColor3 = EZ_Theme.Text })
+                    iconInitial.TextColor3 = EZ_Theme.Text
                     if iconLbl and iconLbl:IsA("ImageLabel") then
-                        EZ_Animate(iconLbl, EZ_Ease.Fast, { ImageColor3 = EZ_Theme.Text }):Play()
+                        animateDock(data, "icon", iconLbl, EZ_Ease.Fast, { ImageColor3 = EZ_Theme.Text })
                     end
                 end
             end)
             btn.MouseLeave:Connect(function()
                 if not data.Active then
-                    EZ_Animate(btn, EZ_Ease.Fast, { BackgroundTransparency = 1 }):Play()
-                    EZ_Animate(lbl, EZ_Ease.Fast, { TextColor3 = EZ_Theme.TextDim }):Play()
-                    EZ_Animate(iconInitial, EZ_Ease.Fast, { TextColor3 = EZ_Theme.TextDim }):Play()
+                    animateDock(data, "button", btn, EZ_Ease.Fast, { BackgroundTransparency = 1 })
+                    animateDock(data, "label", lbl, EZ_Ease.Fast, { TextColor3 = EZ_DockMuted() })
+                    iconInitial.TextColor3 = EZ_DockMuted()
                     if iconLbl and iconLbl:IsA("ImageLabel") then
-                        EZ_Animate(iconLbl, EZ_Ease.Fast, { ImageColor3 = EZ_Theme.TextDim }):Play()
+                        animateDock(data, "icon", iconLbl, EZ_Ease.Fast, { ImageColor3 = EZ_DockMuted() })
                     end
                 end
             end)
@@ -5393,30 +6558,37 @@ function EZ:CreateWindow(options)
                         local split = twoColumns and visibleCount > 1
                         group.visibleCount = visibleCount
                         group.split = split
-                        left.Size = split and UDim2.new(0.5, -EZ_ColumnGap / 2, 0, 0) or UDim2.new(1, 0, 0, 0)
-                        right.Size = UDim2.new(0.5, -EZ_ColumnGap / 2, 0, 0)
-                        right.Visible = split
+                        local leftSize = split and UDim2.new(0.5, -EZ_ColumnGap / 2, 0, 0) or UDim2.new(1, 0, 0, 0)
+                        local rightSize = UDim2.new(0.5, -EZ_ColumnGap / 2, 0, 0)
+                        if left.Size ~= leftSize then left.Size = leftSize end
+                        if right.Size ~= rightSize then right.Size = rightSize end
+                        if right.Visible ~= split then right.Visible = split end
                         local visibleIndex = 0
                         for index, slot in ipairs(group.slots) do
                             if slot.Visible then visibleIndex = visibleIndex + 1 end
                             local target = split and slot.Visible and visibleIndex % 2 == 0 and right or left
                             if slot.Parent ~= target then slot.Parent = target end
-                            slot.LayoutOrder = index
-                            slot:SetAttribute("EZ_ColumnNarrow", split and slot.Visible)
+                            if slot.LayoutOrder ~= index then slot.LayoutOrder = index end
+                            local narrow = split and slot.Visible
+                            if slot:GetAttribute("EZ_ColumnNarrow") ~= narrow then slot:SetAttribute("EZ_ColumnNarrow", narrow) end
                         end
                     end
-                    group.firstResponsive = #EZ_Window._responsiveItems + 1
+                    group.firstResponsive = #data.ResponsiveItems + 1
                     group.update = updateColumns
-                    table.insert(EZ_Window._responsiveItems, updateColumns)
+                    registerResponsive(data, updateColumns)
                     sectionRow = group
                 end
                 local slot = Instance.new("Frame")
                 slot.Name = "EZ_SectionBlock"
                 slot.Size = UDim2.new(1, 0, 0, 0)
                 slot.AutomaticSize = Enum.AutomaticSize.Y
-                slot.BackgroundTransparency = 1
+                slot.BackgroundColor3 = EZ_Theme.Card
                 slot.BorderSizePixel = 0
                 EZ_LayoutChild(sectionRow.left, slot, true)
+                EZ_AddRadius(slot, "Theme")
+                EZ_AddStroke(slot, EZ_Theme.Border)
+                EZ_RegTrans(slot, EZ_TransparencyStrength)
+                EZ_Paint(function() slot.BackgroundColor3 = EZ_Theme.Card end, slot)
                 local layout = Instance.new("UIListLayout")
                 layout.Padding = UDim.new(0, 0)
                 layout.SortOrder = Enum.SortOrder.LayoutOrder
@@ -5434,8 +6606,8 @@ function EZ:CreateWindow(options)
                     local wasSplit = sectionRow.split
                     sectionRow.update(EZ_Window._compact, EZ_Window._twoColumns)
                     if wasSplit ~= sectionRow.split then
-                        for i = sectionRow.firstResponsive + 1, #EZ_Window._responsiveItems do
-                            EZ_Window._responsiveItems[i](EZ_Window._compact, EZ_Window._twoColumns)
+                        for i = sectionRow.firstResponsive + 1, #data.ResponsiveItems do
+                            data.ResponsiveItems[i](EZ_Window._compact, EZ_Window._twoColumns)
                         end
                     end
                 end
@@ -5449,15 +6621,16 @@ function EZ:CreateWindow(options)
                 local sectionBlock = addSectionBlock()
                 local holder = Instance.new("Frame")
                 holder:SetAttribute("EZ_Section", true)
-                holder.Size = UDim2.new(1, 0, 0, 44)
+                holder.Size = UDim2.new(1, 0, 0, EZ_Visual.SectionHeight)
                 holder.BackgroundColor3 = EZ_Theme.CardHover
                 holder.BackgroundTransparency = 1
                 holder.BorderSizePixel = 0
                 EZ_AddRadius(holder, "Theme")
                 local function updateSectionLayout(compact)
-                    holder.Size = UDim2.new(1, 0, 0, compact and (EZ_Window._layoutAutoScale or 1) >= 1 and 48 or 44)
+                    local height = compact and (EZ_Window._layoutAutoScale or 1) >= 1 and 48 or EZ_Visual.SectionHeight
+                    if holder.Size.Y.Offset ~= height then holder.Size = UDim2.new(1, 0, 0, height) end
                 end
-                table.insert(EZ_Window._responsiveItems, updateSectionLayout)
+                registerResponsive(data, updateSectionLayout)
                 updateSectionLayout(EZ_Window._compact)
                 EZ_LayoutChild(sectionBlock, holder)
 
@@ -5475,8 +6648,8 @@ function EZ:CreateWindow(options)
                 t.Position = UDim2.new(0, 14, 0, 0)
                 t.BackgroundTransparency = 1
                 t.Text = EZ_TranslateText(o.Title)
-                t.Font = EZ_Brand.FontMedium
-                t.TextSize = 14
+                t.Font = EZ_Brand.Font
+                t.TextSize = 13
                 t.TextColor3 = EZ_Theme.Text
                 t.TextXAlignment = Enum.TextXAlignment.Left
                 t.TextTruncate = Enum.TextTruncate.AtEnd
@@ -5491,7 +6664,7 @@ function EZ:CreateWindow(options)
                 local headerHovering = false
                 EZ_Paint(function()
                     holder.BackgroundColor3 = EZ_Theme.CardHover
-                    holder.BackgroundTransparency = headerHovering and (0.35 + EZ_GlobalTransparency * 0.2) or 1
+                    holder.BackgroundTransparency = headerHovering and (0.65 + EZ_GlobalTransparency * 0.2) or 1
                     separator.BackgroundColor3 = EZ_Theme.Border
                     t.TextColor3 = EZ_Theme.Text
                     if chev then chev.ImageColor3 = headerHovering and EZ_Theme.Accent or EZ_Theme.TextDim end
@@ -5504,12 +6677,12 @@ function EZ:CreateWindow(options)
                 body.BorderSizePixel = 0
                 EZ_LayoutChild(sectionBlock, body)
                 local bodyLayout = Instance.new("UIListLayout")
-                bodyLayout.Padding = UDim.new(0, 2)
+                bodyLayout.Padding = UDim.new(0, 0)
                 bodyLayout.SortOrder = Enum.SortOrder.LayoutOrder
                 bodyLayout.Parent = body
                 local bodyPadding = Instance.new("UIPadding")
-                bodyPadding.PaddingTop = UDim.new(0, 2)
-                bodyPadding.PaddingBottom = UDim.new(0, 2)
+                bodyPadding.PaddingTop = UDim.new(0, EZ_Visual.SectionPadding)
+                bodyPadding.PaddingBottom = UDim.new(0, EZ_Visual.SectionPadding)
                 bodyPadding.Parent = body
                 elementParent = body
                 local searchSection = data._lastSearchSection
@@ -5523,7 +6696,7 @@ function EZ:CreateWindow(options)
                 click.Parent = holder
                 click.MouseEnter:Connect(function()
                     headerHovering = true
-                    EZ_Animate(holder, EZ_Ease.Fast, { BackgroundTransparency = 0.35 + EZ_GlobalTransparency * 0.2 }):Play()
+                    EZ_Animate(holder, EZ_Ease.Fast, { BackgroundTransparency = 0.65 + EZ_GlobalTransparency * 0.2 }):Play()
                     if chev then EZ_Animate(chev, EZ_Ease.Fast, { ImageColor3 = EZ_Theme.Accent }):Play() end
                 end)
                 click.MouseLeave:Connect(function()
@@ -5598,7 +6771,7 @@ function EZ:CreateWindow(options)
                     pt = Instance.new("TextLabel")
                     pt.Size = UDim2.new(1, 0, 0, 0); pt.AutomaticSize = Enum.AutomaticSize.Y
                     pt.BackgroundTransparency = 1; pt.Text = EZ_TranslateText(o.Title); pt.LayoutOrder = 1
-                    pt.Font = EZ_Brand.FontMedium; pt.TextSize = 13; pt.TextColor3 = EZ_Theme.Text
+                    pt.Font = EZ_Brand.FontMedium; pt.TextSize = EZ_Visual.ControlText; pt.TextColor3 = EZ_Theme.Text
                     pt.TextXAlignment = Enum.TextXAlignment.Left; pt.TextWrapped = true; pt.Parent = row
                     EZ_Paint(function() pt.TextColor3 = EZ_Theme.Text end)
                 end
@@ -5642,7 +6815,7 @@ function EZ:CreateWindow(options)
                 row.BackgroundTransparency = 1
                 EZ_LayoutChild(page, row)
                 local pad = Instance.new("UIPadding")
-                pad.PaddingLeft = UDim.new(0, 12); pad.PaddingRight = UDim.new(0, 12); pad.Parent = row
+                pad.PaddingLeft = UDim.new(0, EZ_Visual.RowInset); pad.PaddingRight = UDim.new(0, EZ_Visual.RowInset); pad.Parent = row
                 local t = Instance.new("TextLabel")
                 t.Size = UDim2.new(1, 0, 0, 0); t.AutomaticSize = Enum.AutomaticSize.Y
                 t.BackgroundTransparency = 1; t.Text = EZ_TranslateText(text or "")
@@ -5671,12 +6844,13 @@ function EZ:CreateWindow(options)
                 local middleCb = o.MiddleClick or o.MiddleCallback or function() end
                 local id = o.Flag or o.Id or o.Title or "toggle_" .. os.clock()
                 local obj = { Value = o.Default and true or false, Id = id, Flag = o.Flag, Type = "toggle", Default = o.Default and true or false }
-                local row, hitbox = EZ_NewRow(page, 46, obj, true)
+                local row, hitbox = EZ_NewRow(page, EZ_Visual.RowHeight, obj, true)
                 EZ_RowTitle(row, o.Title or "Toggle", o.Description, 82, obj)
                 local function updateToggleLayout(compact)
-                    row.Size = UDim2.new(1, 0, 0, compact and (EZ_Window._layoutAutoScale or 1) >= 1 and 52 or 46)
+                    local height = (EZ_Window._mobile or (compact and (EZ_Window._layoutAutoScale or 1) >= 1)) and 52 or EZ_Visual.RowHeight
+                    if row.Size.Y.Offset ~= height then row.Size = UDim2.new(1, 0, 0, height) end
                 end
-                table.insert(EZ_Window._responsiveItems, updateToggleLayout)
+                registerResponsive(data, updateToggleLayout)
                 updateToggleLayout(EZ_Window._compact)
                 local track = Instance.new("Frame")
                 track.Size = UDim2.fromOffset(42, 24)
@@ -5743,7 +6917,7 @@ function EZ:CreateWindow(options)
                 local rightCb = o.RightClick or o.RightCallback or function() end
                 local middleCb = o.MiddleClick or o.MiddleCallback or function() end
                 local obj = {}
-                local row, hitbox = EZ_NewRow(page, 46, obj, true)
+                local row, hitbox = EZ_NewRow(page, EZ_Visual.RowHeight, obj, true)
                 local title, description = EZ_RowTitle(row, o.Title or "Button", o.Description, nil, obj)
                 local act = Instance.new("TextButton")
                 act.AnchorPoint = Vector2.new(1, 0.5)
@@ -5773,9 +6947,11 @@ function EZ:CreateWindow(options)
                 local buttonHovered = false
                 local buttonColorTween, buttonStrokeTween
                 local measuredText, measuredWidth
+                local lastAvailable, lastDesired, lastStacked, lastMobile
                 updateButtonLayout = function(compact)
+                    if canvasManager.suspended or not row.Parent then return end
                     local mobile = EZ_Window._mobile
-                    local available = row.AbsoluteSize.X / EZ_FrameVisualScale(frame)
+                    local available = row.AbsoluteSize.X / EZ_Canvas.FrameVisualScale(frame)
                     if available > 0 and act.Text ~= measuredText then
                         measuredText = act.Text
                         local ok, bounds = pcall(function()
@@ -5784,13 +6960,15 @@ function EZ:CreateWindow(options)
                         measuredWidth = ok and bounds and tonumber(bounds.X) or (#act.Text * act.TextSize * 0.55)
                     end
                     local desired = math.max(72, math.ceil(measuredWidth or 0) + 24)
-                    local adaptive = compact or mobile
+                    local adaptive = compact or mobile or (available > 0 and available < 320)
                     local inline = adaptive and (EZ_Window._layoutAutoScale or 1) < 1 and EZ_InlineRowFits(row, title, description, 0.55) and desired <= available * 0.45 - 14
                     local stacked = adaptive and not inline
-                    local height = stacked and ((description and 92 or 76) + (mobile and 4 or 0)) or 46
+                    if available == lastAvailable and desired == lastDesired and stacked == lastStacked and mobile == lastMobile then return end
+                    lastAvailable, lastDesired, lastStacked, lastMobile = available, desired, stacked, mobile
+                    local height = stacked and ((description and 92 or 76) + (mobile and 8 or 0)) or (mobile and 52 or EZ_Visual.RowHeight)
                     if row.Size.Y.Offset ~= height then row.Size = UDim2.new(1, 0, 0, height) end
                     act.AnchorPoint = stacked and Vector2.new(1, 0) or Vector2.new(1, 0.5)
-                    act.Position = stacked and UDim2.new(1, -14, 0, description and 49 or 33) or UDim2.new(1, -14, 0.5, 0)
+                    act.Position = stacked and UDim2.new(1, -14, 0, description and 50 or 34) or UDim2.new(1, -14, 0.5, 0)
                     title.Position = UDim2.fromOffset(14, stacked and (description and 9 or 5) or (description and 9 or 0))
                     local controlHeight = mobile and 44 or (stacked and 36 or 30)
                     if available > 0 then
@@ -5805,7 +6983,7 @@ function EZ:CreateWindow(options)
                         if description then description.Size = UDim2.new(stacked and 1 or 0.6, stacked and -28 or -22, 0, 14) end
                     end
                 end
-                table.insert(EZ_Window._responsiveItems, updateButtonLayout)
+                registerResponsive(data, updateButtonLayout)
                 row:GetPropertyChangedSignal("AbsoluteSize"):Connect(function() updateButtonLayout(EZ_Window._compact) end)
                 act:GetPropertyChangedSignal("Text"):Connect(function() updateButtonLayout(EZ_Window._compact) end)
                 title:GetPropertyChangedSignal("Text"):Connect(function()
@@ -5909,7 +7087,7 @@ function EZ:CreateWindow(options)
                 tl.BackgroundTransparency = 1
                 tl.Text = EZ_TranslateText(o.Title or "Slider")
                 obj._titleLabel = tl
-                tl.Font = EZ_Brand.FontMedium; tl.TextSize = 13; tl.TextColor3 = EZ_Theme.Text
+                tl.Font = EZ_Brand.FontMedium; tl.TextSize = EZ_Visual.ControlText; tl.TextColor3 = EZ_Theme.Text
                 tl.TextXAlignment = Enum.TextXAlignment.Left; tl.TextTruncate = Enum.TextTruncate.AtEnd
                 tl.Parent = row
                 EZ_BindText(tl, "Text", o.Title or "Slider", row, function(translated)
@@ -5957,13 +7135,14 @@ function EZ:CreateWindow(options)
                 cap.AutoButtonColor = false
                 cap.ZIndex = 2
                 cap.Parent = row
-                EZ_ResponsiveSliderTarget(cap)
                 local function fmt(n) return EZ_FormatStep(n, st) end
+                local renderedValue
                 local function refreshVisual()
                     local r = (mx - mn) == 0 and 0 or (obj.Value - mn) / (mx - mn)
                     fill.Size = UDim2.new(r, 0, 1, 0)
                     knob.Position = UDim2.new(r, 0, 0.5, 0)
                     vl.Text = fmt(obj.Value)
+                    renderedValue = obj.Value
                 end
                 EZ_Paint(function()
                     track.BackgroundColor3 = EZ_Theme.Border
@@ -5974,6 +7153,7 @@ function EZ:CreateWindow(options)
                 local function applyVisual(raw)
                     local v = EZ_Snap(raw, mn, mx, st)
                     obj.Value = v
+                    if renderedValue == v then return end
                     refreshVisual()
                 end
                 local function applyFinal(silent, forceCallback)
@@ -6007,15 +7187,21 @@ function EZ:CreateWindow(options)
                     applyVisual(obj.Value - st)
                     applyFinal(false)
                 end
-                local function sliderWheel(up)
-                    applyVisual(obj.Value + (up and st or -st))
-                    applyFinal(false)
+                local function sliderVisible()
+                    if EZ_Window.Minimized or not EZ_Gui.Enabled then return false end
+                    local parent = row
+                    while parent and parent ~= frame do
+                        if parent:IsA("GuiObject") and not parent.Visible then return false end
+                        parent = parent.Parent
+                    end
+                    return parent == frame and frame.Parent ~= nil and frame.Visible
                 end
+                local sliderSelection = { inc = sliderInc, dec = sliderDec, isVisible = sliderVisible }
                 local function selectSlider()
-                    EZ_HoveredSlider = { inc = sliderInc, dec = sliderDec, wheel = sliderWheel }
+                    EZ_HoveredSlider = sliderSelection
                 end
                 local function deselectSlider()
-                    if EZ_HoveredSlider and EZ_HoveredSlider.inc == sliderInc then EZ_HoveredSlider = nil end
+                    if EZ_HoveredSlider == sliderSelection then EZ_HoveredSlider = nil end
                 end
                 row.MouseEnter:Connect(selectSlider)
                 row.MouseLeave:Connect(deselectSlider)
@@ -6038,16 +7224,18 @@ function EZ:CreateWindow(options)
                     valueHovered = false
                     EZ_Animate(vl, EZ_Ease.Fast, { TextColor3 = EZ_Theme.TextDim }):Play()
                 end)
+                local editingBox
                 editBtn.Activated:Connect(function()
                     local box = Instance.new("TextBox")
-                    box.AnchorPoint = Vector2.new(1, 0)
-                    box.Position = UDim2.new(1, -14, 0, 9)
-                    box.Size = UDim2.new(0.4, -14, 0, 20)
+                    editingBox = box
+                    box.AnchorPoint = vl.AnchorPoint
+                    box.Position = vl.Position
+                    box.Size = vl.Size
                     box.BackgroundColor3 = EZ_Theme.Card
                     box.BorderSizePixel = 0
                     box.Text = fmt(obj.Value)
                     box.Font = EZ_Brand.FontMono
-                    box.TextSize = 13
+                    box.TextSize = EZ_Visual.DetailText
                     box.TextColor3 = EZ_Theme.Accent
                     box.TextXAlignment = Enum.TextXAlignment.Right
                     box.ZIndex = 4
@@ -6062,6 +7250,7 @@ function EZ:CreateWindow(options)
                             if n then applyVisual(n); applyFinal(false) end
                         end
                         box:Destroy()
+                        if editingBox == box then editingBox = nil end
                         vl.Visible = true
                         editBtn.Visible = true
                     end)
@@ -6071,6 +7260,7 @@ function EZ:CreateWindow(options)
                     applyFinal(silent, forceCallback == true)
                 end
                 applyVisual(obj.Value)
+                EZ_ResponsiveSlider(data, row, tl, vl, track, cap, editBtn, { fmt(mn), fmt(mx) }, function() return editingBox end)
                 obj.Default, lastCallbackValue = obj.Value, obj.Value
                 EZ_Window:_RegisterElement(obj)
                 obj._row = row
@@ -6105,7 +7295,7 @@ function EZ:CreateWindow(options)
                 tl.BackgroundTransparency = 1
                 tl.Text = EZ_TranslateText(o.Title or "Range")
                 obj._titleLabel = tl
-                tl.Font = EZ_Brand.FontMedium; tl.TextSize = 13; tl.TextColor3 = EZ_Theme.Text
+                tl.Font = EZ_Brand.FontMedium; tl.TextSize = EZ_Visual.ControlText; tl.TextColor3 = EZ_Theme.Text
                 tl.TextXAlignment = Enum.TextXAlignment.Left; tl.TextTruncate = Enum.TextTruncate.AtEnd
                 tl.Parent = row
                 EZ_BindText(tl, "Text", o.Title or "Range", row, function(translated)
@@ -6159,8 +7349,8 @@ function EZ:CreateWindow(options)
                 cap.AutoButtonColor = false
                 cap.ZIndex = 3
                 cap.Parent = row
-                EZ_ResponsiveSliderTarget(cap)
                 local function fmt(n) return EZ_FormatStep(n, st) end
+                local renderedMin, renderedMax
                 local function refreshVisual()
                     local rMin = (mx - mn) == 0 and 0 or (obj.MinValue - mn) / (mx - mn)
                     local rMax = (mx - mn) == 0 and 0 or (obj.MaxValue - mn) / (mx - mn)
@@ -6169,6 +7359,7 @@ function EZ:CreateWindow(options)
                     knobMin.Position = UDim2.new(rMin, 0, 0.5, 0)
                     knobMax.Position = UDim2.new(rMax, 0, 0.5, 0)
                     vl.Text = fmt(obj.MinValue) .. " - " .. fmt(obj.MaxValue)
+                    renderedMin, renderedMax = obj.MinValue, obj.MaxValue
                 end
                 EZ_Paint(function()
                     track.BackgroundColor3 = EZ_Theme.Border
@@ -6180,11 +7371,13 @@ function EZ:CreateWindow(options)
                 local function applyVisualMin(raw)
                     local v = math.min(EZ_Snap(raw, mn, mx, st), obj.MaxValue)
                     obj.MinValue = v
+                    if renderedMin == obj.MinValue and renderedMax == obj.MaxValue then return end
                     refreshVisual()
                 end
                 local function applyVisualMax(raw)
                     local v = math.max(EZ_Snap(raw, mn, mx, st), obj.MinValue)
                     obj.MaxValue = v
+                    if renderedMin == obj.MinValue and renderedMax == obj.MaxValue then return end
                     refreshVisual()
                 end
                 local function applyFinal(silent)
@@ -6230,6 +7423,7 @@ function EZ:CreateWindow(options)
                     end
                 end
                 refreshVisual()
+                EZ_ResponsiveSlider(data, row, tl, vl, track, cap, nil, { fmt(mn) .. " - " .. fmt(mx) })
                 EZ_Window:_RegisterElement(obj)
                 obj._row = row
                 return obj
@@ -6334,7 +7528,7 @@ function EZ:CreateWindow(options)
                     Type = multi and "multi" or "dropdown",
                     Default = multi and EZ_Copy(defaultVal) or defaultVal
                 }
-                local row = EZ_NewRow(page, 46, obj)
+                local row = EZ_NewRow(page, EZ_Visual.RowHeight, obj)
                 local titleLabel, descriptionLabel = EZ_RowTitle(row, o.Title or "Dropdown", o.Description, 200, obj)
                 local trigger = Instance.new("TextButton")
                 trigger.Size = UDim2.fromOffset(170, 28)
@@ -6344,7 +7538,7 @@ function EZ:CreateWindow(options)
                 trigger.Text = ""
                 trigger.AutoButtonColor = false
                 trigger.Parent = row
-                EZ_ResponsiveRow(row, titleLabel, descriptionLabel, trigger)
+                EZ_ResponsiveRow(data, row, titleLabel, descriptionLabel, trigger)
                 local tst = EZ_AddStroke(trigger, EZ_Theme.Border)
                 EZ_AddRadius(trigger, "Theme")
                 EZ_RegTrans(trigger)
@@ -6444,7 +7638,7 @@ function EZ:CreateWindow(options)
                 local cb = o.Callback or function() end
                 local id = o.Flag or o.Id or o.Title or "input_" .. os.clock()
                 local obj = { Value = o.Default or "", Id = id, Flag = o.Flag, Type = "input", Default = o.Default or "" }
-                local row = EZ_NewRow(page, 46, obj)
+                local row = EZ_NewRow(page, EZ_Visual.RowHeight, obj)
                 local titleLabel, descriptionLabel = EZ_RowTitle(row, o.Title or "Input", o.Description, 200, obj)
                 local box = Instance.new("TextBox")
                 box.Size = UDim2.fromOffset(170, 28)
@@ -6461,7 +7655,7 @@ function EZ:CreateWindow(options)
                 box.ClearTextOnFocus = false
                 box.Parent = row
                 EZ_BindText(box, "PlaceholderText", o.Placeholder or "...", row)
-                EZ_ResponsiveRow(row, titleLabel, descriptionLabel, box)
+                EZ_ResponsiveRow(data, row, titleLabel, descriptionLabel, box)
                 local bst = EZ_AddStroke(box, EZ_Theme.Border)
                 EZ_AddRadius(box, "Theme")
                 EZ_RegTrans(box)
@@ -6513,7 +7707,7 @@ function EZ:CreateWindow(options)
                 tl.BackgroundTransparency = 1
                 tl.Text = EZ_TranslateText(o.Title or "Text Area")
                 obj._titleLabel = tl
-                tl.Font = EZ_Brand.FontMedium; tl.TextSize = 13; tl.TextColor3 = EZ_Theme.Text
+                tl.Font = EZ_Brand.FontMedium; tl.TextSize = EZ_Visual.ControlText; tl.TextColor3 = EZ_Theme.Text
                 tl.TextXAlignment = Enum.TextXAlignment.Left
                 tl.Parent = row
                 EZ_BindText(tl, "Text", o.Title or "Text Area", row, function(translated)
@@ -6581,7 +7775,7 @@ function EZ:CreateWindow(options)
                 tl.BackgroundTransparency = 1
                 tl.Text = EZ_TranslateText(o.Title or "Progress")
                 obj._titleLabel = tl
-                tl.Font = EZ_Brand.FontMedium; tl.TextSize = 13; tl.TextColor3 = EZ_Theme.Text
+                tl.Font = EZ_Brand.FontMedium; tl.TextSize = EZ_Visual.ControlText; tl.TextColor3 = EZ_Theme.Text
                 tl.TextXAlignment = Enum.TextXAlignment.Left
                 tl.TextTruncate = Enum.TextTruncate.AtEnd
                 tl.Parent = row
@@ -6637,7 +7831,7 @@ function EZ:CreateWindow(options)
 
                 local h, s, v = def:ToHSV()
 
-                local ROW_H = 46
+                local ROW_H = EZ_Visual.RowHeight
                 local BODY_H = 184
 
                 local row = EZ_NewRow(page, ROW_H, obj)
@@ -6658,7 +7852,7 @@ function EZ:CreateWindow(options)
                 lbl.Text = EZ_TranslateText(o.Title or "Color")
                 obj._titleLabel = lbl
                 lbl.Font = EZ_Brand.FontMedium
-                lbl.TextSize = 13
+                lbl.TextSize = EZ_Visual.ControlText
                 lbl.TextColor3 = EZ_Theme.Text
                 lbl.TextXAlignment = Enum.TextXAlignment.Left
                 lbl.Parent = header
@@ -7002,7 +8196,7 @@ function EZ:CreateWindow(options)
                 local obj = { Value = defaultKey, Id = id, Flag = o.Flag, Type = "keybind", Default = defaultKey, DefaultMods = defaultMods, Mods = defaultMods }
                 local listening = false
                 local pendingKey, pendingMods = nil, nil
-                local row = EZ_NewRow(page, 46, obj)
+                local row = EZ_NewRow(page, EZ_Visual.RowHeight, obj)
                 local titleLabel, descriptionLabel = EZ_RowTitle(row, o.Title or "Keybind", o.Description, 130, obj)
                 local kl = Instance.new("TextButton")
                 kl.Position = UDim2.new(1, -110, 0.5, -13)
@@ -7028,7 +8222,7 @@ function EZ:CreateWindow(options)
                         if not obj.Value then kl.Text = EZ_Locale.None end
                     end
                 end, obj)
-                EZ_ResponsiveRow(row, titleLabel, descriptionLabel, kl)
+                EZ_ResponsiveRow(data, row, titleLabel, descriptionLabel, kl)
                 local function cancelCapture()
                     listening = false
                     pendingKey, pendingMods = nil, nil
@@ -7129,7 +8323,7 @@ function EZ:CreateWindow(options)
             local data = EZ_Copy(self.ConfigData or {})
             local previousSize = type(data._meta) == "table" and data._meta.windowSize or nil
             local previousSizeVersion = type(data._meta) == "table" and data._meta.windowSizeVersion or nil
-            data._meta = { theme = EZ_CurrentThemeName, language = EZ_CurrentLanguage, transparency = EZ_GlobalTransparency, autoSave = self.AutoSave, minimizeMode = self.MinimizeMode, sidebarCollapsed = not self._sidebarOpen, minimizeKeyFormat = 2, uiScale = self.UIScale, reducedMotion = EZ_ReducedMotion }
+            data._meta = { theme = EZ_CurrentThemeName, language = EZ_CurrentLanguage, transparency = EZ_GlobalTransparency, autoSave = self.AutoSave, minimizeMode = self.MinimizeMode, sidebarCollapsed = true, minimizeKeyFormat = 2, uiScale = self.UIScale, reducedMotion = EZ_ReducedMotion }
             data._meta.accent = { math.floor(EZ_Theme.Accent.R * 255 + 0.5), math.floor(EZ_Theme.Accent.G * 255 + 0.5), math.floor(EZ_Theme.Accent.B * 255 + 0.5) }
             data._meta.searchScope = self:GetSearchScope()
 
@@ -7597,6 +8791,9 @@ function EZ:CreateWindow(options)
         EZ_Window.Frame = frame
         EZ_Window.Titlebar = titlebar
         EZ_Window.Sidebar = sidebar
+        EZ_Window.Dock = sidebar
+        EZ_Window.TabBar = tabsContainer
+        EZ_Window.TabList = dockList
         EZ_Window.Content = content
         function EZ_Window:SetMinimized(state) setMinimized(state == true) end
 
@@ -7632,138 +8829,176 @@ function EZ:CreateWindow(options)
 end
 
 function EZ:Destroy()
-    if EZ_Destroyed or EZ_Destroying then return end
+    if EZ_DestroyState.complete then return true end
+    if EZ_Destroying then return false, "Destruction is already in progress" end
     EZ_Destroying = true
-
-    local focused = UserInputService:GetFocusedTextBox()
-    if focused then
-        for _, window in ipairs(EZ_Windows) do
-            for _, element in ipairs(window.Elements) do
-                if element._box == focused then
-                    local ok, err = pcall(element.Set, element, focused.Text, false)
-                    if not ok then warn("[Eazy UI] Could not commit focused text: " .. tostring(err)) end
+    local ok, err = pcall(function()
+        if not EZ_Destroyed then
+            local focused = UserInputService:GetFocusedTextBox()
+            if focused then
+                for _, window in ipairs(EZ_Windows) do
+                    for _, element in ipairs(window.Elements) do
+                        if element._box == focused then
+                            local text = focused.Text
+                            if EZ_DestroyState.focused[element] ~= text then
+                                local ok, err = pcall(element.Set, element, text, false)
+                                if ok then
+                                    EZ_DestroyState.focused[element] = text
+                                else
+                                    error("[Eazy UI] Could not commit focused text: " .. tostring(err), 0)
+                                end
+                            end
+                        end
+                    end
                 end
             end
-        end
-    end
 
 
-    local shutdownColorCounts = {}
-    for _ = 1, 32 do
-        local madeProgress = false
-        for _, window in ipairs(EZ_Windows) do
-            if window._FlushPendingColorUpdates and next(window._pendingColorUpdates or {}) then
-                if window:_FlushPendingColorUpdates(shutdownColorCounts) > 0 then madeProgress = true end
-            end
-        end
-        if not madeProgress then break end
-    end
-
-
-    local failedWindows = {}
-    for _ = 1, 32 do
-        local madeProgress = false
-        for _, window in ipairs(EZ_Windows) do
-            if window._FlushPendingColorUpdates and next(window._pendingColorUpdates or {}) then
-                if window:_FlushPendingColorUpdates(shutdownColorCounts) > 0 then madeProgress = true end
-            end
-        end
-        for _, window in ipairs(EZ_Windows) do
-            if window._FlushSaveSnapshots and not failedWindows[window] and next(window._pendingSaves or {}) then
-                madeProgress = true
-                if window._RefreshPendingCurrentSnapshot then
-                    local refreshed, refreshErr = window:_RefreshPendingCurrentSnapshot()
-                    if not refreshed then warn("[Eazy UI] Could not refresh save; flushing previous snapshot: " .. tostring(refreshErr)) end
+            local shutdownColorCounts = {}
+            for _ = 1, 32 do
+                local madeProgress = false
+                for _, window in ipairs(EZ_Windows) do
+                    if window._FlushPendingColorUpdates and next(window._pendingColorUpdates or {}) then
+                        if window:_FlushPendingColorUpdates(shutdownColorCounts) > 0 then madeProgress = true end
+                    end
                 end
-                local ok, err = window:_FlushSaveSnapshots()
-                if not ok then
-                    failedWindows[window] = true
-                    warn("[Eazy UI] Could not flush pending saves: " .. tostring(err))
+                if not madeProgress then break end
+            end
+
+
+            local failedWindows = {}
+            for _ = 1, 32 do
+                local madeProgress = false
+                for _, window in ipairs(EZ_Windows) do
+                    if window._FlushPendingColorUpdates and next(window._pendingColorUpdates or {}) then
+                        if window:_FlushPendingColorUpdates(shutdownColorCounts) > 0 then madeProgress = true end
+                    end
                 end
+                for _, window in ipairs(EZ_Windows) do
+                    if window._FlushSaveSnapshots and not failedWindows[window] and next(window._pendingSaves or {}) then
+                        madeProgress = true
+                        if window._RefreshPendingCurrentSnapshot then
+                            local refreshed, refreshErr = window:_RefreshPendingCurrentSnapshot()
+                            if not refreshed then warn("[Eazy UI] Could not refresh save; flushing previous snapshot: " .. tostring(refreshErr)) end
+                        end
+                        local ok, err = window:_FlushSaveSnapshots()
+                        if not ok then
+                            failedWindows[window] = true
+                            warn("[Eazy UI] Could not flush pending saves: " .. tostring(err))
+                        end
+                    end
+                end
+                if not madeProgress then break end
+            end
+            for _, window in ipairs(EZ_Windows) do
+                if next(window._pendingColorUpdates or {}) then
+                    warn("[Eazy UI] Color callbacks kept scheduling updates during destruction.")
+                    for obj in pairs(window._pendingColorUpdates) do
+                        if obj.Flag and window.AutoSave then window:_ScheduleSave(window.CurrentConfig); break end
+                    end
+                end
+                if window._FlushSaveSnapshots and not failedWindows[window] and next(window._pendingSaves or {}) then
+                    if window._RefreshPendingCurrentSnapshot then
+                        local refreshed, refreshErr = window:_RefreshPendingCurrentSnapshot()
+                        if not refreshed then warn("[Eazy UI] Could not refresh save; flushing previous snapshot: " .. tostring(refreshErr)) end
+                    end
+                    local ok, err = window:_FlushSaveSnapshots()
+                    if not ok then warn("[Eazy UI] Could not flush pending saves: " .. tostring(err)) end
+                end
+                if not failedWindows[window] and next(window._pendingSaves or {}) then
+                    warn("[Eazy UI] Some pending saves remained during destruction.")
+                end
+                for name in pairs(window._pendingSaves or {}) do window:_CancelPendingSave(name) end
+            end
+            EZ_CloseDropdown()
+            EZ_Destroyed = true
+        end
+        EZ_CapturingKeybind = nil
+        EZ_HoveredSlider = nil
+        EZ_LastCaptureInput = nil
+        EZ_Pointer.input, EZ_Pointer.move, EZ_Pointer.finish = nil, nil, nil
+        table.clear(EZ_KeybindHandlers)
+        EZ_LogoRequest = EZ_LogoRequest + 1
+        EZ_LogoLoading = false
+        EZ_CancelLogoTask()
+        table.clear(EZ_LogoWatchers)
+        if EZ_IconTask then pcall(function() task.cancel(EZ_IconTask) end); EZ_IconTask = nil end
+        table.clear(EZ_IconWatchers)
+        for connection in pairs(EZ_ServiceConnections) do
+            if connection.Connected then connection:Disconnect() end
+        end
+        table.clear(EZ_ServiceConnections)
+        table.clear(EZ_NotifyQueue)
+        if not EZ_DestroyState.notifications then EZ_DestroyState.notifications = table.clone(EZ_NotifyVisible) end
+        while #EZ_DestroyState.notifications > 0 do
+            local entry = EZ_DestroyState.notifications[1]
+            if entry.destroy then entry.destroy("Destroy") end
+            table.remove(EZ_DestroyState.notifications, 1)
+        end
+        table.clear(EZ_NotifyVisible)
+        table.clear(EZ_Windows)
+        if not EZ_DestroyState.transient then
+            EZ_DestroyState.transient = {}
+            for gui in pairs(EZ_TransientGuis) do EZ_DestroyState.transient[gui] = true end
+        end
+        for gui in pairs(EZ_DestroyState.transient) do
+            EZ_CloseTransientGui(gui)
+            EZ_DestroyState.transient[gui] = nil
+        end
+        table.clear(EZ_TransientGuis)
+        if not EZ_DestroyState.gui then
+            EZ_Gui:Destroy()
+            EZ_DestroyState.gui = true
+        end
+        if not EZ_DestroyState.notifyGui then
+            EZ_NotifyGui:Destroy()
+            EZ_DestroyState.notifyGui = true
+        end
+        table.clear(EZ_Painters)
+        table.clear(EZ_PaintersByElement)
+        table.clear(EZ_TransSurf)
+        table.clear(EZ_TransFactors)
+        table.clear(EZ_StrokeSurf)
+        for _, list in pairs(EZ_Connections) do
+            for _, conn in ipairs(list) do
+                if conn.Connected then conn:Disconnect() end
             end
         end
-        if not madeProgress then break end
-    end
-    for _, window in ipairs(EZ_Windows) do
-        if next(window._pendingColorUpdates or {}) then
-            warn("[Eazy UI] Color callbacks kept scheduling updates during destruction.")
-            for obj in pairs(window._pendingColorUpdates) do
-                if obj.Flag and window.AutoSave then window:_ScheduleSave(window.CurrentConfig); break end
-            end
-        end
-        if window._FlushSaveSnapshots and not failedWindows[window] and next(window._pendingSaves or {}) then
-            if window._RefreshPendingCurrentSnapshot then
-                local refreshed, refreshErr = window:_RefreshPendingCurrentSnapshot()
-                if not refreshed then warn("[Eazy UI] Could not refresh save; flushing previous snapshot: " .. tostring(refreshErr)) end
-            end
-            local ok, err = window:_FlushSaveSnapshots()
-            if not ok then warn("[Eazy UI] Could not flush pending saves: " .. tostring(err)) end
-        end
-        if not failedWindows[window] and next(window._pendingSaves or {}) then
-            warn("[Eazy UI] Some pending saves remained during destruction.")
-        end
-        for name in pairs(window._pendingSaves or {}) do window:_CancelPendingSave(name) end
-    end
-    EZ_CloseDropdown()
-    EZ_Destroyed = true
-    EZ_CapturingKeybind = nil
-    EZ_HoveredSlider = nil
-    EZ_LastCaptureInput = nil
-    EZ_Pointer.input, EZ_Pointer.move, EZ_Pointer.finish = nil, nil, nil
-    table.clear(EZ_KeybindHandlers)
-    EZ_LogoRequest = EZ_LogoRequest + 1
-    EZ_LogoLoading = false
-    EZ_CancelLogoTask()
-    table.clear(EZ_LogoWatchers)
-    if EZ_IconTask then pcall(function() task.cancel(EZ_IconTask) end); EZ_IconTask = nil end
-    table.clear(EZ_IconWatchers)
-    for connection in pairs(EZ_ServiceConnections) do
-        if connection.Connected then connection:Disconnect() end
-    end
-    table.clear(EZ_ServiceConnections)
-    table.clear(EZ_NotifyQueue)
-    local visible = table.clone(EZ_NotifyVisible)
-    for _, entry in ipairs(visible) do if entry.destroy then entry.destroy("Destroy") end end
-    table.clear(EZ_NotifyVisible)
-    table.clear(EZ_Windows)
-    local transient = {}
-    for gui in pairs(EZ_TransientGuis) do table.insert(transient, gui) end
-    for _, gui in ipairs(transient) do EZ_CloseTransientGui(gui) end
-    table.clear(EZ_TransientGuis)
-    EZ_Gui:Destroy()
-    EZ_NotifyGui:Destroy()
-    table.clear(EZ_Painters)
-    table.clear(EZ_PaintersByElement)
-    table.clear(EZ_TransSurf)
-    table.clear(EZ_TransFactors)
-    table.clear(EZ_StrokeSurf)
-    for _, list in pairs(EZ_Connections) do
-        for _, conn in ipairs(list) do
+        table.clear(EZ_Connections)
+        for conn in pairs(EZ_ScaleConns) do
             if conn.Connected then conn:Disconnect() end
         end
-    end
-    table.clear(EZ_Connections)
-    for conn in pairs(EZ_ScaleConns) do
-        if conn.Connected then conn:Disconnect() end
-    end
-    table.clear(EZ_ScaleConns)
-    table.clear(EZ_ThemeListeners)
-    table.clear(EZ_ThemeListListeners)
-    table.clear(EZ_LocaleListeners)
-    for owner in pairs(EZ_TextBindingsByOwner) do EZ_ClearTextBindings(owner) end
-    table.clear(EZ_TextBindings)
-    table.clear(EZ_TextBindingsByOwner)
-    table.clear(EZ_TextOwnerConnections)
-    table.clear(EZ_SearchParents)
-    table.clear(EZ_SearchRefresh)
-    EZ_PreviousInstance = nil
-    if EZ_InstanceRegistry then
-        for i = #EZ_InstanceRegistry, 1, -1 do if EZ_InstanceRegistry[i] == EZ then table.remove(EZ_InstanceRegistry, i) end end
-    end
-    if EZ_Environment and EZ_Environment.EazyUI == EZ then
-        EZ_Environment.EazyUI = EZ_InstanceRegistry and EZ_InstanceRegistry[#EZ_InstanceRegistry] or nil
-    end
-    EZ_CurrentWindow = nil
+        table.clear(EZ_ScaleConns)
+        table.clear(EZ_ThemeListeners)
+        table.clear(EZ_ThemeListListeners)
+        table.clear(EZ_LocaleListeners)
+        for owner in pairs(EZ_TextBindingsByOwner) do EZ_ClearTextBindings(owner) end
+        for owner in pairs(EZ_TextOwnerConnections) do EZ_ClearTextBindings(owner) end
+        table.clear(EZ_TextBindings)
+        table.clear(EZ_TextBindingsByOwner)
+        table.clear(EZ_TextOwnerConnections)
+        table.clear(EZ_SearchParents)
+        table.clear(EZ_SearchRefresh)
+        EZ_PreviousInstance = nil
+        EZ_CurrentWindow = nil
+        table.clear(EZ_DestroyState.focused)
+        if EZ_Environment and EZ_Environment.EazyUI == EZ then
+            local previous
+            if EZ_InstanceRegistry then
+                for i = #EZ_InstanceRegistry, 1, -1 do
+                    if EZ_InstanceRegistry[i] ~= EZ then previous = EZ_InstanceRegistry[i]; break end
+                end
+            end
+            EZ_Environment.EazyUI = previous
+        end
+        if EZ_InstanceRegistry then
+            for i = #EZ_InstanceRegistry, 1, -1 do if EZ_InstanceRegistry[i] == EZ then table.remove(EZ_InstanceRegistry, i) end end
+        end
+        EZ_DestroyState.complete = true
+    end)
+    EZ_Destroying = false
+    if not ok then error(err, 0) end
+    return true
 end
 
 function EZ:Logout()
