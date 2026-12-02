@@ -1,11 +1,11 @@
 --[[
-    Eazy UI v0.9.85
+    Eazy UI v0.9.89
     Open-source Roblox GUI library with minimal dependencies.
     Join our discord!: https://discord.gg/9VE4PXFDSg
 ]]
 
 local EZ = {}
-EZ.Version = "0.9.87"
+EZ.Version = "0.9.89"
 local EZ_Destroyed = false
 
 local TweenService = game:GetService("TweenService")
@@ -522,6 +522,7 @@ local EZ_ThemeAliases = {
 }
 
 local EZ_CurrentThemeName = "Default"
+local EZ_AccentMode = "theme"
 local EZ_ThemeNames = { "Default", "Purple", "Pitch", "Light", "Ocean", "Sunset", "Mono", "Amethyst", "Rose", "Aqua", "Nocturne", "Pumpkin" }
 local EZ_CustomThemes = {}
 local EZ_ThemeListListeners = {}
@@ -796,17 +797,18 @@ local function EZ_ColorsEqual(a, b)
         math.abs(a.R - b.R) < 0.00001 and math.abs(a.G - b.G) < 0.00001 and math.abs(a.B - b.B) < 0.00001
 end
 
-local function EZ_SyncAccentControls()
+local function EZ_SyncAccentControls(cancelPending)
     for _, window in ipairs(EZ_Windows) do
         local picker = window._accentPicker
-        if picker and picker._row and picker._row.Parent and not EZ_ColorsEqual(picker.Value, EZ_Theme.Accent) then
+        if picker and picker._row and picker._row.Parent and (not EZ_ColorsEqual(picker.Value, EZ_Theme.Accent) or (cancelPending and window._pendingColorUpdates and window._pendingColorUpdates[picker])) then
             picker:Set(EZ_Theme.Accent, true)
         end
     end
 end
 
-local function EZ_SetAccentColor(color)
+local function EZ_SetAccentColor(color, useThemeAccent)
     if typeof(color) ~= "Color3" then return false, "Expected a Color3" end
+    EZ_AccentMode = useThemeAccent and "theme" or "custom"
     EZ_Theme.Accent = color
     local original = EZ_Themes[EZ_CurrentThemeName] or EZ_Themes.Default
     if EZ_ColorsEqual(color, original.Accent) then
@@ -815,7 +817,7 @@ local function EZ_SetAccentColor(color)
         EZ_Theme.AccentDim = EZ_C(math.floor(color.R * 255 * 0.75), math.floor(color.G * 255 * 0.75), math.floor(color.B * 255 * 0.75))
     end
     EZ_Repaint()
-    EZ_SyncAccentControls()
+    EZ_SyncAccentControls(useThemeAccent)
     return true
 end
 
@@ -824,11 +826,12 @@ local function EZ_ApplyThemeAndRepaint(name)
     local resolved = EZ_ThemeAliases[clean] or name
     local t = EZ_Themes[resolved] or EZ_Themes.Default
     EZ_CurrentThemeName = resolved
+    EZ_AccentMode = "theme"
     for k, v in pairs(t) do EZ_Theme[k] = v end
     if not EZ_Theme.Radius then EZ_Theme.Radius = 6 end
     if not EZ_Theme.RadiusWindow then EZ_Theme.RadiusWindow = 10 end
     EZ_Repaint()
-    EZ_SyncAccentControls()
+    EZ_SyncAccentControls(true)
     for _, fn in ipairs(EZ_ThemeListeners) do
         pcall(fn, EZ_CurrentThemeName)
     end
@@ -1261,7 +1264,29 @@ local function EZ_GuiParent()
     return playerGui or CoreGui
 end
 
-local function EZ_Hide(gui)
+local function EZ_InitGui(gui, order)
+    gui.DisplayOrder = 1000 + order
+    local applied = pcall(function() gui.OnTopOfCoreBlur = true end)
+    if applied then
+        local readable, value = pcall(function() return gui.OnTopOfCoreBlur end)
+        if readable and value == false then applied = false end
+    end
+    if not applied and type(sethiddenproperty) == "function" then
+        applied = pcall(sethiddenproperty, gui, "OnTopOfCoreBlur", true)
+        if applied and type(gethiddenproperty) == "function" then
+            local readable, value = pcall(gethiddenproperty, gui, "OnTopOfCoreBlur")
+            if readable and value == false then applied = false end
+        end
+    end
+    if not applied and type(setscriptable) == "function" and type(isscriptable) == "function" then
+        local known, previous = pcall(isscriptable, gui, "OnTopOfCoreBlur")
+        if known and type(previous) == "boolean" then
+            local opened = pcall(setscriptable, gui, "OnTopOfCoreBlur", true)
+            if opened then pcall(function() gui.OnTopOfCoreBlur = true end) end
+            pcall(setscriptable, gui, "OnTopOfCoreBlur", previous)
+        end
+    end
+    gui.Parent = EZ_GuiParent()
     if protectgui then pcall(function() protectgui(gui) end) end
 end
 
@@ -1434,16 +1459,13 @@ EZ_Gui.Name = EZ_RandName("UI")
 EZ_Gui.ResetOnSpawn = false
 EZ_Gui.IgnoreGuiInset = true
 EZ_Gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-EZ_Gui.Parent = EZ_GuiParent()
-EZ_Hide(EZ_Gui)
+EZ_InitGui(EZ_Gui, 0)
 
 local EZ_NotifyGui = Instance.new("ScreenGui")
 EZ_NotifyGui.Name = EZ_RandName("Notify")
 EZ_NotifyGui.ResetOnSpawn = false
 EZ_NotifyGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-EZ_NotifyGui.DisplayOrder = 100
-EZ_NotifyGui.Parent = EZ_GuiParent()
-EZ_Hide(EZ_NotifyGui)
+EZ_InitGui(EZ_NotifyGui, 100)
 
 local EZ_NotifyContainer = Instance.new("Frame")
 EZ_NotifyContainer.Size = UDim2.fromOffset(EZ_NOTIFY_WIDTH, 600)
@@ -1976,9 +1998,6 @@ function EZ_Canvas.CreateManager(frame, window)
     local observed = {}
     local beganConnection, changedConnection
     local queuePendingRestore
-
-    -- Scrollbars can outlive the clip of a frame that is being resized. Keep
-    -- them invisible until the window is back at its full, stable geometry.
     local heldBars = {}
     local barAddedConnection, barRemovingConnection
     local function releaseBar(scroll)
@@ -1992,7 +2011,6 @@ function EZ_Canvas.CreateManager(frame, window)
             if scroll.ScrollBarImageTransparency ~= 1 then state.transparency = scroll.ScrollBarImageTransparency end
             scroll.ScrollBarThickness = state.thickness
             scroll.ScrollBarImageTransparency = state.transparency
-            -- Managed vertical canvases have their own delayed restoration.
             if not byScroll[scroll] and state.position then scroll.CanvasPosition = state.position end
         end)
     end
@@ -2837,9 +2855,7 @@ local function EZ_ShowLoadingScreen(title, subtitle, duration)
     gui.Name = EZ_RandName("Loading")
     gui.ResetOnSpawn = false
     gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-    gui.DisplayOrder = 300
-    gui.Parent = EZ_GuiParent()
-    EZ_Hide(gui)
+    EZ_InitGui(gui, 300)
     local card = Instance.new("Frame")
     card.AnchorPoint = Vector2.new(0.5, 0.5)
     card.Position = UDim2.new(0.5, 0, 0.5, 0)
@@ -2926,9 +2942,7 @@ local function EZ_ShowDiscordPrompt(invite, callback)
     gui.Name = EZ_RandName("Discord")
     gui.ResetOnSpawn = false
     gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-    gui.DisplayOrder = 250
-    gui.Parent = EZ_GuiParent()
-    EZ_Hide(gui)
+    EZ_InitGui(gui, 250)
     local frame = Instance.new("Frame")
     frame.Size = UDim2.fromOffset(460, 280)
     frame.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -3065,9 +3079,7 @@ local function EZ_ShowKeyScreen(options, validator, callback)
     gui.Name = EZ_RandName("Key")
     gui.ResetOnSpawn = false
     gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-    gui.DisplayOrder = 200
-    gui.Parent = EZ_GuiParent()
-    EZ_Hide(gui)
+    EZ_InitGui(gui, 200)
     local frame = Instance.new("Frame")
     frame.Size = UDim2.fromOffset(430, 280)
     frame.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -3868,10 +3880,30 @@ function EZ:CreateWindow(options)
         if type(data._meta) == "table" then
             local meta = data._meta
             if type(meta.theme) == "string" then EZ_ApplyThemeAndRepaint(meta.theme) end
-            if type(meta.accent) == "table" then
+            if meta.accentMode == "theme" then
+                local theme = EZ_Themes[EZ_CurrentThemeName] or EZ_Themes.Default
+                EZ_SetAccentColor(theme.Accent, true)
+            elseif type(meta.accent) == "table" then
                 local r, g, b = tonumber(meta.accent[1]), tonumber(meta.accent[2]), tonumber(meta.accent[3])
                 if r and g and b and r == r and g == g and b == b then
-                    EZ_Window:SetAccent(Color3.fromRGB(math.clamp(r, 0, 255), math.clamp(g, 0, 255), math.clamp(b, 0, 255)))
+                    local legacyDefault = meta.accentMode == nil and type(meta.theme) == "string" and EZ_CurrentThemeName == "Default" and (
+                        (r == 255 and g == 139 and b == 64) or
+                        (r == 247 and g == 147 and b == 82) or
+                        (r == 235 and g == 235 and b == 237)
+                    )
+                    if legacyDefault then
+                        local key, index = "legacyAccent", 1
+                        while meta[key] ~= nil do
+                            index = index + 1
+                            key = "legacyAccent" .. tostring(index)
+                        end
+                        meta[key] = EZ_Copy(meta.accent)
+                    else
+                        local color = Color3.fromRGB(math.clamp(r, 0, 255), math.clamp(g, 0, 255), math.clamp(b, 0, 255))
+                        local theme = EZ_Themes[EZ_CurrentThemeName]
+                        local useThemeAccent = meta.accentMode == nil and type(meta.theme) == "string" and theme and EZ_ColorsEqual(color, theme.Accent)
+                        EZ_SetAccentColor(color, useThemeAccent)
+                    end
                 end
             end
             if type(meta.language) == "string" then EZ:SetLanguage(meta.language) end
@@ -4218,7 +4250,6 @@ function EZ:CreateWindow(options)
         end, minbtn)
 
         local function EZ_DockMuted()
-            -- Retain legibility over bright or dark game scenes as transparency rises.
             return EZ_Theme.TextDim:Lerp(EZ_Theme.Text, math.clamp(0.36 + EZ_GlobalTransparency * 0.28, 0, 1))
         end
         local function EZ_DockActiveColor()
@@ -5916,7 +5947,6 @@ function EZ:CreateWindow(options)
             end
         end
         local function hideShrinkContents()
-            -- One plain fill preserves the configured opacity during the size tween.
             if savedVisibility[frame] == nil then savedVisibility[frame] = frame.BackgroundTransparency end
             frame.BackgroundTransparency = contentSurface.BackgroundTransparency
             for _, child in ipairs(frame:GetChildren()) do hideShrinkChild(child) end
@@ -6083,7 +6113,6 @@ function EZ:CreateWindow(options)
                     end
                 end)
             else
-                -- Keep the body and its bars hidden until the size animation finishes.
                 hideShrinkContents()
                 shrinkPhase = "restoring"
                 shrinkTween = EZ_Animate(frame, EZ_Ease.Slow, { Size = expandedSize or UDim2.fromOffset(EZ_BaseSize.X, EZ_BaseSize.Y) })
@@ -8328,10 +8357,21 @@ function EZ:CreateWindow(options)
 
         function EZ_Window:_BuildConfigData()
             local data = EZ_Copy(self.ConfigData or {})
-            local previousSize = type(data._meta) == "table" and data._meta.windowSize or nil
-            local previousSizeVersion = type(data._meta) == "table" and data._meta.windowSizeVersion or nil
-            data._meta = { theme = EZ_CurrentThemeName, language = EZ_CurrentLanguage, transparency = EZ_GlobalTransparency, autoSave = self.AutoSave, minimizeMode = self.MinimizeMode, sidebarCollapsed = true, minimizeKeyFormat = 2, uiScale = self.UIScale, reducedMotion = EZ_ReducedMotion }
+            data._meta = type(data._meta) == "table" and data._meta or {}
+            local previousSize = data._meta.windowSize
+            local previousSizeVersion = data._meta.windowSizeVersion
+            data._meta.windowSize, data._meta.windowSizeVersion = nil, nil
+            data._meta.theme = EZ_CurrentThemeName
+            data._meta.language = EZ_CurrentLanguage
+            data._meta.transparency = EZ_GlobalTransparency
+            data._meta.autoSave = self.AutoSave
+            data._meta.minimizeMode = self.MinimizeMode
+            data._meta.sidebarCollapsed = true
+            data._meta.minimizeKeyFormat = 2
+            data._meta.uiScale = self.UIScale
+            data._meta.reducedMotion = EZ_ReducedMotion
             data._meta.accent = { math.floor(EZ_Theme.Accent.R * 255 + 0.5), math.floor(EZ_Theme.Accent.G * 255 + 0.5), math.floor(EZ_Theme.Accent.B * 255 + 0.5) }
+            data._meta.accentMode = EZ_AccentMode
             data._meta.searchScope = self:GetSearchScope()
 
 
@@ -8775,7 +8815,7 @@ function EZ:CreateWindow(options)
                 Title = EZ_Locale.ResetAccent, Description = EZ_Locale.ResetAccentDesc, ButtonText = EZ_Locale.Reset,
                 Callback = function()
                     local theme = EZ_Themes[EZ_CurrentThemeName] or EZ_Themes.Default
-                    EZ_Window:SetAccent(theme.Accent)
+                    if not EZ_Destroyed then EZ_SetAccentColor(theme.Accent, true) end
                     persistAppearance()
                 end,
             }), "ResetAccent", "ResetAccentDesc", "Reset")
