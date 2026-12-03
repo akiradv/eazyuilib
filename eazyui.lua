@@ -1,18 +1,17 @@
 --[[
-    Eazy UI v0.9.89
+    Eazy UI v0.9.90
     Open-source Roblox GUI library with minimal dependencies.
     Join our discord!: https://discord.gg/9VE4PXFDSg
 ]]
 
 local EZ = {}
-EZ.Version = "0.9.89"
+EZ.Version = "0.9.90"
 local EZ_Destroyed = false
 
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local HttpService = game:GetService("HttpService")
 local CoreGui = game:GetService("CoreGui")
-local RunService = game:GetService("RunService")
 local GuiService = game:GetService("GuiService")
 local TextService = game:GetService("TextService")
 
@@ -543,7 +542,6 @@ local EZ_LogoWatchers = {}
 local EZ_CurrentWindow = nil
 local EZ_ScaleConns = {}
 local EZ_MIN_SIZE = Vector2.new(420, 300)
-local EZ_STROKE_BASE = 0.72
 local EZ_Destroying = false
 local EZ_DestroyState = { complete = false, focused = {}, notifications = nil, transient = nil, gui = false, notifyGui = false }
 local EZ_Windows = {}
@@ -631,10 +629,10 @@ local function EZ_Animate(target, info, properties)
     return TweenService:Create(target, info, properties)
 end
 
-local EZ_NotifyPosition = "BottomRight"
-local EZ_NotifyQueue = {}
-local EZ_NotifyVisible = {}
-local EZ_NotifyMax = 6
+local EZ_Notify = { Position = "BottomRight" }
+EZ_Notify.Queue = {}
+EZ_Notify.Visible = {}
+EZ_Notify.Max = 6
 
 local EZ_HoveredSlider = nil
 local EZ_Pointer = { input = nil, move = nil, finish = nil, ready = false }
@@ -1238,7 +1236,6 @@ local EZ_Visual = {
     SectionPadding = 4,
 }
 local EZ_TITLEBAR_HEIGHT = 54
-local EZ_SIDEBAR_WIDTH = 178
 local EZ_NOTIFY_WIDTH = 300
 local EZ_ConfigFolder = "EazyUI_Configs"
 
@@ -1461,27 +1458,27 @@ EZ_Gui.IgnoreGuiInset = true
 EZ_Gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 EZ_InitGui(EZ_Gui, 0)
 
-local EZ_NotifyGui = Instance.new("ScreenGui")
-EZ_NotifyGui.Name = EZ_RandName("Notify")
-EZ_NotifyGui.ResetOnSpawn = false
-EZ_NotifyGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-EZ_InitGui(EZ_NotifyGui, 100)
+EZ_Notify.Gui = Instance.new("ScreenGui")
+EZ_Notify.Gui.Name = EZ_RandName("Notify")
+EZ_Notify.Gui.ResetOnSpawn = false
+EZ_Notify.Gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+EZ_InitGui(EZ_Notify.Gui, 100)
 
-local EZ_NotifyContainer = Instance.new("Frame")
-EZ_NotifyContainer.Size = UDim2.fromOffset(EZ_NOTIFY_WIDTH, 600)
-EZ_NotifyContainer.BackgroundTransparency = 1
-EZ_NotifyContainer.Parent = EZ_NotifyGui
+EZ_Notify.Container = Instance.new("Frame")
+EZ_Notify.Container.Size = UDim2.fromOffset(EZ_NOTIFY_WIDTH, 600)
+EZ_Notify.Container.BackgroundTransparency = 1
+EZ_Notify.Container.Parent = EZ_Notify.Gui
 
-local EZ_NotifyLayout = Instance.new("UIListLayout")
-EZ_NotifyLayout.Padding = UDim.new(0, 8)
-EZ_NotifyLayout.Parent = EZ_NotifyContainer
+EZ_Notify.Layout = Instance.new("UIListLayout")
+EZ_Notify.Layout.Padding = UDim.new(0, 8)
+EZ_Notify.Layout.Parent = EZ_Notify.Container
 
-local function EZ_UpdateNotifyPosition()
+function EZ_Notify.UpdatePosition()
     local viewport = Vector2.new(1280, 720)
     pcall(function() viewport = workspace.CurrentCamera.ViewportSize end)
     EZ_NOTIFY_WIDTH = math.min(300, math.max(1, viewport.X - 32))
-    EZ_NotifyContainer.Size = UDim2.new(0, EZ_NOTIFY_WIDTH, 1, -40)
-    for _, entry in ipairs(EZ_NotifyVisible) do
+    EZ_Notify.Container.Size = UDim2.new(0, EZ_NOTIFY_WIDTH, 1, -40)
+    for _, entry in ipairs(EZ_Notify.Visible) do
         if not entry.closed and entry.holder and entry.holder.Parent then
             if entry.resize then
                 entry.resize(EZ_NOTIFY_WIDTH)
@@ -1499,39 +1496,39 @@ local function EZ_UpdateNotifyPosition()
     local available = math.max(1, viewport.Y - insetY - 40)
     local function usedHeight()
         local height = 0
-        for _, entry in ipairs(EZ_NotifyVisible) do height = height + entry.height + 8 end
+        for _, entry in ipairs(EZ_Notify.Visible) do height = height + entry.height + 8 end
         return height
     end
-    while #EZ_NotifyVisible > 1 and usedHeight() - 8 > available do
-        local oldest = EZ_NotifyVisible[1]
+    while #EZ_Notify.Visible > 1 and usedHeight() - 8 > available do
+        local oldest = EZ_Notify.Visible[1]
         if oldest and oldest.destroy then oldest.destroy("Overflow") else break end
         if EZ_Destroyed then break end
     end
-    local pos = EZ_NotifyPosition
+    local pos = EZ_Notify.Position
     if pos == "BottomRight" then
-        EZ_NotifyContainer.AnchorPoint = Vector2.new(1, 1)
-        EZ_NotifyContainer.Position = UDim2.new(1, -20, 1, -20)
-        EZ_NotifyLayout.VerticalAlignment = Enum.VerticalAlignment.Bottom
-        EZ_NotifyLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+        EZ_Notify.Container.AnchorPoint = Vector2.new(1, 1)
+        EZ_Notify.Container.Position = UDim2.new(1, -20, 1, -20)
+        EZ_Notify.Layout.VerticalAlignment = Enum.VerticalAlignment.Bottom
+        EZ_Notify.Layout.HorizontalAlignment = Enum.HorizontalAlignment.Right
     elseif pos == "BottomLeft" then
-        EZ_NotifyContainer.AnchorPoint = Vector2.new(0, 1)
-        EZ_NotifyContainer.Position = UDim2.new(0, 20, 1, -20)
-        EZ_NotifyLayout.VerticalAlignment = Enum.VerticalAlignment.Bottom
-        EZ_NotifyLayout.HorizontalAlignment = Enum.HorizontalAlignment.Left
+        EZ_Notify.Container.AnchorPoint = Vector2.new(0, 1)
+        EZ_Notify.Container.Position = UDim2.new(0, 20, 1, -20)
+        EZ_Notify.Layout.VerticalAlignment = Enum.VerticalAlignment.Bottom
+        EZ_Notify.Layout.HorizontalAlignment = Enum.HorizontalAlignment.Left
     elseif pos == "TopRight" then
-        EZ_NotifyContainer.AnchorPoint = Vector2.new(1, 0)
-        EZ_NotifyContainer.Position = UDim2.new(1, -20, 0, 20)
-        EZ_NotifyLayout.VerticalAlignment = Enum.VerticalAlignment.Top
-        EZ_NotifyLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+        EZ_Notify.Container.AnchorPoint = Vector2.new(1, 0)
+        EZ_Notify.Container.Position = UDim2.new(1, -20, 0, 20)
+        EZ_Notify.Layout.VerticalAlignment = Enum.VerticalAlignment.Top
+        EZ_Notify.Layout.HorizontalAlignment = Enum.HorizontalAlignment.Right
     elseif pos == "TopLeft" then
-        EZ_NotifyContainer.AnchorPoint = Vector2.new(0, 0)
-        EZ_NotifyContainer.Position = UDim2.new(0, 20, 0, 20)
-        EZ_NotifyLayout.VerticalAlignment = Enum.VerticalAlignment.Top
-        EZ_NotifyLayout.HorizontalAlignment = Enum.HorizontalAlignment.Left
+        EZ_Notify.Container.AnchorPoint = Vector2.new(0, 0)
+        EZ_Notify.Container.Position = UDim2.new(0, 20, 0, 20)
+        EZ_Notify.Layout.VerticalAlignment = Enum.VerticalAlignment.Top
+        EZ_Notify.Layout.HorizontalAlignment = Enum.HorizontalAlignment.Left
     end
 end
-EZ_OnLocaleChange(EZ_UpdateNotifyPosition)
-EZ_UpdateNotifyPosition()
+EZ_OnLocaleChange(EZ_Notify.UpdatePosition)
+EZ_Notify.UpdatePosition()
 
 local function EZ_AddStroke(parent, color, thickness, owner, colorProvider)
     local s = Instance.new("UIStroke")
@@ -1542,7 +1539,7 @@ local function EZ_AddStroke(parent, color, thickness, owner, colorProvider)
     s.ApplyStrokeMode = isTextObj and Enum.ApplyStrokeMode.Border or Enum.ApplyStrokeMode.Contextual
     s.Parent = parent
     table.insert(EZ_StrokeSurf, s)
-    s.Transparency = EZ_STROKE_BASE
+    s.Transparency = 0.72
     EZ_Paint(function()
         if colorProvider then
             s.Color = colorProvider()
@@ -1575,7 +1572,7 @@ local function EZ_ApplyTransparency(t)
     end
     for _, s in ipairs(EZ_StrokeSurf) do
         if s.Parent then
-            s.Transparency = EZ_Clamp(EZ_STROKE_BASE + EZ_GlobalTransparency * 0.1, 0, 1)
+            s.Transparency = EZ_Clamp(0.72 + EZ_GlobalTransparency * 0.1, 0, 1)
         end
     end
     for _, window in ipairs(EZ_Windows) do
@@ -2824,7 +2821,9 @@ local function EZ_LoadKey(filename)
     return ok and data or nil
 end
 
-local function EZ_ValidateKey(key, validator)
+local EZ_Startup = {}
+
+function EZ_Startup.ValidateKey(key, validator)
     if not key or key == "" then return false end
     if type(validator) == "function" then
         local success, result = pcall(validator, key)
@@ -2833,12 +2832,12 @@ local function EZ_ValidateKey(key, validator)
     return false
 end
 
-local function EZ_ValidateCachedKey(key, validator)
+function EZ_Startup.ValidateCachedKey(key, validator)
     if not key or key == "" then return false end
     local resolved, valid, cancelled = false, false, false
     local start = tick()
     local pending = task.spawn(function()
-        local result = EZ_ValidateKey(key, validator)
+        local result = EZ_Startup.ValidateKey(key, validator)
         if cancelled or EZ_Destroyed or tick() - start >= 5 then return end
         valid, resolved = result, true
     end)
@@ -2850,7 +2849,7 @@ local function EZ_ValidateCachedKey(key, validator)
     return resolved and valid
 end
 
-local function EZ_ShowLoadingScreen(title, subtitle, duration)
+function EZ_Startup.ShowLoadingScreen(title, subtitle, duration)
     local gui = Instance.new("ScreenGui")
     gui.Name = EZ_RandName("Loading")
     gui.ResetOnSpawn = false
@@ -2937,7 +2936,7 @@ local function EZ_ShowLoadingScreen(title, subtitle, duration)
     if not EZ_Destroyed then EZ_CloseTransientGui(gui) end
 end
 
-local function EZ_ShowDiscordPrompt(invite, callback)
+function EZ_Startup.ShowDiscordPrompt(invite, callback)
     local gui = Instance.new("ScreenGui")
     gui.Name = EZ_RandName("Discord")
     gui.ResetOnSpawn = false
@@ -3074,7 +3073,7 @@ local function EZ_ShowDiscordPrompt(invite, callback)
     return gui
 end
 
-local function EZ_ShowKeyScreen(options, validator, callback)
+function EZ_Startup.ShowKeyScreen(options, validator, callback)
     local gui = Instance.new("ScreenGui")
     gui.Name = EZ_RandName("Key")
     gui.ResetOnSpawn = false
@@ -3221,7 +3220,7 @@ local function EZ_ShowKeyScreen(options, validator, callback)
             local start = tick()
             validationTask = task.defer(function()
                 if generation ~= validationGeneration or EZ_Destroyed or not gui.Parent or tick() - start >= 5 then return end
-                local value = EZ_ValidateKey(key, validator)
+                local value = EZ_Startup.ValidateKey(key, validator)
                 if generation ~= validationGeneration or EZ_Destroyed or not gui.Parent or tick() - start >= 5 then return end
                 result = value
                 resolved = true
@@ -3256,7 +3255,7 @@ local function EZ_ShowKeyScreen(options, validator, callback)
     return gui
 end
 
-local function EZ_NotifyTextHeight(text, size, width, font)
+function EZ_Notify.TextHeight(text, size, width, font)
     local ok, bounds = pcall(function()
         return TextService:GetTextSize(tostring(text or ""), size, font or EZ_Brand.FontBody, Vector2.new(math.max(1, width), 1000000))
     end)
@@ -3269,11 +3268,11 @@ local function EZ_NotifyTextHeight(text, size, width, font)
     return math.max(size, math.ceil(lines * size * 1.2))
 end
 
-local function EZ_NotifyMetrics(title, content, hasInput, hasButtons, width, available)
+function EZ_Notify.Metrics(title, content, hasInput, hasButtons, width, available)
     available = math.max(1, available)
-    local titleHeight = math.min(42, math.max(16, EZ_NotifyTextHeight(title, EZ_Visual.ControlText, width - 72, EZ_Brand.FontMedium)))
+    local titleHeight = math.min(42, math.max(16, EZ_Notify.TextHeight(title, EZ_Visual.ControlText, width - 72, EZ_Brand.FontMedium)))
     local contentY = math.max(36, 13 + titleHeight + 4)
-    local contentHeight = math.max(18, EZ_NotifyTextHeight(content, EZ_Visual.DetailText, width - 40))
+    local contentHeight = math.max(18, EZ_Notify.TextHeight(content, EZ_Visual.DetailText, width - 40))
     local extra = hasInput and 56 or (hasButtons and 54 or 14)
     local visibleHeight = math.min(contentHeight, math.max(1, available - contentY - extra))
     return {
@@ -3282,32 +3281,32 @@ local function EZ_NotifyMetrics(title, content, hasInput, hasButtons, width, ava
     }
 end
 
-local EZ_NotifyFlushing = false
-local function EZ_FlushNotifyQueue()
-    if EZ_NotifyFlushing or EZ_Destroyed then return end
-    EZ_NotifyFlushing = true
+EZ_Notify.Flushing = false
+function EZ_Notify.Flush()
+    if EZ_Notify.Flushing or EZ_Destroyed then return end
+    EZ_Notify.Flushing = true
     local ok, err = pcall(function()
-        while #EZ_NotifyQueue > 0 and not EZ_Destroyed do
-            local nextEntry = EZ_NotifyQueue[1]
+        while #EZ_Notify.Queue > 0 and not EZ_Destroyed do
+            local nextEntry = EZ_Notify.Queue[1]
             if nextEntry.measure then nextEntry.height = nextEntry.measure().height end
             local usable = EZ_ViewportUsable()
             local available = math.max(1, usable.Y - 40)
             local function usedHeight()
                 local height = 0
-                for _, entry in ipairs(EZ_NotifyVisible) do height = height + entry.height + 8 end
+                for _, entry in ipairs(EZ_Notify.Visible) do height = height + entry.height + 8 end
                 return height
             end
-            while #EZ_NotifyVisible > 0 and (#EZ_NotifyVisible >= EZ_NotifyMax or usedHeight() + nextEntry.height > available) do
-                local oldest = EZ_NotifyVisible[1]
+            while #EZ_Notify.Visible > 0 and (#EZ_Notify.Visible >= EZ_Notify.Max or usedHeight() + nextEntry.height > available) do
+                local oldest = EZ_Notify.Visible[1]
                 if oldest and oldest.destroy then oldest.destroy("Overflow") else break end
                 if EZ_Destroyed then break end
             end
             if EZ_Destroyed then break end
-            local data = table.remove(EZ_NotifyQueue, 1)
+            local data = table.remove(EZ_Notify.Queue, 1)
             if data then data.render() end
         end
     end)
-    EZ_NotifyFlushing = false
+    EZ_Notify.Flushing = false
     if not ok then warn("[Eazy UI] Notification error: " .. tostring(err)) end
 end
 
@@ -3355,7 +3354,7 @@ function EZ:Notify(options)
         local available = math.max(1, usable.Y - 40)
         if width ~= cachedWidth or available ~= cachedAvailable then
             cachedWidth, cachedAvailable = width, available
-            cachedMetrics = EZ_NotifyMetrics(t, c, hasInput, hasButtons, width, available)
+            cachedMetrics = EZ_Notify.Metrics(t, c, hasInput, hasButtons, width, available)
         end
         return cachedMetrics
     end
@@ -3386,7 +3385,7 @@ function EZ:Notify(options)
         holder.Size = UDim2.fromOffset(0, measure().height)
         holder.BackgroundTransparency = 1
         holder.ClipsDescendants = true
-        holder.Parent = EZ_NotifyContainer
+        holder.Parent = EZ_Notify.Container
         local card = Instance.new("Frame")
         card.Name = "EZ_NotificationCard"
         card.BackgroundColor3 = EZ_Theme.Card
@@ -3577,7 +3576,7 @@ function EZ:Notify(options)
             if submit then submit.Text = EZ_Locale.Submit end
         end)
         entry.resize(EZ_NOTIFY_WIDTH)
-        table.insert(EZ_NotifyVisible, entry)
+        table.insert(EZ_Notify.Visible, entry)
         local closeRunning, closeComplete, closeNotified, closeReason = false, false, false, nil
         destroyNotify = function(reason)
             if closeComplete or closeRunning then return end
@@ -3588,8 +3587,8 @@ function EZ:Notify(options)
                 if timeoutTask then pcall(task.cancel, timeoutTask); timeoutTask = nil end
                 if timerTween then pcall(function() timerTween:Cancel() end); timerTween = nil end
                 EZ_ClearTextBindings(holder)
-                for i, e in ipairs(EZ_NotifyVisible) do
-                    if e == entry then table.remove(EZ_NotifyVisible, i); break end
+                for i, e in ipairs(EZ_Notify.Visible) do
+                    if e == entry then table.remove(EZ_Notify.Visible, i); break end
                 end
                 if not closeNotified then
                     closeNotified = true
@@ -3610,7 +3609,7 @@ function EZ:Notify(options)
                                 if EZ_StrokeSurf[i]:IsDescendantOf(holder) then table.remove(EZ_StrokeSurf, i) end
                             end
                             holder:Destroy()
-                            if not EZ_Destroyed then EZ_FlushNotifyQueue() end
+                            if not EZ_Destroyed then EZ_Notify.Flush() end
                         end)
                     end
                 end
@@ -3638,8 +3637,8 @@ function EZ:Notify(options)
         EZ_SafeUserCall(onOpen)
     end
 
-    table.insert(EZ_NotifyQueue, { render = render, height = measure().height, measure = measure })
-    EZ_FlushNotifyQueue()
+    table.insert(EZ_Notify.Queue, { render = render, height = measure().height, measure = measure })
+    EZ_Notify.Flush()
 end
 
 function EZ:CreateWindow(options)
@@ -3680,7 +3679,7 @@ function EZ:CreateWindow(options)
     local EZ_MinMods = type(options.MinimizeModifiers) == "string" and options.MinimizeModifiers or ""
     local EZ_MinMode = options.MinimizeMode or "fade"
     local EZ_TransparencyStrength = math.clamp(tonumber(options.TransparencyStrength) or 0.4, 0, 1)
-    local EZ_ExpandedSidebarWidth = math.clamp(tonumber(options.SidebarWidth) or EZ_SIDEBAR_WIDTH, 120, 300)
+    local EZ_ExpandedSidebarWidth = math.clamp(tonumber(options.SidebarWidth) or 178, 120, 300)
     local EZ_CollapsedSidebarWidth = math.clamp(tonumber(options.CollapsedSidebarWidth) or 56, 48, EZ_ExpandedSidebarWidth)
     local configId = options.ConfigId or game.PlaceId
     if options.ConfigId == nil and options.AllowMultiple == true then
@@ -3717,18 +3716,18 @@ function EZ:CreateWindow(options)
     EZ_GlobalTransparency = EZ_Clamp(options.Transparency or 0, 0, 0.9)
     local EZ_AutoLoad = options.AutoLoad ~= false
     if options.NotifyPosition then
-        EZ_NotifyPosition = options.NotifyPosition
-        EZ_UpdateNotifyPosition()
+        EZ_Notify.Position = options.NotifyPosition
+        EZ_Notify.UpdatePosition()
     end
     EZ_LoadLogo(options)
 
     if options.LoadingTitle then
-        EZ_ShowLoadingScreen(options.LoadingTitle, options.LoadingSubtitle or "", options.LoadingDuration or 2)
+        EZ_Startup.ShowLoadingScreen(options.LoadingTitle, options.LoadingSubtitle or "", options.LoadingDuration or 2)
         if EZ_Destroyed then return nil, "Library was destroyed" end
     end
     if options.Discord and options.Discord.Enabled then
         local resolved = false
-        local prompt = EZ_ShowDiscordPrompt(options.Discord.Invite, function() resolved = true end)
+        local prompt = EZ_Startup.ShowDiscordPrompt(options.Discord.Invite, function() resolved = true end)
         local start = tick()
         while not resolved and not EZ_Destroyed and tick() - start < 30 do task.wait(0.1) end
         if prompt and prompt.Parent then EZ_CloseTransientGui(prompt) end
@@ -3738,11 +3737,11 @@ function EZ:CreateWindow(options)
         local keyOptions = { Title = options.KeySystem.Title, Subtitle = options.KeySystem.Subtitle, Note = options.KeySystem.Note, FileName = EZ_KeyFile, Duration = EZ_KeyDuration }
         local savedKey = EZ_LoadKey(EZ_KeyFile)
         if EZ_Destroyed then return nil, "Library was destroyed" end
-        local savedKeyValid = savedKey and EZ_ValidateCachedKey(savedKey, options.KeySystem.validator)
+        local savedKeyValid = savedKey and EZ_Startup.ValidateCachedKey(savedKey, options.KeySystem.validator)
         if EZ_Destroyed then return nil, "Library was destroyed" end
         if not savedKeyValid then
             local resolved, success = false, false
-            local prompt = EZ_ShowKeyScreen(keyOptions, options.KeySystem.validator, function(s) success = s; resolved = true end)
+            local prompt = EZ_Startup.ShowKeyScreen(keyOptions, options.KeySystem.validator, function(s) success = s; resolved = true end)
             local start = tick()
             while not resolved and not EZ_Destroyed and tick() - start < 30 do task.wait(0.1) end
             if prompt and prompt.Parent then EZ_CloseTransientGui(prompt) end
@@ -4029,7 +4028,7 @@ function EZ:CreateWindow(options)
                 if not EZ_Window.Minimized and EZ_Window._finishShrink then EZ_Window._finishShrink() end
                 EZ_ApplyResponsiveScale(frame, EZ_BaseSize)
             end
-            EZ_UpdateNotifyPosition()
+            EZ_Notify.UpdatePosition()
             local previous = EZ_Window._compact
             EZ_Window._mobile = EZ_MobileViewport(usable)
             local scale = tonumber(frame:GetAttribute("EZ_Scale")) or EZ_Window.UIScale
@@ -8975,14 +8974,14 @@ function EZ:Destroy()
             if connection.Connected then connection:Disconnect() end
         end
         table.clear(EZ_ServiceConnections)
-        table.clear(EZ_NotifyQueue)
-        if not EZ_DestroyState.notifications then EZ_DestroyState.notifications = table.clone(EZ_NotifyVisible) end
+        table.clear(EZ_Notify.Queue)
+        if not EZ_DestroyState.notifications then EZ_DestroyState.notifications = table.clone(EZ_Notify.Visible) end
         while #EZ_DestroyState.notifications > 0 do
             local entry = EZ_DestroyState.notifications[1]
             if entry.destroy then entry.destroy("Destroy") end
             table.remove(EZ_DestroyState.notifications, 1)
         end
-        table.clear(EZ_NotifyVisible)
+        table.clear(EZ_Notify.Visible)
         table.clear(EZ_Windows)
         if not EZ_DestroyState.transient then
             EZ_DestroyState.transient = {}
@@ -8998,7 +8997,7 @@ function EZ:Destroy()
             EZ_DestroyState.gui = true
         end
         if not EZ_DestroyState.notifyGui then
-            EZ_NotifyGui:Destroy()
+            EZ_Notify.Gui:Destroy()
             EZ_DestroyState.notifyGui = true
         end
         table.clear(EZ_Painters)
