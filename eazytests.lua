@@ -6654,6 +6654,9 @@ function EZ:CreateWindow(options)
                 local caseStyle = type(o.TextCase) == "string" and o.TextCase:lower() or sectionTextCase
                 local caseTransform = (caseStyle == "upper" or caseStyle == "uppercase") and EZ_Upper or nil
                 local sectionBlock = addSectionBlock()
+                local sectionTitleSource = tostring(o.Title or "")
+                local sectionDescriptionSource = type(o.Description) == "string" and o.Description or ""
+                local sectionHasDescription = sectionDescriptionSource ~= ""
                 local holder = Instance.new("Frame")
                 holder:SetAttribute("EZ_Section", true)
                 holder.Size = UDim2.new(1, 0, 0, EZ_Visual.SectionHeight)
@@ -6662,24 +6665,63 @@ function EZ:CreateWindow(options)
                 holder.BorderSizePixel = 0
                 EZ_AddRadius(holder, "Theme")
                 local function updateSectionLayout(compact)
-                    local height = compact and (EZ_Window._layoutAutoScale or 1) >= 1 and 48 or EZ_Visual.SectionHeight
+                    local baseHeight = compact and (EZ_Window._layoutAutoScale or 1) >= 1 and 48 or EZ_Visual.SectionHeight
+                    local height = baseHeight + (sectionHasDescription and 21 or 0)
                     if holder.Size.Y.Offset ~= height then holder.Size = UDim2.new(1, 0, 0, height) end
                 end
                 registerResponsive(data, updateSectionLayout)
                 updateSectionLayout(EZ_Window._compact)
                 EZ_LayoutChild(sectionBlock, holder)
 
+                local sectionIcon
+                if o.Icon ~= nil then
+                    sectionIcon = EZ_CreateIcon(holder, o.Icon, 16)
+                    if sectionIcon then
+                        sectionIcon.Position = sectionHasDescription and UDim2.fromOffset(14, 10) or UDim2.new(0, 14, 0.5, -8)
+                        sectionIcon.ImageColor3 = EZ_Theme.TextDim
+                    end
+                end
+                local sectionMarker
+                if not sectionIcon then
+                    sectionMarker = Instance.new("Frame")
+                    sectionMarker.Name = "EZ_SectionMarker"
+                    sectionMarker.AnchorPoint = Vector2.new(0, 0.5)
+                    sectionMarker.Position = UDim2.new(0, 0, 0.5, 0)
+                    sectionMarker.Size = UDim2.fromOffset(3, sectionHasDescription and 32 or 18)
+                    sectionMarker.BackgroundColor3 = EZ_Theme.AccentDim or EZ_Theme.Accent
+                    sectionMarker.BorderSizePixel = 0
+                    sectionMarker.Parent = holder
+                    EZ_AddRadius(sectionMarker, 2)
+                end
+                local textLeft = sectionIcon and 38 or 14
+                local textWidth = sectionIcon and -74 or -50
                 local t = Instance.new("TextLabel")
-                t.Size = UDim2.new(1, -50, 1, 0)
-                t.Position = UDim2.new(0, 14, 0, 0)
+                t.Size = UDim2.new(1, textWidth, sectionHasDescription and 0 or 1, sectionHasDescription and 18 or 0)
+                t.Position = UDim2.fromOffset(textLeft, sectionHasDescription and 7 or 0)
                 t.BackgroundTransparency = 1
-                t.Text = EZ_TranslateText(o.Title)
+                t.Text = EZ_TranslateText(sectionTitleSource)
                 t.Font = EZ_Brand.Font
                 t.TextSize = 13
                 t.TextColor3 = EZ_Theme.Text
                 t.TextXAlignment = Enum.TextXAlignment.Left
                 t.TextTruncate = Enum.TextTruncate.AtEnd
                 t.Parent = holder
+
+                local descriptionLabel
+                if sectionHasDescription then
+                    descriptionLabel = Instance.new("TextLabel")
+                    descriptionLabel.Name = "EZ_SectionDescription"
+                    descriptionLabel.Position = UDim2.fromOffset(textLeft, 29)
+                    descriptionLabel.Size = UDim2.new(1, textWidth, 0, 15)
+                    descriptionLabel.BackgroundTransparency = 1
+                    descriptionLabel.Text = EZ_TranslateText(sectionDescriptionSource)
+                    descriptionLabel.Font = EZ_Brand.FontBody
+                    descriptionLabel.TextSize = 11
+                    descriptionLabel.TextColor3 = EZ_Theme.TextDim
+                    descriptionLabel.TextXAlignment = Enum.TextXAlignment.Left
+                    descriptionLabel.TextTruncate = Enum.TextTruncate.AtEnd
+                    descriptionLabel.Parent = holder
+                end
 
                 local chev = EZ_CreateIcon(holder, "chevron-down", 14)
                 if chev then
@@ -6691,7 +6733,10 @@ function EZ:CreateWindow(options)
                 EZ_Paint(function()
                     holder.BackgroundColor3 = EZ_Theme.CardHover
                     holder.BackgroundTransparency = headerHovering and (0.65 + EZ_GlobalTransparency * 0.2) or 1
+                    if sectionMarker then sectionMarker.BackgroundColor3 = headerHovering and EZ_Theme.Accent or (EZ_Theme.AccentDim or EZ_Theme.Accent) end
                     t.TextColor3 = EZ_Theme.Text
+                    if descriptionLabel then descriptionLabel.TextColor3 = EZ_Theme.TextDim end
+                    if sectionIcon then sectionIcon.ImageColor3 = headerHovering and EZ_Theme.Accent or EZ_Theme.TextDim end
                     if chev then chev.ImageColor3 = headerHovering and EZ_Theme.Accent or EZ_Theme.TextDim end
                 end, holder)
                 local body = Instance.new("Frame")
@@ -6722,11 +6767,13 @@ function EZ:CreateWindow(options)
                 click.MouseEnter:Connect(function()
                     headerHovering = true
                     EZ_Animate(holder, EZ_Ease.Fast, { BackgroundTransparency = 0.65 + EZ_GlobalTransparency * 0.2 }):Play()
+                    if sectionIcon then EZ_Animate(sectionIcon, EZ_Ease.Fast, { ImageColor3 = EZ_Theme.Accent }):Play() end
                     if chev then EZ_Animate(chev, EZ_Ease.Fast, { ImageColor3 = EZ_Theme.Accent }):Play() end
                 end)
                 click.MouseLeave:Connect(function()
                     headerHovering = false
                     EZ_Animate(holder, EZ_Ease.Fast, { BackgroundTransparency = 1 }):Play()
+                    if sectionIcon then EZ_Animate(sectionIcon, EZ_Ease.Fast, { ImageColor3 = EZ_Theme.TextDim }):Play() end
                     if chev then EZ_Animate(chev, EZ_Ease.Fast, { ImageColor3 = EZ_Theme.TextDim }):Play() end
                 end)
                 local function setCollapsed(value)
@@ -6743,14 +6790,18 @@ function EZ:CreateWindow(options)
                 click.Activated:Connect(function()
                     if data.Searching and searchSection then setCollapsed(body.Visible) else setCollapsed(not collapsed) end
                 end)
-                local titleSource = o.Title or ""
-                local titleBinding = EZ_BindText(t, "Text", titleSource, holder, function(translated)
-                    EZ_SetSearchText(holder, translated, "", titleSource, "")
+                local titleBinding = EZ_BindText(t, "Text", sectionTitleSource, holder, function(translated)
+                    EZ_SetSearchText(holder, translated, descriptionLabel and descriptionLabel.Text or "", sectionTitleSource, sectionDescriptionSource)
                 end, caseTransform)
-                local obj = { _titleLabel = t, _row = holder, _isSection = true }
+                if descriptionLabel then
+                    EZ_BindText(descriptionLabel, "Text", sectionDescriptionSource, holder, function(translated)
+                        EZ_SetSearchText(holder, t.Text, translated, sectionTitleSource, sectionDescriptionSource)
+                    end)
+                end
+                local obj = { _titleLabel = t, _descriptionLabel = descriptionLabel, _icon = sectionIcon, _row = holder, _isSection = true }
                 function obj:Set(x)
-                    titleSource = x or ""
-                    EZ_SetTextSource(titleBinding, titleSource)
+                    sectionTitleSource = x or ""
+                    EZ_SetTextSource(titleBinding, sectionTitleSource)
                 end
                 return obj
             end
