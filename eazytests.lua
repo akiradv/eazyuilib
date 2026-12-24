@@ -1,11 +1,11 @@
 --[[
-    Eazy UI v0.9.93
+    Eazy UI v0.9.96
     Open-source Roblox GUI library with minimal dependencies.
     Join our discord!: https://discord.gg/9VE4PXFDSg
 ]]
 
 local EZ = {}
-EZ.Version = "0.9.93"
+EZ.Version = "0.9.96"
 local EZ_Destroyed = false
 
 local TweenService = game:GetService("TweenService")
@@ -193,6 +193,215 @@ local EZ_TextPresets = {
         ["Invalid config name"] = "Nome de configuração inválido", ["Filesystem is unavailable"] = "Sistema de arquivos indisponível",
         ["Config not found"] = "Configuração não encontrada", ["Config not found or invalid"] = "Configuração não encontrada ou inválida",
         ["Window is applying a config or destroyed"] = "A janela está aplicando uma configuração ou foi destruída", ["unknown error"] = "erro desconhecido",
+
+        ["A new message every interval. Hatches/min counts eggs opened; Pets/min counts pets received (x8 with OctoHatch). Secret pets post their own message to this same webhook, as soon as they hatch."] = "Uma nova mensagem a cada intervalo. Ovos/min conta os ovos chocados; Pets/min conta os pets recebidos (x8 com OctoHatch). Pets secretos enviam uma mensagem própria para este mesmo webhook assim que eclodem.",
+        ["A personal project for Piggy.\nFocused on efficient item collection and survival automation."] = "Um projeto pessoal para Piggy.\nFocado na coleta eficiente de itens e na automação de sobrevivência.",
+        ["Agility"] = "Agilidade",
+        ["Agility gained: 0"] = "Agilidade obtida: 0",
+        ["Auto Parry, ESP and automation for Blade Ball."] = "Aparo automático, ESP e automação para Blade Ball.",
+        ["Auto swing, auto upgrade, visual tools and server utilities. Everything runs locally on your executor and can be unloaded at any time."] = "Ataque automático, melhorias automáticas, ferramentas visuais e utilitários do servidor. Tudo é executado localmente no seu executor e pode ser removido a qualquer momento.",
+        ["Blade Ball Hub"] = "Hub de Blade Ball",
+        ["Casual, lightweight utility for [FPS] Flick, focused on quality of life without breaking the game experience."] = "Utilitário casual e leve para [FPS] Flick, focado em melhorar a experiência sem prejudicar a jogabilidade.",
+        ["Collecting data..."] = "Coletando dados...",
+        ["Combat, visuals, movement and quality-of-life tools for Prison Life."] = "Combate, recursos visuais, movimentação e melhorias de qualidade de vida para Prison Life.",
+        ["Curve"] = "Curva",
+        ["Developer"] = "Desenvolvedor",
+        ["Development"] = "Desenvolvimento",
+        ["Dribble cooldown"] = "Recarga do drible",
+        ["Durability"] = "Durabilidade",
+        ["Durability gained: 0"] = "Durabilidade obtida: 0",
+        ["ESP"] = "ESP",
+        ["Each upgrade can be disabled or capped for this session. A limit of 0 keeps buying for as long as the game accepts it."] = "Cada melhoria pode ser desativada ou limitada nesta sessão. Um limite de 0 mantém as compras enquanto o jogo aceitar.",
+        ["Emotes"] = "Emotes",
+        ["Environment"] = "Ambiente",
+        ["Everything runs on your client. Use an alternate account."] = "Tudo é executado no seu cliente. Use uma conta alternativa.",
+        ["Evil Karma"] = "Karma maligno",
+        ["Evil Karma gained: 0"] = "Karma maligno obtido: 0",
+        ["Factory"] = "Fábrica",
+        ["Farm"] = "Coleta",
+        ["For the constant support, encouraging me to build this, helping with multiple parts of the script, and the force-equip approach that fixed cutting after the anti-cheat update."] = "Pelo apoio constante, por me incentivar a criar isto, ajudar em várias partes do script e pela abordagem de equipar à força que corrigiu o corte após a atualização do anticheat.",
+        ["Free Land logic, and their cutting code was read to understand the mechanic before writing my own. GitHub: github.com/incelsub/Juice-Hub"] = "A lógica do Free Land e o código de corte deles foram consultados para entender a mecânica antes de eu escrever o meu. GitHub: github.com/incelsub/Juice-Hub",
+        ["Goalkeeper"] = "Goleiro",
+        ["Good Karma"] = "Karma bom",
+        ["Good Karma gained: 0"] = "Karma bom obtido: 0",
+        ["Hider"] = "Escondido",
+        ["How limits work"] = "Como funcionam os limites",
+        ["Interface"] = "Interface",
+        ["Kill brick immunity, movement and visual tools for Tower of Hell. Runs locally on your executor."] = "Imunidade aos blocos que eliminam, movimentação e ferramentas visuais para Tower of Hell. Executa localmente no seu executor.",
+        ["Kills"] = "Eliminações",
+        ["Kills gained: 0"] = "Eliminações obtidas: 0",
+        ["Land"] = "Terreno",
+        ["Live Server Info"] = "Informações do servidor ao vivo",
+        ["Live Stats"] = "Estatísticas ao vivo",
+        ["Local"] = "Local",
+        ["Modded (modded4mz)"] = "Modificado (modded4mz)",
+        ["Note"] = "Nota",
+        ["Open source community."] = "Comunidade de código aberto.",
+        ["Players"] = "Jogadores",
+        ["Privacy"] = "Privacidade",
+        ["Provide a casual, lightweight, and undetectable utility for Flee the Facility, focused on quality of life without breaking the game experience."] = "Oferece um utilitário casual, leve e indetectável para Flee the Facility, focado em melhorar a qualidade de vida sem prejudicar a experiência de jogo.",
+        ["Provide a casual, lightweight, and undetectable utility for Hide and Seek Extreme, focused on quality of life without breaking the game experience."] = "Oferece um utilitário casual, leve e indetectável para Hide and Seek Extreme, focado em melhorar a qualidade de vida sem prejudicar a experiência de jogo.",
+        ["Provide a powerful, efficient hub for Muscle Legends, focused on automation and grinding without breaking the game experience."] = "Oferece um hub poderoso e eficiente para Muscle Legends, focado em automação e farm sem prejudicar a experiência de jogo.",
+        ["Quality of life utility for Tap Simulator Reborn, focused on automation and movement without breaking the game experience."] = "Utilitário de qualidade de vida para Tap Simulator Reborn, focado em automação e movimentação sem prejudicar a experiência de jogo.",
+        ["Rebirth Preview"] = "Prévia do renascimento",
+        ["Safety"] = "Segurança",
+        ["Seeker"] = "Pegador",
+        ["Sell method inspiration. No code was taken, their script is obfuscated. I built my own sell and cut engine inspired by their efficiency. Site: kronhub.xyz"] = "Inspiração para o método de venda. Nenhum código foi copiado; o script deles é ofuscado. Criei meu próprio sistema de venda e corte inspirado na eficiência. Site: kronhub.xyz",
+        ["Server"] = "Servidor",
+        ["Shooting, Curve, dribble, goalkeeper and stamina for Illegal Soccer, focused on quality of life without breaking the game experience."] = "Chutes, curva, drible, goleiro e resistência para Illegal Soccer, focado em melhorar a qualidade de vida sem prejudicar a experiência de jogo.",
+        ["Starting..."] = "Iniciando...",
+        ["Status: Idle\nItems: 0/0\nSession: 00:00:00\nRate: 0/h"] = "Estado: Inativo\nItens: 0/0\nSessão: 00:00:00\nTaxa: 0/h",
+        ["Strength"] = "Força",
+        ["Strength gained: 0"] = "Força obtida: 0",
+        ["Striker"] = "Atacante",
+        ["Teleport coordinates taken from their legacy release. That version was rushed and some coordinates are outdated. Pastebin: https://pastebin.com/raw/Z6sv49kN"] = "Coordenadas de teletransporte obtidas da versão antiga deles. Aquela versão foi feita às pressas e algumas coordenadas estão desatualizadas. Pastebin: https://pastebin.com/raw/Z6sv49kN",
+        ["Teleporting is detected by the tower and can kick or ban you. The kick bypass only covers client-side kicks, not server-side moderation. Use an alternate account if you try this."] = "O teletransporte é detectado pela torre e pode resultar em expulsão ou banimento. O bypass de expulsão só cobre expulsões no cliente, não a moderação do servidor. Use uma conta alternativa se tentar.",
+        ["The game blocks Dribble for a few seconds after each use, so back to back threats can still land."] = "O jogo bloqueia o drible por alguns segundos após cada uso, então ameaças em sequência ainda podem acertar.",
+        ["The webhook URL is saved in your local config. Do not share your config file with anyone."] = "A URL do webhook é salva na sua configuração local. Não compartilhe o arquivo de configuração com ninguém.",
+        ["These cordinates are taken from Green Hub. Full details about these locations are in the Credits tab."] = "Estas coordenadas foram obtidas do Green Hub. Os detalhes completos desses locais estão na aba Créditos.",
+        ["This UI build has no text box. Set getgenv().TAP_WEBHOOK_URL before running the script."] = "Esta versão da interface não tem campo de texto. Defina getgenv().TAP_WEBHOOK_URL antes de executar o script.",
+        ["This script is 100% Open Source and runs locally on your executor. The code is open to ensure total transparency, security, and community trust."] = "Este script é 100% de código aberto e executa localmente no seu executor. O código está aberto para garantir transparência total, segurança e confiança da comunidade.",
+        ["Time Spent"] = "Tempo decorrido",
+        ["Time spent in this server: 00:00"] = "Tempo neste servidor: 00:00",
+        ["Trash"] = "Descarte",
+        ["Tree"] = "Árvore",
+        ["Troll"] = "Troll",
+        ["Upgrades"] = "Melhorias",
+        ["Utility"] = "Utilitários",
+        ["Utility suite for Lumber Tycoon 2."] = "Conjunto de utilitários para Lumber Tycoon 2.",
+        ["Visual"] = "Visual",
+        ["Visuals"] = "Visuais",
+        ["Warning"] = "Aviso",
+        ["Weapons"] = "Armas",
+        ["Webhook"] = "Webhook",
+        ["Webhook URL"] = "URL do webhook",
+        ["What it sends"] = "O que é enviado",
+        ["Wood"] = "Madeira",
+        ["Your stats"] = "Suas estatísticas",
+        ["ability esp"] = "ESP de habilidades",
+        ["about"] = "sobre",
+        ["actions"] = "ações",
+        ["advanced"] = "avançado",
+        ["aim"] = "mira",
+        ["aimbot"] = "aimbot",
+        ["all locations"] = "todos os locais",
+        ["animations"] = "animações",
+        ["auto gk"] = "goleiro automático",
+        ["auto kill"] = "eliminação automática",
+        ["auto train"] = "treino automático",
+        ["auto upgrades"] = "melhorias automáticas",
+        ["automatic"] = "automático",
+        ["automatic farm"] = "coleta automática",
+        ["avatar"] = "avatar",
+        ["bag full actions"] = "ações com a bolsa cheia",
+        ["beast"] = "besta",
+        ["brawl"] = "disputa",
+        ["character"] = "personagem",
+        ["character modifications"] = "modificações do personagem",
+        ["character visuals"] = "visuais do personagem",
+        ["coin farm"] = "coleta de moedas",
+        ["collect scope"] = "escopo da coleta",
+        ["collision"] = "colisão",
+        ["colors"] = "cores",
+        ["combat"] = "combate",
+        ["community"] = "comunidade",
+        ["community credits"] = "créditos da comunidade",
+        ["connection"] = "conexão",
+        ["credits"] = "créditos",
+        ["crosshair"] = "mira",
+        ["cutting"] = "corte",
+        ["delays"] = "intervalos",
+        ["delete by rarity"] = "excluir por raridade",
+        ["detections"] = "detecções",
+        ["discord webhook"] = "webhook do Discord",
+        ["display"] = "exibição",
+        ["dribble"] = "drible",
+        ["eggs"] = "ovos",
+        ["environment"] = "ambiente",
+        ["esp"] = "ESP",
+        ["exercises"] = "exercícios",
+        ["expansion"] = "expansão",
+        ["finish"] = "finalização",
+        ["fire"] = "disparo",
+        ["flick shot"] = "chute de toque",
+        ["flight"] = "voo",
+        ["fly"] = "voo",
+        ["goal esp"] = "ESP do gol",
+        ["golden machine"] = "máquina dourada",
+        ["hitbox expander"] = "expansão da hitbox",
+        ["information"] = "informações",
+        ["interaction"] = "interação",
+        ["inventory order"] = "ordem do inventário",
+        ["item giver"] = "entrega de itens",
+        ["items & beam"] = "itens e raio",
+        ["jump"] = "pulo",
+        ["keybinds"] = "atalhos de tecla",
+        ["labels"] = "rótulos",
+        ["lighting"] = "iluminação",
+        ["lighting & effects"] = "iluminação e efeitos",
+        ["live stats"] = "estatísticas ao vivo",
+        ["locations"] = "locais",
+        ["map"] = "mapa",
+        ["map esp"] = "ESP do mapa",
+        ["map tools"] = "ferramentas do mapa",
+        ["material textures"] = "texturas de materiais",
+        ["minigame"] = "minijogo",
+        ["misc"] = "diversos",
+        ["modifiers"] = "modificadores",
+        ["movement"] = "movimentação",
+        ["murderer"] = "assassino",
+        ["name tags"] = "nomes dos jogadores",
+        ["parry curve"] = "curva do aparo",
+        ["performance"] = "desempenho",
+        ["piggy bots"] = "bots do Piggy",
+        ["player"] = "jogador",
+        ["player esp"] = "ESP de jogadores",
+        ["player visual"] = "visual do jogador",
+        ["players"] = "jogadores",
+        ["plot"] = "terreno",
+        ["prestige"] = "prestígio",
+        ["progress"] = "progresso",
+        ["protection"] = "proteção",
+        ["punch"] = "soco",
+        ["quick teleport"] = "teletransporte rápido",
+        ["range"] = "alcance",
+        ["rebirth"] = "renascimento",
+        ["rescue"] = "resgate",
+        ["rewards"] = "recompensas",
+        ["role colors"] = "cores dos papéis",
+        ["roles"] = "papéis",
+        ["safety"] = "segurança",
+        ["script"] = "script",
+        ["self"] = "personagem",
+        ["selling"] = "venda",
+        ["server"] = "servidor",
+        ["server actions"] = "ações do servidor",
+        ["session"] = "sessão",
+        ["session stats"] = "estatísticas da sessão",
+        ["sheriff"] = "xerife",
+        ["shooting"] = "chutes",
+        ["silent aim"] = "mira silenciosa",
+        ["sky & weather"] = "céu e clima",
+        ["special thanks"] = "agradecimentos especiais",
+        ["spectate"] = "espectar",
+        ["speed"] = "velocidade",
+        ["stats"] = "atributos",
+        ["survival"] = "sobrevivência",
+        ["tapping"] = "toques",
+        ["targets"] = "alvos",
+        ["team"] = "equipe",
+        ["team colors"] = "cores das equipes",
+        ["toggles"] = "opções",
+        ["tool manipulations"] = "manipulação de ferramentas",
+        ["tools"] = "ferramentas",
+        ["trigger"] = "gatilho",
+        ["unlock all"] = "desbloquear tudo",
+        ["upgrade limits"] = "limites de melhorias",
+        ["upgrades"] = "melhorias",
+        ["utility"] = "utilitários",
+        ["welcome"] = "boas-vindas",
+        ["workers and restockers"] = "funcionários e repositores",
+        ["world"] = "mundo",
     },
     es = {
         ["Tab"] = "Pestaña", ["Button"] = "Botón", ["Run"] = "Ejecutar", ["Toggle"] = "Interruptor",
@@ -209,7 +418,266 @@ local EZ_TextPresets = {
         ["Invalid config name"] = "Nombre de configuración inválido", ["Filesystem is unavailable"] = "Sistema de archivos no disponible",
         ["Config not found"] = "Configuración no encontrada", ["Config not found or invalid"] = "Configuración no encontrada o inválida",
         ["Window is applying a config or destroyed"] = "La ventana está aplicando una configuración o fue destruida", ["unknown error"] = "error desconocido",
+
+        ["A new message every interval. Hatches/min counts eggs opened; Pets/min counts pets received (x8 with OctoHatch). Secret pets post their own message to this same webhook, as soon as they hatch."] = "Un mensaje nuevo en cada intervalo. Huevos/min cuenta los huevos eclosionados; Mascotas/min cuenta las mascotas recibidas (x8 con OctoHatch). Las mascotas secretas envían su propio mensaje a este mismo webhook en cuanto eclosionan.",
+        ["A personal project for Piggy.\nFocused on efficient item collection and survival automation."] = "Un proyecto personal para Piggy.\nEnfocado en la recolección eficiente de objetos y la automatización de supervivencia.",
+        ["Agility"] = "Agilidad",
+        ["Agility gained: 0"] = "Agilidad obtenida: 0",
+        ["Auto Parry, ESP and automation for Blade Ball."] = "Parry automático, ESP y automatización para Blade Ball.",
+        ["Auto swing, auto upgrade, visual tools and server utilities. Everything runs locally on your executor and can be unloaded at any time."] = "Ataque automático, mejoras automáticas, herramientas visuales y utilidades del servidor. Todo se ejecuta localmente en el ejecutor y se puede quitar en cualquier momento.",
+        ["Blade Ball Hub"] = "Hub de Blade Ball",
+        ["Casual, lightweight utility for [FPS] Flick, focused on quality of life without breaking the game experience."] = "Utilidad casual y ligera para [FPS] Flick, enfocada en mejorar la experiencia sin perjudicar la jugabilidad.",
+        ["Collecting data..."] = "Recopilando datos...",
+        ["Combat, visuals, movement and quality-of-life tools for Prison Life."] = "Combate, funciones visuales, movimiento y mejoras de calidad de vida para Prison Life.",
+        ["Curve"] = "Curva",
+        ["Developer"] = "Desarrollador",
+        ["Development"] = "Desarrollo",
+        ["Dribble cooldown"] = "Tiempo de recarga del regate",
+        ["Durability"] = "Durabilidad",
+        ["Durability gained: 0"] = "Durabilidad obtenida: 0",
+        ["ESP"] = "ESP",
+        ["Each upgrade can be disabled or capped for this session. A limit of 0 keeps buying for as long as the game accepts it."] = "Cada mejora puede desactivarse o limitarse durante esta sesión. Un límite de 0 seguirá comprando mientras el juego lo permita.",
+        ["Emotes"] = "Emotes",
+        ["Environment"] = "Entorno",
+        ["Everything runs on your client. Use an alternate account."] = "Todo se ejecuta en tu cliente. Usa una cuenta alternativa.",
+        ["Evil Karma"] = "Karma malvado",
+        ["Evil Karma gained: 0"] = "Karma malvado obtenido: 0",
+        ["Factory"] = "Fábrica",
+        ["Farm"] = "Recolección",
+        ["For the constant support, encouraging me to build this, helping with multiple parts of the script, and the force-equip approach that fixed cutting after the anti-cheat update."] = "Por el apoyo constante, por animarme a crear esto, por ayudar con varias partes del script y por el método de equipamiento forzado que solucionó el corte tras la actualización del antitrampas.",
+        ["Free Land logic, and their cutting code was read to understand the mechanic before writing my own. GitHub: github.com/incelsub/Juice-Hub"] = "Se consultaron la lógica de Free Land y su código de corte para entender la mecánica antes de escribir el mío. GitHub: github.com/incelsub/Juice-Hub",
+        ["Goalkeeper"] = "Portero",
+        ["Good Karma"] = "Buen karma",
+        ["Good Karma gained: 0"] = "Buen karma obtenido: 0",
+        ["Hider"] = "Escondido",
+        ["How limits work"] = "Cómo funcionan los límites",
+        ["Interface"] = "Interfaz",
+        ["Kill brick immunity, movement and visual tools for Tower of Hell. Runs locally on your executor."] = "Inmunidad a los bloques que eliminan, movimiento y herramientas visuales para Tower of Hell. Se ejecuta localmente en el ejecutor.",
+        ["Kills"] = "Eliminaciones",
+        ["Kills gained: 0"] = "Eliminaciones obtenidas: 0",
+        ["Land"] = "Terreno",
+        ["Live Server Info"] = "Información del servidor en vivo",
+        ["Live Stats"] = "Estadísticas en vivo",
+        ["Local"] = "Local",
+        ["Modded (modded4mz)"] = "Modificado (modded4mz)",
+        ["Note"] = "Nota",
+        ["Open source community."] = "Comunidad de código abierto.",
+        ["Players"] = "Jugadores",
+        ["Privacy"] = "Privacidad",
+        ["Provide a casual, lightweight, and undetectable utility for Flee the Facility, focused on quality of life without breaking the game experience."] = "Ofrece una utilidad casual, ligera e indetectable para Flee the Facility, enfocada en mejorar la calidad de vida sin perjudicar la experiencia de juego.",
+        ["Provide a casual, lightweight, and undetectable utility for Hide and Seek Extreme, focused on quality of life without breaking the game experience."] = "Ofrece una utilidad casual, ligera e indetectable para Hide and Seek Extreme, enfocada en mejorar la calidad de vida sin perjudicar la experiencia de juego.",
+        ["Provide a powerful, efficient hub for Muscle Legends, focused on automation and grinding without breaking the game experience."] = "Ofrece un hub potente y eficiente para Muscle Legends, enfocado en automatización y farmeo sin perjudicar la experiencia de juego.",
+        ["Quality of life utility for Tap Simulator Reborn, focused on automation and movement without breaking the game experience."] = "Utilidad de calidad de vida para Tap Simulator Reborn, enfocada en la automatización y el movimiento sin perjudicar la experiencia de juego.",
+        ["Rebirth Preview"] = "Vista previa del renacimiento",
+        ["Safety"] = "Seguridad",
+        ["Seeker"] = "Buscador",
+        ["Sell method inspiration. No code was taken, their script is obfuscated. I built my own sell and cut engine inspired by their efficiency. Site: kronhub.xyz"] = "Inspiración para el método de venta. No se copió ningún código; su script está ofuscado. Creé mi propio sistema de venta y corte inspirado en su eficiencia. Sitio: kronhub.xyz",
+        ["Server"] = "Servidor",
+        ["Shooting, Curve, dribble, goalkeeper and stamina for Illegal Soccer, focused on quality of life without breaking the game experience."] = "Tiros, curva, regate, portero y resistencia para Illegal Soccer, enfocados en mejorar la calidad de vida sin perjudicar la experiencia de juego.",
+        ["Starting..."] = "Iniciando...",
+        ["Status: Idle\nItems: 0/0\nSession: 00:00:00\nRate: 0/h"] = "Estado: Inactivo\nObjetos: 0/0\nSesión: 00:00:00\nRitmo: 0/h",
+        ["Strength"] = "Fuerza",
+        ["Strength gained: 0"] = "Fuerza obtenida: 0",
+        ["Striker"] = "Delantero",
+        ["Teleport coordinates taken from their legacy release. That version was rushed and some coordinates are outdated. Pastebin: https://pastebin.com/raw/Z6sv49kN"] = "Coordenadas de teletransporte tomadas de su versión anterior. Esa versión se hizo con prisas y algunas coordenadas están desactualizadas. Pastebin: https://pastebin.com/raw/Z6sv49kN",
+        ["Teleporting is detected by the tower and can kick or ban you. The kick bypass only covers client-side kicks, not server-side moderation. Use an alternate account if you try this."] = "La torre detecta el teletransporte y puede expulsarte o banearte. El bypass de expulsión solo cubre las expulsiones del cliente, no la moderación del servidor. Usa una cuenta alternativa si lo pruebas.",
+        ["The game blocks Dribble for a few seconds after each use, so back to back threats can still land."] = "El juego bloquea el regate durante unos segundos después de cada uso, por lo que las amenazas seguidas aún pueden acertar.",
+        ["The webhook URL is saved in your local config. Do not share your config file with anyone."] = "La URL del webhook se guarda en tu configuración local. No compartas tu archivo de configuración con nadie.",
+        ["These cordinates are taken from Green Hub. Full details about these locations are in the Credits tab."] = "Estas coordenadas se tomaron de Green Hub. Los detalles completos de estas ubicaciones están en la pestaña Créditos.",
+        ["This UI build has no text box. Set getgenv().TAP_WEBHOOK_URL before running the script."] = "Esta versión de la interfaz no tiene un campo de texto. Define getgenv().TAP_WEBHOOK_URL antes de ejecutar el script.",
+        ["This script is 100% Open Source and runs locally on your executor. The code is open to ensure total transparency, security, and community trust."] = "Este script es 100 % de código abierto y se ejecuta localmente en el ejecutor. El código está abierto para garantizar total transparencia, seguridad y confianza de la comunidad.",
+        ["Time Spent"] = "Tiempo transcurrido",
+        ["Time spent in this server: 00:00"] = "Tiempo en este servidor: 00:00",
+        ["Trash"] = "Descarte",
+        ["Tree"] = "Árbol",
+        ["Troll"] = "Trol",
+        ["Upgrades"] = "Mejoras",
+        ["Utility"] = "Utilidades",
+        ["Utility suite for Lumber Tycoon 2."] = "Conjunto de utilidades para Lumber Tycoon 2.",
+        ["Visual"] = "Visual",
+        ["Visuals"] = "Visuales",
+        ["Warning"] = "Advertencia",
+        ["Weapons"] = "Armas",
+        ["Webhook"] = "Webhook",
+        ["Webhook URL"] = "URL del webhook",
+        ["What it sends"] = "Qué envía",
+        ["Wood"] = "Madera",
+        ["Your stats"] = "Tus estadísticas",
+        ["ability esp"] = "ESP de habilidades",
+        ["about"] = "acerca de",
+        ["actions"] = "acciones",
+        ["advanced"] = "avanzado",
+        ["aim"] = "puntería",
+        ["aimbot"] = "aimbot",
+        ["all locations"] = "todas las ubicaciones",
+        ["animations"] = "animaciones",
+        ["auto gk"] = "portero automático",
+        ["auto kill"] = "eliminación automática",
+        ["auto train"] = "entrenamiento automático",
+        ["auto upgrades"] = "mejoras automáticas",
+        ["automatic"] = "automático",
+        ["automatic farm"] = "farmeo automático",
+        ["avatar"] = "avatar",
+        ["bag full actions"] = "acciones con la bolsa llena",
+        ["beast"] = "bestia",
+        ["brawl"] = "combate",
+        ["character"] = "personaje",
+        ["character modifications"] = "modificaciones del personaje",
+        ["character visuals"] = "aspecto del personaje",
+        ["coin farm"] = "farmeo de monedas",
+        ["collect scope"] = "alcance de recolección",
+        ["collision"] = "colisión",
+        ["colors"] = "colores",
+        ["combat"] = "combate",
+        ["community"] = "comunidad",
+        ["community credits"] = "créditos de la comunidad",
+        ["connection"] = "conexión",
+        ["credits"] = "créditos",
+        ["crosshair"] = "punto de mira",
+        ["cutting"] = "corte",
+        ["delays"] = "demoras",
+        ["delete by rarity"] = "eliminar por rareza",
+        ["detections"] = "detecciones",
+        ["discord webhook"] = "webhook de Discord",
+        ["display"] = "visualización",
+        ["dribble"] = "regate",
+        ["eggs"] = "huevos",
+        ["environment"] = "entorno",
+        ["esp"] = "ESP",
+        ["exercises"] = "ejercicios",
+        ["expansion"] = "expansión",
+        ["finish"] = "final",
+        ["fire"] = "disparo",
+        ["flick shot"] = "tiro de toque",
+        ["flight"] = "vuelo",
+        ["fly"] = "vuelo",
+        ["goal esp"] = "ESP de la portería",
+        ["golden machine"] = "máquina dorada",
+        ["hitbox expander"] = "ampliar hitbox",
+        ["information"] = "información",
+        ["interaction"] = "interacción",
+        ["inventory order"] = "orden del inventario",
+        ["item giver"] = "entrega de objetos",
+        ["items & beam"] = "objetos y rayo",
+        ["jump"] = "salto",
+        ["keybinds"] = "atajos de teclado",
+        ["labels"] = "etiquetas",
+        ["lighting"] = "iluminación",
+        ["lighting & effects"] = "iluminación y efectos",
+        ["live stats"] = "estadísticas en vivo",
+        ["locations"] = "ubicaciones",
+        ["map"] = "mapa",
+        ["map esp"] = "ESP del mapa",
+        ["map tools"] = "herramientas del mapa",
+        ["material textures"] = "texturas de materiales",
+        ["minigame"] = "minijuego",
+        ["misc"] = "varios",
+        ["modifiers"] = "modificadores",
+        ["movement"] = "movimiento",
+        ["murderer"] = "asesino",
+        ["name tags"] = "etiquetas de nombre",
+        ["parry curve"] = "curva de bloqueo",
+        ["performance"] = "rendimiento",
+        ["piggy bots"] = "bots de Piggy",
+        ["player"] = "jugador",
+        ["player esp"] = "ESP de jugadores",
+        ["player visual"] = "aspecto del jugador",
+        ["players"] = "jugadores",
+        ["plot"] = "parcela",
+        ["prestige"] = "prestigio",
+        ["progress"] = "progreso",
+        ["protection"] = "protección",
+        ["punch"] = "puñetazo",
+        ["quick teleport"] = "teletransporte rápido",
+        ["range"] = "alcance",
+        ["rebirth"] = "renacimiento",
+        ["rescue"] = "rescate",
+        ["rewards"] = "recompensas",
+        ["role colors"] = "colores de roles",
+        ["roles"] = "roles",
+        ["safety"] = "seguridad",
+        ["script"] = "script",
+        ["self"] = "personaje",
+        ["selling"] = "venta",
+        ["server"] = "servidor",
+        ["server actions"] = "acciones del servidor",
+        ["session"] = "sesión",
+        ["session stats"] = "estadísticas de la sesión",
+        ["sheriff"] = "sheriff",
+        ["shooting"] = "disparos",
+        ["silent aim"] = "puntería silenciosa",
+        ["sky & weather"] = "cielo y clima",
+        ["special thanks"] = "agradecimientos especiales",
+        ["spectate"] = "espectar",
+        ["speed"] = "velocidad",
+        ["stats"] = "estadísticas",
+        ["survival"] = "supervivencia",
+        ["tapping"] = "toques",
+        ["targets"] = "objetivos",
+        ["team"] = "equipo",
+        ["team colors"] = "colores de equipos",
+        ["toggles"] = "interruptores",
+        ["tool manipulations"] = "manipulación de herramientas",
+        ["tools"] = "herramientas",
+        ["trigger"] = "gatillo",
+        ["unlock all"] = "desbloquear todo",
+        ["upgrade limits"] = "límites de mejoras",
+        ["upgrades"] = "mejoras",
+        ["utility"] = "utilidades",
+        ["welcome"] = "bienvenida",
+        ["workers and restockers"] = "trabajadores y reponedores",
+        ["world"] = "mundo",
     },
+}
+local EZ_WordPresets = {
+    en = {},
+    ["pt-BR"] = {
+        provide = "oferece", game = "jogo", games = "jogos", experience = "experiência", experiences = "experiências",
+        casual = "casual", lightweight = "leve", undetectable = "indetectável", utility = "utilitário", utilities = "utilitários",
+        focused = "focado", focus = "foco", quality = "qualidade", life = "vida", without = "sem", breaking = "prejudicar",
+        server = "servidor", servers = "servidores", player = "jogador", players = "jogadores", character = "personagem",
+        movement = "movimentação", combat = "combate", visual = "visual", visuals = "visuais", tool = "ferramenta", tools = "ferramentas",
+        automation = "automação", automatic = "automático", automatically = "automaticamente", collect = "coletar", collecting = "coletando", data = "dados",
+        loading = "carregando", update = "atualização", updates = "atualizações", settings = "configurações", configuration = "configuração", config = "configuração",
+        show = "mostrar", color = "cor", colors = "cores", jump = "pulo", speed = "velocidade", walk = "caminhar", fly = "voar", teleport = "teletransporte",
+        join = "entrar", copy = "copiar", link = "link", credits = "créditos", community = "comunidade", mode = "modo", modes = "modos",
+        information = "informação", info = "informações", security = "segurança", source = "fonte", open = "abrir", found = "encontrado", selected = "selecionado",
+        nearest = "mais próximo", distance = "distância", target = "alvo", targets = "alvos", invite = "convite", ["local"] = "local", same = "mesmo", every = "cada",
+        after = "após", before = "antes", ["while"] = "enquanto", when = "quando", more = "mais", less = "menos", only = "apenas",
+        ["for"] = "para", ["and"] = "e", ["of"] = "de", ["from"] = "de", ["with"] = "com", ["by"] = "por", ["in"] = "em", ["on"] = "em", ["through"] = "por",
+        you = "você", your = "seu", this = "este", these = "estes", new = "novo", better = "melhor",
+    },
+    es = {
+        provide = "ofrece", game = "juego", games = "juegos", experience = "experiencia", experiences = "experiencias",
+        casual = "casual", lightweight = "ligero", undetectable = "indetectable", utility = "utilidad", utilities = "utilidades",
+        focused = "enfocado", focus = "enfoque", quality = "calidad", life = "vida", without = "sin", breaking = "perjudicar",
+        server = "servidor", servers = "servidores", player = "jugador", players = "jugadores", character = "personaje",
+        movement = "movimiento", combat = "combate", visual = "visual", visuals = "visuales", tool = "herramienta", tools = "herramientas",
+        automation = "automatización", automatic = "automático", automatically = "automáticamente", collect = "recoger", collecting = "recopilando", data = "datos",
+        loading = "cargando", update = "actualización", updates = "actualizaciones", settings = "ajustes", configuration = "configuración", config = "configuración",
+        show = "mostrar", color = "color", colors = "colores", jump = "salto", speed = "velocidad", walk = "caminar", fly = "volar", teleport = "teletransporte",
+        join = "unirse", copy = "copiar", link = "enlace", credits = "créditos", community = "comunidad", mode = "modo", modes = "modos",
+        information = "información", info = "información", security = "seguridad", source = "fuente", open = "abrir", found = "encontrado", selected = "seleccionado",
+        nearest = "más cercano", distance = "distancia", target = "objetivo", targets = "objetivos", invite = "invitación", ["local"] = "local", same = "mismo", every = "cada",
+        after = "después", before = "antes", ["while"] = "mientras", when = "cuando", more = "más", less = "menos", only = "solo",
+        ["for"] = "para", ["and"] = "y", ["of"] = "de", ["from"] = "de", ["with"] = "con", ["by"] = "por", ["in"] = "en", ["on"] = "en", ["through"] = "por",
+        you = "tú", your = "tu", this = "este", these = "estos", new = "nuevo", better = "mejor",
+    },
+}
+for language, preset in pairs(EZ_TextPresets) do
+    local wordPreset = EZ_WordPresets[language]
+    if wordPreset then
+        for source, translated in pairs(preset) do
+            if source:match("^[%a]+$") and wordPreset[source:lower()] == nil then
+                wordPreset[source:lower()] = translated
+            end
+        end
+    end
+end
+local EZ_ProtectedPhrases = {
+    "Flee the Facility", "Hide and Seek Extreme", "Tower of Hell", "Blade Ball", "Prison Life",
+    "Tap Simulator Reborn", "Lumber Tycoon 2", "Illegal Soccer", "Muscle Legends", "Cookie Factory",
+    "Murder Mystery 2", "[FPS] Flick", "OP NINJA", "AkiraDev", "OctoHatch", "Eazy UI", "EazyUI", "Green Hub", "Juice Hub", "Kron Hub", "Free Land",
 }
 local EZ_CustomTexts = { en = {}, ["pt-BR"] = {}, es = {} }
 local EZ_TextBindings = {}
@@ -223,6 +691,75 @@ local function EZ_ResolveLanguage(language)
     return ({ en = "en", ["en-us"] = "en", ["en-gb"] = "en", pt = "pt-BR", ["pt-br"] = "pt-BR", es = "es", ["es-es"] = "es", ["es-mx"] = "es" })[code]
 end
 
+local function EZ_TranslateWordFallback(value, custom, preset)
+    local words = EZ_WordPresets[EZ_CurrentLanguage]
+    if not words and not custom and not preset then return value end
+    local protected = {}
+    local function isAscii(value)
+        for index = 1, #value do
+            if string.byte(value, index) > 127 then return false end
+        end
+        return true
+    end
+    local function hold(fragment)
+        protected[#protected + 1] = fragment
+        return string.char(1) .. tostring(#protected) .. string.char(2)
+    end
+    local text = value
+    text = text:gsub("<[^>]*>", hold)
+    text = text:gsub("{[^}]*}", hold)
+    text = text:gsub("`[^`]*`", hold)
+    text = text:gsub("https?://[^%s]+", hold)
+    text = text:gsub("getgenv%(%)[%w_%.]*", hold)
+    text = text:gsub("[%a_][%w_]*:[%a_][%w_]*%s*%b()", hold)
+    text = text:gsub("[%w_%-]+%.[%a][%w%.%-]+", hold)
+    text = text:gsub("[%a_][%w_]*_[%w_]+", hold)
+    for _, phrase in ipairs(EZ_ProtectedPhrases) do
+        local lowerPhrase = phrase:lower()
+        local lowerText = text:lower()
+        local start = 1
+        while true do
+            local first, last = lowerText:find(lowerPhrase, start, true)
+            if not first then break end
+            local before = first > 1 and text:sub(first - 1, first - 1) or ""
+            local after = text:sub(last + 1, last + 1)
+            local leftBoundary = before == "" or not before:match("[%w_]")
+            local rightBoundary = after == "" or not after:match("[%w_]")
+            if leftBoundary and rightBoundary then
+                local replacement = hold(text:sub(first, last))
+                text = text:sub(1, first - 1) .. replacement .. text:sub(last + 1)
+                lowerText = text:lower()
+                start = first + #replacement
+            else
+                start = last + 1
+            end
+        end
+    end
+    text = text:gsub("()([%a]+)()", function(first, word, last)
+        local before = text:sub(first - 1, first - 1)
+        local after = text:sub(last, last)
+        if before == "_" or after == "_" then return word end
+        local lower = word:lower()
+        local title = lower:sub(1, 1):upper() .. lower:sub(2)
+        local translated = custom and (custom[lower] or custom[word] or custom[title]) or nil
+        if translated == nil and words then translated = words[lower] end
+        if translated == nil and preset then translated = preset[lower] or preset[word] or preset[title] end
+        if translated == nil then return word end
+        if word:match("%a") and word == word:upper() and isAscii(translated) then return translated:upper() end
+        local firstChar = word:sub(1, 1)
+        if firstChar:match("%u") then
+            local translatedFirst = translated:sub(1, 1)
+            if translatedFirst:match("%a") then
+                return translatedFirst:upper() .. translated:sub(2)
+            end
+        end
+        return translated
+    end)
+    local marker = string.char(1) .. "(%d+)" .. string.char(2)
+    text = text:gsub(marker, function(index) return protected[tonumber(index)] or "" end)
+    return text
+end
+
 local function EZ_TranslateText(value)
     if type(value) ~= "string" then return tostring(value or "") end
     local key = value:match("^loc:(.+)$")
@@ -232,7 +769,7 @@ local function EZ_TranslateText(value)
     local translated = (custom and custom[lookup]) or (preset and preset[lookup])
     if translated ~= nil then return translated end
     if key then return EZ_CustomTexts.en[key] or EZ_TextPresets.en[key] or ("[" .. key .. "]") end
-    return value
+    return EZ_TranslateWordFallback(value, custom, preset)
 end
 
 local function EZ_TranslateError(value)
@@ -382,6 +919,8 @@ function EZ:RegisterTranslations(language, translations)
     EZ_RefreshLocale()
     return true
 end
+
+EZ:SetLanguage("pt-BR")
 
 local EZ_Themes = {
     Default = {
@@ -1166,7 +1705,7 @@ local function EZ_CreateIcon(parent, icon, size)
     img.Parent = parent
     if type(icon) == "string" and not icon:match("^rbxassetid://%d+$") then EZ_LoadIconList() end
     EZ_SetIconImage(img, icon)
-    if icon == "chevron-down" or icon == "search" then
+    if icon == "chevron-down" then
         local fallback = Instance.new("Frame")
         fallback.Name = "EZ_IconFallback"
         fallback.Size = UDim2.fromScale(1, 1)
@@ -1186,33 +1725,14 @@ local function EZ_CreateIcon(parent, icon, size)
             stroke.Parent = fallback
             table.insert(parts, stroke)
         end
-        local ringStroke
-        if icon == "chevron-down" then
-            part(-2.3, 0, 6, 1.5, 45)
-            part(2.3, 0, 6, 1.5, -45)
-        else
-            local ring = Instance.new("Frame")
-            ring.Position = UDim2.fromOffset(1, 1)
-            ring.Size = UDim2.fromOffset(9, 9)
-            ring.BackgroundTransparency = 1
-            ring.BorderSizePixel = 0
-            ring.Active = false
-            ring.Parent = fallback
-            local corner = Instance.new("UICorner")
-            corner.CornerRadius = UDim.new(1, 0)
-            corner.Parent = ring
-            ringStroke = Instance.new("UIStroke")
-            ringStroke.Thickness = 1.5
-            ringStroke.Parent = ring
-            part(3.7, 3.7, 5, 1.5, 45)
-        end
+        part(-2.3, 0, 6, 1.5, 45)
+        part(2.3, 0, 6, 1.5, -45)
         local function syncFallback()
             local show = img.Image == ""
             fallback.Visible = show
             if show and img.BackgroundTransparency ~= 1 then img.BackgroundTransparency = 1 end
             local color = img.ImageColor3 or EZ_Theme.TextDim
             for _, stroke in ipairs(parts) do stroke.BackgroundColor3 = color end
-            if ringStroke then ringStroke.Color = color end
         end
         img:GetPropertyChangedSignal("Image"):Connect(syncFallback)
         img:GetPropertyChangedSignal("ImageColor3"):Connect(syncFallback)
@@ -1232,8 +1752,9 @@ local EZ_Visual = {
     RowHeight = 52,
     ControlText = 14,
     DetailText = 12,
-    SectionHeight = 44,
-    SectionPadding = 6,
+    SectionHeight = 50,
+    SectionPadding = 10,
+    SectionTitleText = 13,
 }
 local EZ_TITLEBAR_HEIGHT = 54
 local EZ_NOTIFY_WIDTH = 300
@@ -4231,21 +4752,17 @@ function EZ:CreateWindow(options)
         minbtn.AutoButtonColor = false
         minbtn.Parent = titlebar
         EZ_AddRadius(minbtn, 6)
-        local minicon = Instance.new("Frame")
-        minicon.Name = "EZ_MinimizeGlyph"
-        minicon.Size = UDim2.fromOffset(16, 2)
+        local minicon = EZ_CreateIcon(minbtn, "minus", 16)
+        minicon.Name = "EZ_MinimizeIcon"
         minicon.AnchorPoint = Vector2.new(0.5, 0.5)
         minicon.Position = UDim2.fromScale(0.5, 0.5)
-        minicon.BackgroundColor3 = EZ_Theme.TextDim
-        minicon.BorderSizePixel = 0
+        minicon.ImageColor3 = EZ_Theme.TextDim
         minicon.Active = false
-        minicon.Parent = minbtn
-        EZ_AddRadius(minicon, 1)
         local minHovered, minIconTween = false, nil
         EZ_Paint(function()
             if minIconTween then pcall(function() minIconTween:Cancel() end); minIconTween = nil end
             minbtn.BackgroundColor3 = EZ_Theme.CardHover
-            minicon.BackgroundColor3 = minHovered and EZ_Theme.Text or EZ_Theme.TextDim
+            minicon.ImageColor3 = minHovered and EZ_Theme.Text or EZ_Theme.TextDim
         end, minbtn)
 
         local function EZ_DockMuted()
@@ -6167,7 +6684,7 @@ function EZ:CreateWindow(options)
             minHovered = hovered
             EZ_Animate(minbtn, EZ_Ease.Fast, { BackgroundTransparency = hovered and 0 or 1 }):Play()
             cancelTween(minIconTween)
-            minIconTween = EZ_Animate(minicon, EZ_Ease.Fast, { BackgroundColor3 = hovered and EZ_Theme.Text or EZ_Theme.TextDim })
+            minIconTween = EZ_Animate(minicon, EZ_Ease.Fast, { ImageColor3 = hovered and EZ_Theme.Text or EZ_Theme.TextDim })
             minIconTween:Play()
         end
         minbtn.MouseEnter:Connect(function() setMinHovered(true) end)
@@ -6654,13 +7171,18 @@ function EZ:CreateWindow(options)
                 local caseStyle = type(o.TextCase) == "string" and o.TextCase:lower() or sectionTextCase
                 local caseTransform = (caseStyle == "upper" or caseStyle == "uppercase") and EZ_Upper or nil
                 local sectionBlock = addSectionBlock()
+                local headerHovering = false
                 local holder = Instance.new("Frame")
                 holder:SetAttribute("EZ_Section", true)
                 holder.Size = UDim2.new(1, 0, 0, EZ_Visual.SectionHeight)
                 holder.BackgroundColor3 = EZ_Theme.CardHover
-                holder.BackgroundTransparency = 1
+                holder.BackgroundTransparency = 0
                 holder.BorderSizePixel = 0
                 EZ_AddRadius(holder, "Theme")
+                local headerStroke = EZ_AddStroke(holder, EZ_Theme.Border, 1, holder, function()
+                    return headerHovering and EZ_Theme.Accent or EZ_Theme.Border
+                end)
+                EZ_RegTrans(holder, 0.32)
                 local function updateSectionLayout(compact)
                     local height = compact and (EZ_Window._layoutAutoScale or 1) >= 1 and 48 or EZ_Visual.SectionHeight
                     if holder.Size.Y.Offset ~= height then holder.Size = UDim2.new(1, 0, 0, height) end
@@ -6675,11 +7197,21 @@ function EZ:CreateWindow(options)
                 t.BackgroundTransparency = 1
                 t.Text = EZ_TranslateText(o.Title)
                 t.Font = EZ_Brand.FontMedium
-                t.TextSize = 12
-                t.TextColor3 = EZ_Theme.TextDim
+                t.TextSize = EZ_Visual.SectionTitleText
+                t.TextColor3 = EZ_Theme.Text
                 t.TextXAlignment = Enum.TextXAlignment.Left
                 t.TextTruncate = Enum.TextTruncate.AtEnd
                 t.Parent = holder
+
+                local headerRule = Instance.new("Frame")
+                headerRule.Name = "EZ_SectionHeaderRule"
+                headerRule.Position = UDim2.new(0, EZ_Visual.RowInset, 1, -5)
+                headerRule.Size = UDim2.new(1, -2 * EZ_Visual.RowInset, 0, 1)
+                headerRule.BackgroundColor3 = EZ_Theme.Border
+                headerRule.BackgroundTransparency = 0.48
+                headerRule.BorderSizePixel = 0
+                headerRule.Active = false
+                headerRule.Parent = holder
 
                 local chev = EZ_CreateIcon(holder, "chevron-down", 14)
                 if chev then
@@ -6687,11 +7219,12 @@ function EZ:CreateWindow(options)
                     chev.Position = UDim2.new(1, -14, 0.5, 0)
                     chev.ImageColor3 = EZ_Theme.TextDim
                 end
-                local headerHovering = false
                 EZ_Paint(function()
-                    holder.BackgroundColor3 = EZ_Theme.CardHover
-                    holder.BackgroundTransparency = headerHovering and (0.72 + EZ_GlobalTransparency * 0.2) or 1
-                    t.TextColor3 = headerHovering and EZ_Theme.Text or EZ_Theme.TextDim
+                    holder.BackgroundColor3 = headerHovering and EZ_Theme.TabActive or EZ_Theme.CardHover
+                    holder.BackgroundTransparency = EZ_GlobalTransparency * 0.32
+                    headerRule.BackgroundColor3 = headerHovering and EZ_Theme.Accent or EZ_Theme.Border
+                    headerRule.BackgroundTransparency = headerHovering and 0.12 or 0.48
+                    t.TextColor3 = headerHovering and EZ_Theme.Accent or EZ_Theme.Text
                     if chev then chev.ImageColor3 = headerHovering and EZ_Theme.Accent or EZ_Theme.TextDim end
                 end, holder)
                 local body = Instance.new("Frame")
@@ -6721,14 +7254,18 @@ function EZ:CreateWindow(options)
                 click.Parent = holder
                 click.MouseEnter:Connect(function()
                     headerHovering = true
-                    EZ_Animate(holder, EZ_Ease.Fast, { BackgroundTransparency = 0.72 + EZ_GlobalTransparency * 0.2 }):Play()
-                    EZ_Animate(t, EZ_Ease.Fast, { TextColor3 = EZ_Theme.Text }):Play()
+                    EZ_Animate(holder, EZ_Ease.Fast, { BackgroundColor3 = EZ_Theme.TabActive, BackgroundTransparency = EZ_GlobalTransparency * 0.32 }):Play()
+                    EZ_Animate(headerStroke, EZ_Ease.Fast, { Color = EZ_Theme.Accent }):Play()
+                    EZ_Animate(headerRule, EZ_Ease.Fast, { BackgroundColor3 = EZ_Theme.Accent, BackgroundTransparency = 0.12 }):Play()
+                    EZ_Animate(t, EZ_Ease.Fast, { TextColor3 = EZ_Theme.Accent }):Play()
                     if chev then EZ_Animate(chev, EZ_Ease.Fast, { ImageColor3 = EZ_Theme.Accent }):Play() end
                 end)
                 click.MouseLeave:Connect(function()
                     headerHovering = false
-                    EZ_Animate(holder, EZ_Ease.Fast, { BackgroundTransparency = 1 }):Play()
-                    EZ_Animate(t, EZ_Ease.Fast, { TextColor3 = EZ_Theme.TextDim }):Play()
+                    EZ_Animate(holder, EZ_Ease.Fast, { BackgroundColor3 = EZ_Theme.CardHover, BackgroundTransparency = EZ_GlobalTransparency * 0.32 }):Play()
+                    EZ_Animate(headerStroke, EZ_Ease.Fast, { Color = EZ_Theme.Border }):Play()
+                    EZ_Animate(headerRule, EZ_Ease.Fast, { BackgroundColor3 = EZ_Theme.Border, BackgroundTransparency = 0.48 }):Play()
+                    EZ_Animate(t, EZ_Ease.Fast, { TextColor3 = EZ_Theme.Text }):Play()
                     if chev then EZ_Animate(chev, EZ_Ease.Fast, { ImageColor3 = EZ_Theme.TextDim }):Play() end
                 end)
                 local function setCollapsed(value)
