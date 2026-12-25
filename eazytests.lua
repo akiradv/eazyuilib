@@ -1,11 +1,11 @@
 --[[
-    Eazy UI v0.9.101
+    Eazy UI v0.9.102
     Open-source Roblox GUI library with minimal dependencies.
     Join our discord!: https://discord.gg/9VE4PXFDSg
 ]]
 
 local EZ = {}
-EZ.Version = "0.9.101"
+EZ.Version = "0.9.102"
 local EZ_Destroyed = false
 
 local TweenService = game:GetService("TweenService")
@@ -89,7 +89,7 @@ local EZ_CurrentLanguage = "en"
 local EZ_LanguageWasExplicitlyChosen = false
 local EZ_LanguagePromptShown = false
 local EZ_DetectedLanguage = "en"
-local EZ_DetectedLocale = "en"
+local EZ_RobloxLanguage = "en"
 local EZ_StartupLanguage = "en"
 local EZ_Languages = {
     en = {},
@@ -711,24 +711,22 @@ local function EZ_ResolveLanguage(language)
 end
 
 local function EZ_DetectClientLanguage()
-    local service
-    local serviceOk, result = pcall(function() return game:GetService("LocalizationService") end)
-    if serviceOk then service = result end
-    local firstLocale
-    if service then
+    local serviceOk, service = pcall(function() return game:GetService("LocalizationService") end)
+    local robloxLanguage
+    if serviceOk and service then
         for _, property in ipairs({ "RobloxLocaleId", "SystemLocaleId" }) do
             local ok, value = pcall(function() return service[property] end)
             if ok and type(value) == "string" and value ~= "" then
-                firstLocale = firstLocale or value
                 local resolved = EZ_ResolveLanguage(value)
-                if resolved then return resolved, value end
+                if property == "RobloxLocaleId" then robloxLanguage = resolved end
+                if resolved then return resolved, robloxLanguage or "en" end
             end
         end
     end
-    return "en", firstLocale or "en"
+    return "en", robloxLanguage or "en"
 end
 
-EZ_DetectedLanguage, EZ_DetectedLocale = EZ_DetectClientLanguage()
+EZ_DetectedLanguage, EZ_RobloxLanguage = EZ_DetectClientLanguage()
 EZ_StartupLanguage = EZ_DetectedLanguage
 
 local function EZ_StartupText(key)
@@ -738,20 +736,8 @@ local function EZ_StartupText(key)
     return EZ_DefaultLocale[key] or tostring(key or "")
 end
 
-local function EZ_DiscordPromptLanguage()
-    local systemLanguage
-    local serviceOk, service = pcall(function() return game:GetService("LocalizationService") end)
-    if serviceOk and service then
-        local localeOk, locale = pcall(function() return service.SystemLocaleId end)
-        if localeOk then systemLanguage = EZ_ResolveLanguage(locale) end
-    end
-    if systemLanguage and systemLanguage ~= "en" then return systemLanguage end
-    if EZ_DetectedLanguage and EZ_DetectedLanguage ~= "en" then return EZ_DetectedLanguage end
-    return systemLanguage or EZ_DetectedLanguage or "en"
-end
-
 local function EZ_DiscordPromptText(key)
-    local language = EZ_DiscordPromptLanguage()
+    local language = EZ_RobloxLanguage
     local custom = EZ_CustomTexts[language]
     if custom and custom[key] ~= nil then return custom[key] end
     if language == EZ_CurrentLanguage and EZ_Locale[key] ~= nil then return EZ_Locale[key] end
@@ -4328,7 +4314,7 @@ end
 function EZ:CreateWindow(options)
     if EZ_Destroyed then return nil, "Library was destroyed" end
     options = options or {}
-    EZ_DetectedLanguage, EZ_DetectedLocale = EZ_DetectClientLanguage()
+    EZ_DetectedLanguage, EZ_RobloxLanguage = EZ_DetectClientLanguage()
     if type(options.ReducedMotion) == "boolean" then EZ:SetReducedMotion(options.ReducedMotion) end
     local sidebarFont = options.SidebarFont
     if typeof(sidebarFont) ~= "EnumItem" or sidebarFont.EnumType ~= Enum.Font then sidebarFont = EZ_Brand.FontSidebar end
