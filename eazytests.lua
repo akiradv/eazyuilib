@@ -1,11 +1,11 @@
 --[[
-    Eazy UI v0.9.104
+    Eazy UI v0.9.105
     Open-source Roblox GUI library with minimal dependencies.
     Join our discord!: https://discord.gg/9VE4PXFDSg
 ]]
 
 local EZ = {}
-EZ.Version = "0.9.104"
+EZ.Version = "0.9.105"
 local EZ_Destroyed = false
 
 local TweenService = game:GetService("TweenService")
@@ -3724,11 +3724,18 @@ local function EZ_ShowLanguagePrompt(language, callback)
     EZ_AddRadius(keepButton, "Theme")
     EZ_AddStroke(keepButton, EZ_Theme.Border)
     local languageName = EZ_LanguageNames[resolved] or resolved
+    local translations = EZ_Languages[resolved]
+    local custom = EZ_CustomTexts[resolved]
+    local function promptText(key)
+        if custom and custom[key] ~= nil then return custom[key] end
+        if translations and translations[key] ~= nil then return translations[key] end
+        return EZ_DefaultLocale[key] or tostring(key or "")
+    end
     local function refreshText()
-        title.Text = EZ_StartupText("LanguageDetectedTitle")
-        message.Text = string.format(EZ_StartupText("LanguageDetectedMessage"), languageName)
-        translateButton.Text = EZ_StartupText("TranslateUI")
-        keepButton.Text = EZ_StartupText("KeepCurrent")
+        title.Text = promptText("LanguageDetectedTitle")
+        message.Text = string.format(promptText("LanguageDetectedMessage"), languageName)
+        translateButton.Text = promptText("TranslateUI")
+        keepButton.Text = promptText("KeepCurrent")
     end
     EZ_Paint(function()
         frame.BackgroundColor3 = EZ_Theme.Background
