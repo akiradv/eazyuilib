@@ -1,11 +1,11 @@
 --[[
-    Eazy UI v0.9.99
+    Eazy UI v0.9.100
     Open-source Roblox GUI library with minimal dependencies.
     Join our discord!: https://discord.gg/9VE4PXFDSg
 ]]
 
 local EZ = {}
-EZ.Version = "0.9.99"
+EZ.Version = "0.9.100"
 local EZ_Destroyed = false
 
 local TweenService = game:GetService("TweenService")
@@ -735,6 +735,28 @@ local function EZ_StartupText(key)
     if EZ_StartupLanguage == EZ_CurrentLanguage and EZ_Locale[key] ~= nil then return EZ_Locale[key] end
     local language = EZ_Languages[EZ_StartupLanguage]
     if language and language[key] ~= nil then return language[key] end
+    return EZ_DefaultLocale[key] or tostring(key or "")
+end
+
+local function EZ_DiscordPromptLanguage()
+    local systemLanguage
+    local serviceOk, service = pcall(function() return game:GetService("LocalizationService") end)
+    if serviceOk and service then
+        local localeOk, locale = pcall(function() return service.SystemLocaleId end)
+        if localeOk then systemLanguage = EZ_ResolveLanguage(locale) end
+    end
+    if systemLanguage and systemLanguage ~= "en" then return systemLanguage end
+    if EZ_DetectedLanguage and EZ_DetectedLanguage ~= "en" then return EZ_DetectedLanguage end
+    return systemLanguage or EZ_DetectedLanguage or "en"
+end
+
+local function EZ_DiscordPromptText(key)
+    local language = EZ_DiscordPromptLanguage()
+    local custom = EZ_CustomTexts[language]
+    if custom and custom[key] ~= nil then return custom[key] end
+    if language == EZ_CurrentLanguage and EZ_Locale[key] ~= nil then return EZ_Locale[key] end
+    local translations = EZ_Languages[language]
+    if translations and translations[key] ~= nil then return translations[key] end
     return EZ_DefaultLocale[key] or tostring(key or "")
 end
 
@@ -2155,17 +2177,17 @@ end
 
 local EZ_DropdownPopup = Instance.new("Frame")
 EZ_DropdownPopup.Name = "EZ_DropdownPopup"
-EZ_DropdownPopup.BackgroundColor3 = EZ_Theme.Card:Lerp(EZ_Theme.Background, 0.25)
+EZ_DropdownPopup.BackgroundColor3 = EZ_Theme.Background
 EZ_DropdownPopup.BorderSizePixel = 0
 EZ_DropdownPopup.ClipsDescendants = true
 EZ_DropdownPopup.Visible = false
 EZ_DropdownPopup.ZIndex = 60
 EZ_DropdownPopup.Parent = EZ_Gui
-EZ_AddStroke(EZ_DropdownPopup, EZ_Theme.BorderHover, 1, EZ_DropdownPopup, function() return EZ_Theme.BorderHover end)
-EZ_AddRadius(EZ_DropdownPopup, 10)
+EZ_AddStroke(EZ_DropdownPopup, EZ_Theme.Border)
+EZ_AddRadius(EZ_DropdownPopup, "Theme")
 EZ_RegTrans(EZ_DropdownPopup)
 EZ_Paint(function()
-    EZ_DropdownPopup.BackgroundColor3 = EZ_Theme.Card:Lerp(EZ_Theme.Background, 0.25)
+    EZ_DropdownPopup.BackgroundColor3 = EZ_Theme.Background
 end)
 
 local EZ_DropdownList = Instance.new("ScrollingFrame")
@@ -2348,7 +2370,7 @@ local function EZ_OpenDropdown(entry)
     end
     entry.refreshTheme = function()
         if searchBox then
-            searchBox.BackgroundColor3 = EZ_Theme.Background
+            searchBox.BackgroundColor3 = EZ_Theme.Card
             searchBox.TextColor3 = EZ_Theme.Text
             searchBox.PlaceholderColor3 = EZ_Theme.TextDim
         end
@@ -2356,8 +2378,7 @@ local function EZ_OpenDropdown(entry)
             local selected = isSelected(data.value)
             data.btn.TextColor3 = selected and EZ_Theme.Accent or EZ_Theme.Text
             data.label.TextColor3 = data.btn.TextColor3
-            data.btn.BackgroundColor3 = selected and EZ_Theme.TabActive or EZ_Theme.CardHover
-            data.btn.BackgroundTransparency = selected and 0.45 or 1
+            data.btn.BackgroundColor3 = EZ_Theme.CardHover
             data.indicator.BackgroundColor3 = EZ_Theme.Accent
             data.indicator.Visible = selected
         end
@@ -2367,8 +2388,7 @@ local function EZ_OpenDropdown(entry)
         local op = Instance.new("TextButton")
         op.LayoutOrder = index
         op.Size = UDim2.new(1, 0, 0, optionHeight)
-        op.BackgroundColor3 = selected and EZ_Theme.TabActive or EZ_Theme.CardHover
-        op.BackgroundTransparency = selected and 0.45 or 1
+        op.BackgroundTransparency = 1
         op.Text = entry.getDisplay(v)
         op.TextTransparency = 1
         op.Font = EZ_Brand.FontBody
@@ -2381,8 +2401,8 @@ local function EZ_OpenDropdown(entry)
         op.Parent = EZ_DropdownList
         local optionLabel = Instance.new("TextLabel")
         optionLabel.Name = "EZ_OptionLabel"
-        optionLabel.Position = UDim2.fromOffset(px(14), 0)
-        optionLabel.Size = UDim2.new(1, -px(28), 1, 0)
+        optionLabel.Position = UDim2.fromOffset(px(12), 0)
+        optionLabel.Size = UDim2.new(1, -px(38), 1, 0)
         optionLabel.BackgroundTransparency = 1
         optionLabel.Text = op.Text
         optionLabel.Font = op.Font
@@ -2394,31 +2414,26 @@ local function EZ_OpenDropdown(entry)
         optionLabel.Parent = op
         local selectedDot = Instance.new("Frame")
         selectedDot.Name = "EZ_SelectedDot"
-        selectedDot.AnchorPoint = Vector2.new(0, 0.5)
-        selectedDot.Position = UDim2.new(0, px(5), 0.5, 0)
-        selectedDot.Size = UDim2.fromOffset(px(3), px(14))
+        selectedDot.AnchorPoint = Vector2.new(0.5, 0.5)
+        selectedDot.Position = UDim2.new(1, -px(14), 0.5, 0)
+        selectedDot.Size = UDim2.fromOffset(px(6), px(6))
         selectedDot.BackgroundColor3 = EZ_Theme.Accent
         selectedDot.BorderSizePixel = 0
         selectedDot.Visible = selected
         selectedDot.ZIndex = 62
         selectedDot.Parent = op
-        EZ_AddRadius(selectedDot, px(2))
+        EZ_AddRadius(selectedDot, px(3))
         table.insert(optionButtons, { btn = op, label = optionLabel, name = tostring(v), value = v, indicator = selectedDot })
         op.MouseEnter:Connect(function()
-            EZ_Animate(op, TweenInfo.new(0.1), { BackgroundTransparency = isSelected(v) and 0.25 or 0.2, BackgroundColor3 = isSelected(v) and EZ_Theme.TabActive or EZ_Theme.CardHover }):Play()
+            EZ_Animate(op, TweenInfo.new(0.1), { BackgroundTransparency = 0, BackgroundColor3 = EZ_Theme.CardHover }):Play()
             if not isSelected(v) then
                 EZ_Animate(op, TweenInfo.new(0.1), { TextColor3 = EZ_Theme.Text }):Play()
                 EZ_Animate(optionLabel, TweenInfo.new(0.1), { TextColor3 = EZ_Theme.Text }):Play()
             end
         end)
         op.MouseLeave:Connect(function()
-            local nowSelected = isSelected(v)
-            local color = nowSelected and EZ_Theme.Accent or EZ_Theme.Text
-            EZ_Animate(op, TweenInfo.new(0.1), {
-                TextColor3 = color,
-                BackgroundColor3 = nowSelected and EZ_Theme.TabActive or EZ_Theme.CardHover,
-                BackgroundTransparency = nowSelected and 0.45 or 1
-            }):Play()
+            local color = isSelected(v) and EZ_Theme.Accent or EZ_Theme.Text
+            EZ_Animate(op, TweenInfo.new(0.1), { TextColor3 = color, BackgroundTransparency = 1 }):Play()
             EZ_Animate(optionLabel, TweenInfo.new(0.1), { TextColor3 = color }):Play()
         end)
         op.Activated:Connect(function()
@@ -3538,7 +3553,7 @@ function EZ_Startup.ShowDiscordPrompt(invite, callback)
     title.Position = UDim2.new(0.5, 0, 0, 76)
     title.AnchorPoint = Vector2.new(0.5, 0)
     title.BackgroundTransparency = 1
-    title.Text = EZ_StartupText("JoinDiscord")
+    title.Text = EZ_DiscordPromptText("JoinDiscord")
     title.Font = EZ_Brand.Font
     title.TextSize = 18
     title.TextColor3 = EZ_Theme.Text
@@ -3550,7 +3565,7 @@ function EZ_Startup.ShowDiscordPrompt(invite, callback)
     sub.Position = UDim2.new(0.5, 0, 0, 108)
     sub.AnchorPoint = Vector2.new(0.5, 0)
     sub.BackgroundTransparency = 1
-    sub.Text = EZ_StartupText("DiscordSubtitle")
+    sub.Text = EZ_DiscordPromptText("DiscordSubtitle")
     sub.Font = EZ_Brand.FontBody
     sub.TextSize = EZ_Visual.DetailText
     sub.TextColor3 = EZ_Theme.TextDim
@@ -3585,7 +3600,7 @@ function EZ_Startup.ShowDiscordPrompt(invite, callback)
     copyBtn.Position = UDim2.new(0, 20, 0, 216)
     copyBtn.BackgroundColor3 = EZ_Theme.Accent
     copyBtn.BorderSizePixel = 0
-    copyBtn.Text = EZ_StartupText("CopyLink")
+    copyBtn.Text = EZ_DiscordPromptText("CopyLink")
     copyBtn.Font = EZ_Brand.FontBody
     copyBtn.TextSize = 14
     copyBtn.TextColor3 = EZ_Theme.Background
@@ -3598,7 +3613,7 @@ function EZ_Startup.ShowDiscordPrompt(invite, callback)
     skipBtn.Position = UDim2.new(0.5, 4, 0, 216)
     skipBtn.BackgroundColor3 = EZ_Theme.Card
     skipBtn.BorderSizePixel = 0
-    skipBtn.Text = EZ_StartupText("Skip")
+    skipBtn.Text = EZ_DiscordPromptText("Skip")
     skipBtn.Font = EZ_Brand.FontBody
     skipBtn.TextSize = 14
     skipBtn.TextColor3 = EZ_Theme.Text
@@ -3606,10 +3621,10 @@ function EZ_Startup.ShowDiscordPrompt(invite, callback)
     skipBtn.Parent = frame
     local showingLink = false
     EZ_BindLocaleRefresh(gui, function()
-        title.Text = EZ_StartupText("JoinDiscord")
-        sub.Text = EZ_StartupText("DiscordSubtitle")
-        skipBtn.Text = EZ_StartupText("Skip")
-        if not showingLink then copyBtn.Text = EZ_StartupText("CopyLink") end
+        title.Text = EZ_DiscordPromptText("JoinDiscord")
+        sub.Text = EZ_DiscordPromptText("DiscordSubtitle")
+        skipBtn.Text = EZ_DiscordPromptText("Skip")
+        if not showingLink then copyBtn.Text = EZ_DiscordPromptText("CopyLink") end
     end)
     local skipSt = EZ_AddStroke(skipBtn, EZ_Theme.Border)
     EZ_AddRadius(skipBtn, "Theme")
@@ -3622,16 +3637,16 @@ function EZ_Startup.ShowDiscordPrompt(invite, callback)
         if setclipboard then setclipboard(link); copied = true
         elseif toclipboard then toclipboard(link); copied = true end
         if copied then
-            copyBtn.Text = EZ_StartupText("Copied")
+            copyBtn.Text = EZ_DiscordPromptText("Copied")
             task.delay(1.5, function()
-                if copyBtn.Parent then copyBtn.Text = EZ_StartupText("CopyLink") end
+                if copyBtn.Parent then copyBtn.Text = EZ_DiscordPromptText("CopyLink") end
             end)
         else
             showingLink = true
             copyBtn.Text = link
             task.delay(3, function()
                 showingLink = false
-                if copyBtn.Parent then copyBtn.Text = EZ_StartupText("CopyLink") end
+                if copyBtn.Parent then copyBtn.Text = EZ_DiscordPromptText("CopyLink") end
             end)
             return
         end
@@ -4035,6 +4050,17 @@ function EZ:Notify(options)
             d = math.clamp(math.ceil(#c / 20), 3, 20)
         end
     end
+    local function styleColor()
+        if style == "success" then return EZ_Theme.Success end
+        if style == "warning" then return EZ_Theme.Warning end
+        if style == "error" then return EZ_Theme.Error end
+        return EZ_Theme.Info
+    end
+    local function borderColor()
+        local base, tint = EZ_Theme.Border, styleColor()
+        return Color3.new((base.R + tint.R) * 0.5, (base.G + tint.G) * 0.5, (base.B + tint.B) * 0.5)
+    end
+
     local function render()
         if EZ_Destroyed then return end
         local destroyNotify, entry
@@ -4046,13 +4072,13 @@ function EZ:Notify(options)
         holder.Parent = EZ_Notify.Container
         local card = Instance.new("Frame")
         card.Name = "EZ_NotificationCard"
-        card.BackgroundColor3 = EZ_Theme.Card:Lerp(EZ_Theme.Background, 0.12)
+        card.BackgroundColor3 = EZ_Theme.Card
         card.BorderSizePixel = 0
-        card.ClipsDescendants = true
         card.Parent = holder
-        EZ_AddRadius(card, 12, holder)
+        EZ_AddStroke(card, nil, nil, holder, borderColor)
+        EZ_AddRadius(card, "Window", holder)
         EZ_RegTrans(card)
-        EZ_Paint(function() card.BackgroundColor3 = EZ_Theme.Card:Lerp(EZ_Theme.Background, 0.12) end, holder)
+        EZ_Paint(function() card.BackgroundColor3 = EZ_Theme.Card end, holder)
         local tl = Instance.new("TextLabel")
         tl.Name = "EZ_NotificationTitle"
         tl.Position = UDim2.fromOffset(16, 13)
@@ -4116,9 +4142,11 @@ function EZ:Notify(options)
             inputBox.TextXAlignment = Enum.TextXAlignment.Left
             inputBox.ClearTextOnFocus = false
             inputBox.Parent = card
+            local ibst = EZ_AddStroke(inputBox, EZ_Theme.Border, nil, holder)
             EZ_AddRadius(inputBox, 5)
             local ibpad = Instance.new("UIPadding")
             ibpad.PaddingLeft = UDim.new(0, 8); ibpad.PaddingRight = UDim.new(0, 8); ibpad.Parent = inputBox
+            inputBox.Focused:Connect(function() ibst.Color = EZ_Theme.BorderHover end)
             local function submitInput()
                 if EZ_Destroyed or not entry or entry.closed or entry.inputRunning then return end
                 entry.inputRunning = true
@@ -4128,6 +4156,7 @@ function EZ:Notify(options)
             end
             inputBox.FocusLost:Connect(function(enter)
                 if EZ_Destroyed then return end
+                ibst.Color = EZ_Theme.Border
                 if enter then submitInput() end
             end)
             submit = Instance.new("TextButton")
@@ -4140,6 +4169,7 @@ function EZ:Notify(options)
             submit.TextColor3 = EZ_Theme.Text
             submit.AutoButtonColor = false
             submit.Parent = card
+            EZ_AddStroke(submit, EZ_Theme.Border, nil, holder)
             EZ_AddRadius(submit, 5)
             EZ_Paint(function()
                 submit.BackgroundColor3 = EZ_Theme.Background
@@ -4178,10 +4208,11 @@ function EZ:Notify(options)
                 else
                     EZ_BindText(btn, "Text", btnData.Title or "", holder)
                 end
+                local bst = EZ_AddStroke(btn, EZ_Theme.Border, nil, holder)
                 EZ_AddRadius(btn, 5)
                 EZ_Paint(function() btn.BackgroundColor3 = EZ_Theme.Background; btn.TextColor3 = EZ_Theme.Text end, holder)
-                btn.MouseEnter:Connect(function() EZ_Animate(btn, EZ_Ease.Fast, { BackgroundColor3 = EZ_Theme.CardHover }):Play() end)
-                btn.MouseLeave:Connect(function() EZ_Animate(btn, EZ_Ease.Fast, { BackgroundColor3 = EZ_Theme.Background }):Play() end)
+                btn.MouseEnter:Connect(function() EZ_Animate(bst, EZ_Ease.Fast, { Color = EZ_Theme.BorderHover }):Play() end)
+                btn.MouseLeave:Connect(function() EZ_Animate(bst, EZ_Ease.Fast, { Color = EZ_Theme.Border }):Play() end)
                 btn.Activated:Connect(function()
                     if EZ_Destroyed or not entry or entry.closed or entry.actionRunning then return end
                     entry.actionRunning = true
@@ -4191,7 +4222,18 @@ function EZ:Notify(options)
             end
         end
 
-        local timeoutTask
+        local timer, timeoutTask, timerTween
+        if d > 0 and not hasInput then
+            timer = Instance.new("Frame")
+            timer.Size = UDim2.new(1, -32, 0, 2)
+            timer.Position = UDim2.new(0, 16, 1, -7)
+            timer.BackgroundColor3 = styleColor()
+            timer.BackgroundTransparency = 0.5
+            timer.BorderSizePixel = 0
+            timer.Parent = card
+            EZ_AddRadius(timer, 1)
+            EZ_Paint(function() timer.BackgroundColor3 = styleColor() end, holder)
+        end
         entry = { holder = holder, card = card }
         entry.resize = function(width)
             if not holder.Parent then return end
@@ -4209,6 +4251,7 @@ function EZ:Notify(options)
             if inputBox then inputBox.Position = UDim2.fromOffset(16, controlsY) end
             if submit then submit.Position = UDim2.new(1, -88, 0, controlsY) end
             if btnRow then btnRow.Position = UDim2.fromOffset(16, controlsY) end
+            if timer then timer.Visible = not (automaticDuration and metrics.contentHeight > metrics.visibleHeight) end
         end
         EZ_BindLocaleRefresh(holder, function()
             updateText()
@@ -4226,6 +4269,7 @@ function EZ:Notify(options)
             closeReason = closeReason or reason or "Closed"
             local ok, err = pcall(function()
                 if timeoutTask then pcall(task.cancel, timeoutTask); timeoutTask = nil end
+                if timerTween then pcall(function() timerTween:Cancel() end); timerTween = nil end
                 EZ_ClearTextBindings(holder)
                 for i, e in ipairs(EZ_Notify.Visible) do
                     if e == entry then table.remove(EZ_Notify.Visible, i); break end
@@ -4261,6 +4305,10 @@ function EZ:Notify(options)
         entry.destroy = destroyNotify
         holder.Size = UDim2.fromOffset(0, entry.height)
         EZ_Animate(holder, TweenInfo.new(0.22, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Size = UDim2.fromOffset(EZ_NOTIFY_WIDTH, entry.height) }):Play()
+        if timer then
+            timerTween = TweenService:Create(timer, TweenInfo.new(d, Enum.EasingStyle.Linear), { Size = UDim2.new(0, 0, 0, 2) })
+            timerTween:Play()
+        end
         if d > 0 and not hasInput then
             timeoutTask = task.delay(d, function()
                 timeoutTask = nil
