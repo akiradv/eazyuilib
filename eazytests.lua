@@ -1804,12 +1804,14 @@ local EZ_Visual = {
     RowHeight = 54,
     ControlText = 14,
     DetailText = 12,
-    SectionHeight = 38,
+    SectionHeight = 44,
     SectionPadding = 4,
-    SectionTitleText = 12,
+    SectionTitleText = 13,
 }
 local EZ_TITLEBAR_HEIGHT = 54
 local EZ_NOTIFY_WIDTH = 300
+local EZ_NOTIFY_TITLE_TEXT = 15
+local EZ_NOTIFY_BODY_TEXT = 13
 local EZ_ConfigFolder = "EazyUI_Configs"
 
 local function EZ_KeyFilePath(configId)
@@ -3939,9 +3941,9 @@ end
 
 function EZ_Notify.Metrics(title, content, hasInput, hasButtons, width, available)
     available = math.max(1, available)
-    local titleHeight = math.min(42, math.max(16, EZ_Notify.TextHeight(title, EZ_Visual.ControlText, width - 72, EZ_Brand.FontMedium)))
+    local titleHeight = math.min(42, math.max(16, EZ_Notify.TextHeight(title, EZ_NOTIFY_TITLE_TEXT, width - 72, EZ_Brand.FontMedium)))
     local contentY = math.max(36, 13 + titleHeight + 4)
-    local contentHeight = math.max(18, EZ_Notify.TextHeight(content, EZ_Visual.DetailText, width - 40))
+    local contentHeight = math.max(18, EZ_Notify.TextHeight(content, EZ_NOTIFY_BODY_TEXT, width - 40))
     local extra = hasInput and 56 or (hasButtons and 54 or 14)
     local visibleHeight = math.min(contentHeight, math.max(1, available - contentY - extra))
     return {
@@ -4059,7 +4061,7 @@ function EZ:Notify(options)
         tl.BackgroundTransparency = 1
         tl.Text = t
         tl.Font = EZ_Brand.FontMedium
-        tl.TextSize = EZ_Visual.ControlText
+        tl.TextSize = EZ_NOTIFY_TITLE_TEXT
         tl.TextColor3 = EZ_Theme.Text
         tl.TextXAlignment = Enum.TextXAlignment.Left
         tl.TextYAlignment = Enum.TextYAlignment.Top
@@ -4093,13 +4095,13 @@ function EZ:Notify(options)
         cl.BackgroundTransparency = 1
         cl.Text = c
         cl.Font = EZ_Brand.FontBody
-        cl.TextSize = EZ_Visual.DetailText
-        cl.TextColor3 = EZ_Theme.TextDim
+        cl.TextSize = EZ_NOTIFY_BODY_TEXT
+        cl.TextColor3 = EZ_Theme.Text
         cl.TextXAlignment = Enum.TextXAlignment.Left
         cl.TextYAlignment = Enum.TextYAlignment.Top
         cl.TextWrapped = true
         cl.Parent = scroll
-        EZ_Paint(function() cl.TextColor3 = EZ_Theme.TextDim; scroll.ScrollBarImageColor3 = EZ_Theme.BorderHover end, holder)
+        EZ_Paint(function() cl.TextColor3 = EZ_Theme.Text; scroll.ScrollBarImageColor3 = EZ_Theme.BorderHover end, holder)
 
         local inputBox, submit, btnRow
         if hasInput then
@@ -4848,18 +4850,8 @@ function EZ:CreateWindow(options)
         mobileTabTitle.Visible = false
         mobileTabTitle.Parent = titlebar
 
-        local mobileTitleDivider = Instance.new("Frame")
-        mobileTitleDivider.Name = "EZ_CompactTitleDivider"
-        mobileTitleDivider.Size = UDim2.fromOffset(1, 20)
-        mobileTitleDivider.BackgroundColor3 = EZ_Theme.Border
-        mobileTitleDivider.BorderSizePixel = 0
-        mobileTitleDivider.Active = false
-        mobileTitleDivider.Visible = false
-        mobileTitleDivider.Parent = titlebar
-        EZ_RegTrans(mobileTitleDivider, 1)
         EZ_Paint(function()
             mobileTabTitle.TextColor3 = EZ_Theme.Text
-            mobileTitleDivider.BackgroundColor3 = EZ_Theme.Border
         end, titlebar)
 
         local function updateTitleVersion()
@@ -4885,7 +4877,6 @@ function EZ:CreateWindow(options)
             titleVersion.Size = UDim2.fromOffset(58, 22)
             titleVersion.TextXAlignment = Enum.TextXAlignment.Center
             titleVersion.Visible = showVersion
-            mobileTitleDivider.Visible = false
             mobileTabTitle.Visible = false
         end
         EZ_BindLocaleRefresh(slabel, updateTitleVersion)
@@ -7306,7 +7297,6 @@ function EZ:CreateWindow(options)
                 slot.BorderSizePixel = 0
                 EZ_LayoutChild(sectionRow.left, slot, true)
                 EZ_AddRadius(slot, 12)
-                EZ_AddStroke(slot, EZ_Theme.Border)
                 EZ_RegTrans(slot, EZ_TransparencyStrength)
                 EZ_Paint(function() slot.BackgroundColor3 = EZ_Theme.Card end, slot)
                 local layout = Instance.new("UIListLayout")
@@ -7348,7 +7338,7 @@ function EZ:CreateWindow(options)
                 holder.BorderSizePixel = 0
                 EZ_AddRadius(holder, "Theme")
                 local function updateSectionLayout(compact)
-                    local height = compact and (EZ_Window._layoutAutoScale or 1) >= 1 and 40 or EZ_Visual.SectionHeight
+                    local height = compact and (EZ_Window._layoutAutoScale or 1) >= 1 and 48 or EZ_Visual.SectionHeight
                     if holder.Size.Y.Offset ~= height then holder.Size = UDim2.new(1, 0, 0, height) end
                 end
                 registerResponsive(data, updateSectionLayout)
@@ -7362,12 +7352,12 @@ function EZ:CreateWindow(options)
                 t.Text = EZ_TranslateText(o.Title)
                 t.Font = EZ_Brand.FontMedium
                 t.TextSize = EZ_Visual.SectionTitleText
-                t.TextColor3 = EZ_Theme.TextDim:Lerp(EZ_Theme.Text, 0.55)
+                t.TextColor3 = EZ_Theme.Text
                 t.TextXAlignment = Enum.TextXAlignment.Left
                 t.TextTruncate = Enum.TextTruncate.AtEnd
                 t.Parent = holder
 
-                local chev = EZ_CreateIcon(holder, "chevron-down", 13)
+                local chev = EZ_CreateIcon(holder, "chevron-down", 14)
                 if chev then
                     chev.AnchorPoint = Vector2.new(1, 0.5)
                     chev.Position = UDim2.new(1, -14, 0.5, 0)
@@ -7376,7 +7366,7 @@ function EZ:CreateWindow(options)
                 EZ_Paint(function()
                     holder.BackgroundColor3 = EZ_Theme.CardHover
                     holder.BackgroundTransparency = headerHovering and (0.86 + EZ_GlobalTransparency * 0.12) or 1
-                    t.TextColor3 = headerHovering and EZ_Theme.Text or EZ_Theme.TextDim:Lerp(EZ_Theme.Text, 0.55)
+                    t.TextColor3 = EZ_Theme.Text
                     if chev then chev.ImageColor3 = headerHovering and EZ_Theme.Text or EZ_Theme.TextDim end
                 end, holder)
                 local body = Instance.new("Frame")
