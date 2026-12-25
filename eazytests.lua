@@ -1,11 +1,11 @@
 --[[
-    Eazy UI v0.9.96
+    Eazy UI v0.9.97
     Open-source Roblox GUI library with minimal dependencies.
     Join our discord!: https://discord.gg/9VE4PXFDSg
 ]]
 
 local EZ = {}
-EZ.Version = "0.9.96"
+EZ.Version = "0.9.97"
 local EZ_Destroyed = false
 
 local TweenService = game:GetService("TweenService")
@@ -924,14 +924,14 @@ EZ:SetLanguage("pt-BR")
 
 local EZ_Themes = {
     Default = {
-        Background = EZ_C(16, 17, 20),
-        Card = EZ_C(26, 27, 31),
-        CardHover = EZ_C(40, 41, 46),
-        Border = EZ_C(70, 72, 79),
-        BorderHover = EZ_C(89, 91, 99),
-        TabActive = EZ_C(52, 53, 58),
-        Text = EZ_C(242, 243, 245),
-        TextDim = EZ_C(168, 170, 178),
+        Background = EZ_C(11, 13, 18),
+        Card = EZ_C(18, 21, 29),
+        CardHover = EZ_C(28, 33, 45),
+        Border = EZ_C(46, 53, 70),
+        BorderHover = EZ_C(72, 83, 108),
+        TabActive = EZ_C(35, 42, 58),
+        Text = EZ_C(243, 245, 249),
+        TextDim = EZ_C(156, 166, 184),
         Accent = EZ_C(232, 234, 238),
         AccentDim = EZ_C(177, 180, 188),
         Success = EZ_C(115, 200, 150),
@@ -939,7 +939,7 @@ local EZ_Themes = {
         Error = EZ_C(230, 95, 95),
         Info = EZ_C(186, 200, 224),
         Radius = 10,
-        RadiusWindow = 16,
+        RadiusWindow = 18,
     },
     Purple = {
         Background = EZ_C(10, 11, 16),
@@ -1749,12 +1749,12 @@ end
 
 local EZ_Visual = {
     RowInset = 16,
-    RowHeight = 52,
+    RowHeight = 54,
     ControlText = 14,
     DetailText = 12,
-    SectionHeight = 50,
-    SectionPadding = 10,
-    SectionTitleText = 13,
+    SectionHeight = 38,
+    SectionPadding = 4,
+    SectionTitleText = 12,
 }
 local EZ_TITLEBAR_HEIGHT = 54
 local EZ_NOTIFY_WIDTH = 300
@@ -2103,17 +2103,17 @@ end
 
 local EZ_DropdownPopup = Instance.new("Frame")
 EZ_DropdownPopup.Name = "EZ_DropdownPopup"
-EZ_DropdownPopup.BackgroundColor3 = EZ_Theme.Background
+EZ_DropdownPopup.BackgroundColor3 = EZ_Theme.Card:Lerp(EZ_Theme.Background, 0.25)
 EZ_DropdownPopup.BorderSizePixel = 0
 EZ_DropdownPopup.ClipsDescendants = true
 EZ_DropdownPopup.Visible = false
 EZ_DropdownPopup.ZIndex = 60
 EZ_DropdownPopup.Parent = EZ_Gui
-EZ_AddStroke(EZ_DropdownPopup, EZ_Theme.Border)
-EZ_AddRadius(EZ_DropdownPopup, "Theme")
+EZ_AddStroke(EZ_DropdownPopup, EZ_Theme.BorderHover, 1, EZ_DropdownPopup, function() return EZ_Theme.BorderHover end)
+EZ_AddRadius(EZ_DropdownPopup, 10)
 EZ_RegTrans(EZ_DropdownPopup)
 EZ_Paint(function()
-    EZ_DropdownPopup.BackgroundColor3 = EZ_Theme.Background
+    EZ_DropdownPopup.BackgroundColor3 = EZ_Theme.Card:Lerp(EZ_Theme.Background, 0.25)
 end)
 
 local EZ_DropdownList = Instance.new("ScrollingFrame")
@@ -2296,7 +2296,7 @@ local function EZ_OpenDropdown(entry)
     end
     entry.refreshTheme = function()
         if searchBox then
-            searchBox.BackgroundColor3 = EZ_Theme.Card
+            searchBox.BackgroundColor3 = EZ_Theme.Background
             searchBox.TextColor3 = EZ_Theme.Text
             searchBox.PlaceholderColor3 = EZ_Theme.TextDim
         end
@@ -2304,21 +2304,24 @@ local function EZ_OpenDropdown(entry)
             local selected = isSelected(data.value)
             data.btn.TextColor3 = selected and EZ_Theme.Accent or EZ_Theme.Text
             data.label.TextColor3 = data.btn.TextColor3
-            data.btn.BackgroundColor3 = EZ_Theme.CardHover
+            data.btn.BackgroundColor3 = selected and EZ_Theme.TabActive or EZ_Theme.CardHover
+            data.btn.BackgroundTransparency = selected and 0.45 or 1
             data.indicator.BackgroundColor3 = EZ_Theme.Accent
             data.indicator.Visible = selected
         end
     end
     for index, v in ipairs(values) do
+        local selected = isSelected(v)
         local op = Instance.new("TextButton")
         op.LayoutOrder = index
         op.Size = UDim2.new(1, 0, 0, optionHeight)
-        op.BackgroundTransparency = 1
+        op.BackgroundColor3 = selected and EZ_Theme.TabActive or EZ_Theme.CardHover
+        op.BackgroundTransparency = selected and 0.45 or 1
         op.Text = entry.getDisplay(v)
         op.TextTransparency = 1
         op.Font = EZ_Brand.FontBody
         op.TextSize = px(13)
-        op.TextColor3 = isSelected(v) and EZ_Theme.Accent or EZ_Theme.Text
+        op.TextColor3 = selected and EZ_Theme.Accent or EZ_Theme.Text
         op.TextXAlignment = Enum.TextXAlignment.Left
         op.TextTruncate = Enum.TextTruncate.AtEnd
         op.AutoButtonColor = false
@@ -2326,8 +2329,8 @@ local function EZ_OpenDropdown(entry)
         op.Parent = EZ_DropdownList
         local optionLabel = Instance.new("TextLabel")
         optionLabel.Name = "EZ_OptionLabel"
-        optionLabel.Position = UDim2.fromOffset(px(12), 0)
-        optionLabel.Size = UDim2.new(1, -px(38), 1, 0)
+        optionLabel.Position = UDim2.fromOffset(px(14), 0)
+        optionLabel.Size = UDim2.new(1, -px(28), 1, 0)
         optionLabel.BackgroundTransparency = 1
         optionLabel.Text = op.Text
         optionLabel.Font = op.Font
@@ -2339,26 +2342,31 @@ local function EZ_OpenDropdown(entry)
         optionLabel.Parent = op
         local selectedDot = Instance.new("Frame")
         selectedDot.Name = "EZ_SelectedDot"
-        selectedDot.AnchorPoint = Vector2.new(0.5, 0.5)
-        selectedDot.Position = UDim2.new(1, -px(14), 0.5, 0)
-        selectedDot.Size = UDim2.fromOffset(px(6), px(6))
+        selectedDot.AnchorPoint = Vector2.new(0, 0.5)
+        selectedDot.Position = UDim2.new(0, px(5), 0.5, 0)
+        selectedDot.Size = UDim2.fromOffset(px(3), px(14))
         selectedDot.BackgroundColor3 = EZ_Theme.Accent
         selectedDot.BorderSizePixel = 0
-        selectedDot.Visible = isSelected(v)
+        selectedDot.Visible = selected
         selectedDot.ZIndex = 62
         selectedDot.Parent = op
-        EZ_AddRadius(selectedDot, px(3))
+        EZ_AddRadius(selectedDot, px(2))
         table.insert(optionButtons, { btn = op, label = optionLabel, name = tostring(v), value = v, indicator = selectedDot })
         op.MouseEnter:Connect(function()
-            EZ_Animate(op, TweenInfo.new(0.1), { BackgroundTransparency = 0, BackgroundColor3 = EZ_Theme.CardHover }):Play()
+            EZ_Animate(op, TweenInfo.new(0.1), { BackgroundTransparency = isSelected(v) and 0.25 or 0.2, BackgroundColor3 = isSelected(v) and EZ_Theme.TabActive or EZ_Theme.CardHover }):Play()
             if not isSelected(v) then
                 EZ_Animate(op, TweenInfo.new(0.1), { TextColor3 = EZ_Theme.Text }):Play()
                 EZ_Animate(optionLabel, TweenInfo.new(0.1), { TextColor3 = EZ_Theme.Text }):Play()
             end
         end)
         op.MouseLeave:Connect(function()
-            local color = isSelected(v) and EZ_Theme.Accent or EZ_Theme.Text
-            EZ_Animate(op, TweenInfo.new(0.1), { TextColor3 = color, BackgroundTransparency = 1 }):Play()
+            local nowSelected = isSelected(v)
+            local color = nowSelected and EZ_Theme.Accent or EZ_Theme.Text
+            EZ_Animate(op, TweenInfo.new(0.1), {
+                TextColor3 = color,
+                BackgroundColor3 = nowSelected and EZ_Theme.TabActive or EZ_Theme.CardHover,
+                BackgroundTransparency = nowSelected and 0.45 or 1
+            }):Play()
             EZ_Animate(optionLabel, TweenInfo.new(0.1), { TextColor3 = color }):Play()
         end)
         op.Activated:Connect(function()
@@ -3082,7 +3090,7 @@ local function EZ_NewRow(page, height, element, useHitbox)
     divider.Position = UDim2.new(0, EZ_Visual.RowInset, 1, -1)
     divider.Size = UDim2.new(1, -2 * EZ_Visual.RowInset, 0, 1)
     divider.BackgroundColor3 = EZ_Theme.Border
-    divider.BackgroundTransparency = 0.72
+    divider.BackgroundTransparency = 0.86
     divider.BorderSizePixel = 0
     divider.Image = ""
     divider.Active = false
@@ -3107,7 +3115,7 @@ local function EZ_NewRow(page, height, element, useHitbox)
     local function setHover(value)
         hovering = value and not (element and element.Disabled)
         if hoverTween then pcall(function() hoverTween:Cancel() end) end
-        hoverTween = EZ_Animate(row, EZ_Ease.Fast, { BackgroundTransparency = hovering and (0.72 + EZ_GlobalTransparency * 0.2) or 1 })
+        hoverTween = EZ_Animate(row, EZ_Ease.Fast, { BackgroundTransparency = hovering and (0.68 + EZ_GlobalTransparency * 0.2) or 1 })
         hoverTween:Play()
     end
     if element then
@@ -3120,7 +3128,7 @@ local function EZ_NewRow(page, height, element, useHitbox)
     EZ_Paint(function()
         if hoverTween then pcall(function() hoverTween:Cancel() end); hoverTween = nil end
         row.BackgroundColor3 = EZ_Theme.CardHover
-        row.BackgroundTransparency = hovering and not (element and element.Disabled) and (0.72 + EZ_GlobalTransparency * 0.2) or 1
+        row.BackgroundTransparency = hovering and not (element and element.Disabled) and (0.68 + EZ_GlobalTransparency * 0.2) or 1
         divider.BackgroundColor3 = EZ_Theme.Border
     end, element)
     EZ_Connect(hoverTarget, hoverTarget.MouseEnter, function() setHover(true) end)
@@ -3909,13 +3917,26 @@ function EZ:Notify(options)
         holder.Parent = EZ_Notify.Container
         local card = Instance.new("Frame")
         card.Name = "EZ_NotificationCard"
-        card.BackgroundColor3 = EZ_Theme.Card
+        card.BackgroundColor3 = EZ_Theme.Card:Lerp(EZ_Theme.Background, 0.12)
         card.BorderSizePixel = 0
+        card.ClipsDescendants = true
         card.Parent = holder
         EZ_AddStroke(card, nil, nil, holder, borderColor)
-        EZ_AddRadius(card, "Window", holder)
+        EZ_AddRadius(card, 12, holder)
         EZ_RegTrans(card)
-        EZ_Paint(function() card.BackgroundColor3 = EZ_Theme.Card end, holder)
+        local stripe = Instance.new("Frame")
+        stripe.Name = "EZ_NotifyStripe"
+        stripe.Position = UDim2.fromOffset(6, 12)
+        stripe.Size = UDim2.new(0, 3, 1, -24)
+        stripe.BackgroundColor3 = styleColor()
+        stripe.BorderSizePixel = 0
+        stripe.Active = false
+        stripe.Parent = card
+        EZ_AddRadius(stripe, 2)
+        EZ_Paint(function()
+            card.BackgroundColor3 = EZ_Theme.Card:Lerp(EZ_Theme.Background, 0.12)
+            stripe.BackgroundColor3 = styleColor()
+        end, holder)
         local tl = Instance.new("TextLabel")
         tl.Name = "EZ_NotificationTitle"
         tl.Position = UDim2.fromOffset(16, 13)
@@ -4497,7 +4518,7 @@ function EZ:CreateWindow(options)
             frame:SetAttribute("EZ_Moved", true)
         end
         frame.BackgroundTransparency = 1
-        EZ_AddStroke(frame, EZ_Theme.Border)
+        EZ_AddStroke(frame, EZ_Theme.BorderHover, 1.2, frame, function() return EZ_Theme.BorderHover end)
         EZ_AddRadius(frame, "Window")
         EZ_Paint(function() frame.BackgroundColor3 = EZ_Theme.Background end)
 
@@ -4506,6 +4527,20 @@ function EZ:CreateWindow(options)
         titleSurface.Size = UDim2.new(1, 0, 0, EZ_TITLEBAR_HEIGHT)
         titleSurface.BorderSizePixel = 0
         titleSurface.Parent = frame
+        local titleGradient = Instance.new("UIGradient")
+        titleGradient.Name = "EZ_TitleSurfaceGradient"
+        titleGradient.Rotation = 0
+        titleGradient.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(238, 241, 248))
+        titleGradient.Parent = titleSurface
+        local topHighlight = Instance.new("Frame")
+        topHighlight.Name = "EZ_TopHighlight"
+        topHighlight.Position = UDim2.fromOffset(18, 0)
+        topHighlight.Size = UDim2.new(1, -36, 0, 1)
+        topHighlight.BackgroundColor3 = EZ_Theme.Text
+        topHighlight.BackgroundTransparency = 0.88
+        topHighlight.BorderSizePixel = 0
+        topHighlight.Active = false
+        topHighlight.Parent = titleSurface
         local contentSurface = Instance.new("Frame")
         contentSurface.Name = "EZ_ContentSurface"
         contentSurface.Position = UDim2.fromOffset(0, EZ_TITLEBAR_HEIGHT)
@@ -4515,14 +4550,16 @@ function EZ:CreateWindow(options)
         local windowGradient = Instance.new("UIGradient")
         windowGradient.Name = "EZ_WindowGlassGradient"
         windowGradient.Rotation = 90
-        windowGradient.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.new(0.96, 0.96, 0.96))
+        windowGradient.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(224, 228, 238))
         windowGradient.Parent = contentSurface
         local function paintWindowGlass()
             local transparency = math.clamp(EZ_GlobalTransparency * EZ_TransparencyStrength, 0, 0.9)
-            titleSurface.BackgroundColor3 = EZ_Theme.Background:Lerp(EZ_Theme.Card, 0.65)
-            contentSurface.BackgroundColor3 = EZ_Theme.Background:Lerp(EZ_Theme.Text, 0.035)
+            titleSurface.BackgroundColor3 = EZ_Theme.Background:Lerp(EZ_Theme.Card, 0.52)
+            contentSurface.BackgroundColor3 = EZ_Theme.Background:Lerp(EZ_Theme.Text, 0.02)
             titleSurface.BackgroundTransparency = transparency
             contentSurface.BackgroundTransparency = transparency
+            topHighlight.BackgroundColor3 = EZ_Theme.Text
+            topHighlight.BackgroundTransparency = math.clamp(0.88 + EZ_GlobalTransparency * 0.1, 0, 1)
             if frame:GetAttribute("EZ_ShrinkBusy") then frame.BackgroundTransparency = transparency end
         end
         paintWindowGlass()
@@ -4642,11 +4679,27 @@ function EZ:CreateWindow(options)
         EZ_RegTrans(tline, 1)
         EZ_Paint(function() tline.BackgroundColor3 = EZ_Theme.Border end)
 
+        local titleBadge = Instance.new("Frame")
+        titleBadge.Name = "EZ_TitleBadge"
+        titleBadge.Position = UDim2.fromOffset(14, math.floor((EZ_TITLEBAR_HEIGHT - 30) / 2))
+        titleBadge.Size = UDim2.fromOffset(30, 30)
+        titleBadge.BackgroundColor3 = EZ_Theme.CardHover
+        titleBadge.BorderSizePixel = 0
+        titleBadge.Active = false
+        titleBadge.Parent = titlebar
+        EZ_AddRadius(titleBadge, 8)
+        EZ_AddStroke(titleBadge, EZ_Theme.Border)
+        EZ_RegTrans(titleBadge, 0.35)
+        local titleLogo = EZ_CreateLogo(titleBadge, 16, function() return EZ_Theme.Accent end)
+        titleLogo.AnchorPoint = Vector2.new(0.5, 0.5)
+        titleLogo.Position = UDim2.fromScale(0.5, 0.5)
+        EZ_Paint(function() titleBadge.BackgroundColor3 = EZ_Theme.CardHover end, titleBadge)
+
         local tholder = Instance.new("Frame")
         tholder.BackgroundTransparency = 1
         tholder.ClipsDescendants = true
-        tholder.Position = UDim2.fromOffset(16, 0)
-        tholder.Size = UDim2.new(0.4, -16, 1, 0)
+        tholder.Position = UDim2.fromOffset(54, 0)
+        tholder.Size = UDim2.new(0.4, -54, 1, 0)
         tholder.Parent = titlebar
 
         local tlabel = Instance.new("TextLabel")
@@ -4654,7 +4707,7 @@ function EZ:CreateWindow(options)
         tlabel.Position = UDim2.fromOffset(0, 7)
         tlabel.Size = UDim2.new(1, 0, 0, 20)
         tlabel.Text = EZ_TranslateText(EZ_Name)
-        tlabel.Font = EZ_Brand.FontMedium
+        tlabel.Font = EZ_Brand.Font
         tlabel.TextSize = 15
         tlabel.TextColor3 = EZ_Theme.Text
         tlabel.TextXAlignment = Enum.TextXAlignment.Left
@@ -4665,12 +4718,12 @@ function EZ:CreateWindow(options)
 
         local slabel = Instance.new("TextLabel")
         slabel.Name = "EZ_TitleSubtitle"
-        slabel.Position = UDim2.fromOffset(16, 29)
-        slabel.Size = UDim2.new(0.4, -16, 0, 15)
+        slabel.Position = UDim2.fromOffset(54, 29)
+        slabel.Size = UDim2.new(0.4, -54, 0, 15)
         slabel.BackgroundTransparency = 1
         slabel.Text = EZ_TranslateText(EZ_SubTitle)
         slabel.Font = EZ_Brand.FontBody
-        slabel.TextSize = 12
+        slabel.TextSize = 11
         slabel.TextColor3 = EZ_Theme.TextDim
         slabel.TextXAlignment = Enum.TextXAlignment.Left
         slabel.TextTruncate = Enum.TextTruncate.AtEnd
@@ -4680,16 +4733,22 @@ function EZ:CreateWindow(options)
 
         local titleVersion = Instance.new("TextLabel")
         titleVersion.Name = "EZ_TitleVersion"
-        titleVersion.Position = UDim2.new(1, -140, 0.5, -10)
-        titleVersion.Size = UDim2.fromOffset(52, 20)
-        titleVersion.BackgroundTransparency = 1
+        titleVersion.Position = UDim2.new(1, -148, 0.5, -11)
+        titleVersion.Size = UDim2.fromOffset(58, 22)
+        titleVersion.BackgroundColor3 = EZ_Theme.CardHover
+        titleVersion.BackgroundTransparency = 0.25
         titleVersion.BorderSizePixel = 0
         titleVersion.Text = "v" .. EZ.Version
         titleVersion.Font = EZ_Brand.FontMono
         titleVersion.TextSize = 10
         titleVersion.TextColor3 = EZ_Theme.TextDim
         titleVersion.Parent = titlebar
-        EZ_Paint(function() titleVersion.TextColor3 = EZ_Theme.TextDim end, titleVersion)
+        EZ_AddRadius(titleVersion, 99)
+        EZ_AddStroke(titleVersion, EZ_Theme.Border)
+        EZ_Paint(function()
+            titleVersion.BackgroundColor3 = EZ_Theme.CardHover
+            titleVersion.TextColor3 = EZ_Theme.TextDim
+        end, titleVersion)
         local mobileTabTitle = Instance.new("TextLabel")
         mobileTabTitle.Name = "EZ_CompactTabTitle"
         mobileTabTitle.BackgroundTransparency = 1
@@ -4722,20 +4781,23 @@ function EZ:CreateWindow(options)
             local shrinking = EZ_Window.Minimized and EZ_Window.MinimizeMode == "shrink"
             local controlsWidth = searchEnabled and 94 or 50
             local showVersion = width >= 420 and not shrinking
-            local right = math.max(16, width - controlsWidth - (showVersion and 64 or 0))
-            local available = math.max(0, right - 16)
+            local showBadge = width >= 220
+            local left = showBadge and 54 or 16
+            local right = math.max(left, width - controlsWidth - (showVersion and 70 or 0))
+            local available = math.max(0, right - left)
             local showSubtitle = width >= 220 and EZ_TranslateText(EZ_SubTitle) ~= "" and not shrinking
-            tholder.Position = UDim2.fromOffset(16, 0)
+            titleBadge.Visible = showBadge
+            tholder.Position = UDim2.fromOffset(left, 0)
             tholder.Size = UDim2.fromOffset(available, EZ_TITLEBAR_HEIGHT)
             tlabel.Position = UDim2.fromOffset(0, showSubtitle and 7 or 0)
             tlabel.Size = showSubtitle and UDim2.new(1, 0, 0, 20) or UDim2.fromScale(1, 1)
-            slabel.Position = UDim2.fromOffset(16, 29)
+            slabel.Position = UDim2.fromOffset(left, 29)
             slabel.Size = UDim2.fromOffset(available, 15)
             slabel.Visible = showSubtitle
             titleVersion.AnchorPoint = Vector2.new(1, 0.5)
-            titleVersion.Position = UDim2.new(1, -(controlsWidth + 8), 0.5, 0)
-            titleVersion.Size = UDim2.fromOffset(52, 18)
-            titleVersion.TextXAlignment = Enum.TextXAlignment.Right
+            titleVersion.Position = UDim2.new(1, -(controlsWidth + 10), 0.5, 0)
+            titleVersion.Size = UDim2.fromOffset(58, 22)
+            titleVersion.TextXAlignment = Enum.TextXAlignment.Center
             titleVersion.Visible = showVersion
             mobileTitleDivider.Visible = false
             mobileTabTitle.Visible = false
@@ -4747,11 +4809,12 @@ function EZ:CreateWindow(options)
         minbtn.Size = UDim2.fromOffset(30, 30)
         minbtn.Position = UDim2.new(1, -40, 0.5, -15)
         minbtn.BackgroundColor3 = EZ_Theme.CardHover
-        minbtn.BackgroundTransparency = 1
+        minbtn.BackgroundTransparency = 0.55
         minbtn.Text = ""
         minbtn.AutoButtonColor = false
         minbtn.Parent = titlebar
-        EZ_AddRadius(minbtn, 6)
+        EZ_AddRadius(minbtn, 8)
+        EZ_AddStroke(minbtn, EZ_Theme.Border)
         local minicon = EZ_CreateIcon(minbtn, "minus", 16)
         minicon.Name = "EZ_MinimizeIcon"
         minicon.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -4762,6 +4825,7 @@ function EZ:CreateWindow(options)
         EZ_Paint(function()
             if minIconTween then pcall(function() minIconTween:Cancel() end); minIconTween = nil end
             minbtn.BackgroundColor3 = EZ_Theme.CardHover
+            minbtn.BackgroundTransparency = minHovered and 0 or 0.55
             minicon.ImageColor3 = minHovered and EZ_Theme.Text or EZ_Theme.TextDim
         end, minbtn)
 
@@ -4794,20 +4858,20 @@ function EZ:CreateWindow(options)
         glass.Parent = sidebar
         local paintGlass
         do
-            EZ_AddRadius(glass, 12)
+            EZ_AddRadius(glass, 14)
             local glassGradient = Instance.new("UIGradient")
             glassGradient.Name = "EZ_DockGlassGradient"
             glassGradient.Rotation = 90
-            glassGradient.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.new(0.9, 0.9, 0.9))
+            glassGradient.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(224, 228, 238))
             glassGradient.Parent = glass
             local glassStroke = Instance.new("UIStroke")
             glassStroke.Thickness = 1
             glassStroke.Parent = glass
             paintGlass = function()
-                glass.BackgroundColor3 = EZ_Theme.Card:Lerp(EZ_Theme.Text, 0.10)
-                glass.BackgroundTransparency = math.clamp(0.14 + EZ_GlobalTransparency * 0.36, 0, 0.9)
-                glassStroke.Color = EZ_Theme.Text:Lerp(EZ_Theme.Border, 0.55)
-                glassStroke.Transparency = math.clamp(0.72 + EZ_GlobalTransparency * 0.1, 0, 1)
+                glass.BackgroundColor3 = EZ_Theme.Card:Lerp(EZ_Theme.Background, 0.16)
+                glass.BackgroundTransparency = math.clamp(0.12 + EZ_GlobalTransparency * 0.36, 0, 0.9)
+                glassStroke.Color = EZ_Theme.BorderHover
+                glassStroke.Transparency = math.clamp(0.55 + EZ_GlobalTransparency * 0.25, 0, 1)
             end
         end
         paintGlass()
@@ -4999,14 +5063,14 @@ function EZ:CreateWindow(options)
         dockPanel.AnchorPoint = Vector2.new(0.5, 1)
         dockPanel.Position = UDim2.new(0.5, 0, 1, -84)
         dockPanel.Size = UDim2.fromOffset(380, 280)
-        dockPanel.BackgroundColor3 = EZ_Theme.Card
+        dockPanel.BackgroundColor3 = EZ_Theme.Card:Lerp(EZ_Theme.Background, 0.16)
         dockPanel.BorderSizePixel = 0
         dockPanel.ClipsDescendants = true
         dockPanel.Visible = false
         dockPanel.ZIndex = 15
         dockPanel.Parent = frame
-        EZ_AddRadius(dockPanel, 14)
-        EZ_AddStroke(dockPanel, EZ_Theme.Border)
+        EZ_AddRadius(dockPanel, 16)
+        EZ_AddStroke(dockPanel, EZ_Theme.BorderHover, 1, dockPanel, function() return EZ_Theme.BorderHover end)
         EZ_RegTrans(dockPanel, 0.35)
 
         local dockPanelTitle = Instance.new("TextLabel")
@@ -5082,7 +5146,7 @@ function EZ:CreateWindow(options)
         dockList.Parent = dockPanel
         local dockListLayout = Instance.new("UIListLayout")
         dockListLayout.SortOrder = Enum.SortOrder.LayoutOrder
-        dockListLayout.Padding = UDim.new(0, 2)
+        dockListLayout.Padding = UDim.new(0, 4)
         dockListLayout.Parent = dockList
         local dockListPadding = Instance.new("UIPadding")
         dockListPadding.PaddingTop = UDim.new(0, 2)
@@ -5136,6 +5200,47 @@ function EZ:CreateWindow(options)
             end)
             tween:Play()
         end
+        local dockItemIdleTransparency = 0.62
+        local dockItemHoverTransparency = 0.34
+        local dockItemIdleStrokeTransparency = 0.74
+        local dockItemHoverStrokeTransparency = 0.42
+        local dockItemActiveStrokeTransparency = 0.46
+        local function updatePanelButtonAppearance(data, animated)
+            local button = data and data.PanelButton
+            if not button or not button.Parent then return end
+            local active = data.Active == true
+            local hovering = data.PanelButtonHovering == true and not active
+            local backgroundColor = active and EZ_DockActiveColor() or EZ_Theme.CardHover
+            local backgroundTransparency = active and EZ_DockActiveTransparency()
+                or (hovering and dockItemHoverTransparency or dockItemIdleTransparency)
+            local textColor = (active or hovering) and EZ_Theme.Text or EZ_DockMuted()
+            if animated then
+                animateDock(data, "panelButton", button, EZ_Ease.Fast, {
+                    BackgroundColor3 = backgroundColor,
+                    BackgroundTransparency = backgroundTransparency,
+                    TextColor3 = textColor,
+                })
+            else
+                button.BackgroundColor3 = backgroundColor
+                button.BackgroundTransparency = backgroundTransparency
+                button.TextColor3 = textColor
+            end
+            local stroke = data.PanelButtonStroke
+            if stroke and stroke.Parent then
+                local strokeColor = (active or hovering) and EZ_Theme.BorderHover or EZ_Theme.Border
+                local strokeTransparency = active and dockItemActiveStrokeTransparency
+                    or (hovering and dockItemHoverStrokeTransparency or dockItemIdleStrokeTransparency)
+                if animated then
+                    animateDock(data, "panelStroke", stroke, EZ_Ease.Fast, {
+                        Color = strokeColor,
+                        Transparency = strokeTransparency,
+                    })
+                else
+                    stroke.Color = strokeColor
+                    stroke.Transparency = strokeTransparency
+                end
+            end
+        end
         local function updateDockListFilter()
             local query = EZ_SearchText(dockSearch.Text):gsub("^%s+", ""):gsub("%s+$", "")
             local count = 0
@@ -5176,11 +5281,12 @@ function EZ:CreateWindow(options)
                     data.Label.TextColor3 = data.Active and EZ_Theme.Text or EZ_DockMuted()
                     data.IconInitial.TextColor3 = data.Active and EZ_Theme.Accent or EZ_DockMuted()
                     if data.Icon and data.Icon.Parent then data.Icon.ImageColor3 = data.Active and EZ_Theme.Accent or EZ_DockMuted() end
+                    if data.ActiveIndicator then
+                        data.ActiveIndicator.BackgroundColor3 = EZ_Theme.Accent
+                        data.ActiveIndicator.Visible = data.Active == true
+                    end
                 end
-                if data.PanelButton and data.PanelButton.Parent then
-                    data.PanelButton.BackgroundTransparency = data.Active and EZ_DockActiveTransparency() or 1
-                    data.PanelButton.TextColor3 = data.Active and EZ_Theme.Text or EZ_DockMuted()
-                end
+                updatePanelButtonAppearance(data, false)
             end
         end
         local searchHeight = 0
@@ -5480,11 +5586,11 @@ function EZ:CreateWindow(options)
             pageHeading = Instance.new("TextLabel")
             pageHeading.Name = "EZ_ActiveTabTitle"
             pageHeading.Position = UDim2.fromOffset(EZ_PagePadding, 20)
-            pageHeading.Size = UDim2.new(0.58, -(EZ_PagePadding * 1.5 + 8), 0, 24)
+            pageHeading.Size = UDim2.new(0.58, -(EZ_PagePadding * 1.5 + 8), 0, 26)
             pageHeading.BackgroundTransparency = 1
             pageHeading.Text = ""
             pageHeading.Font = EZ_Brand.Font
-            pageHeading.TextSize = 18
+            pageHeading.TextSize = 20
             pageHeading.TextColor3 = EZ_Theme.Text
             pageHeading.TextXAlignment = Enum.TextXAlignment.Left
             pageHeading.TextTruncate = Enum.TextTruncate.AtEnd
@@ -5499,16 +5605,17 @@ function EZ:CreateWindow(options)
                 compactSearchToggle.Position = UDim2.new(1, -84, 0.5, 0)
                 compactSearchToggle.Size = UDim2.fromOffset(44, 44)
                 compactSearchToggle.BackgroundColor3 = EZ_Theme.CardHover
-                compactSearchToggle.BackgroundTransparency = 1
+                compactSearchToggle.BackgroundTransparency = 0.55
                 compactSearchToggle.Text = ""
                 compactSearchToggle.Font = EZ_Brand.FontBody
-                compactSearchToggle.TextSize = 22
+                compactSearchToggle.TextSize = 20
                 compactSearchToggle.TextColor3 = EZ_Theme.TextDim
                 compactSearchToggle.AutoButtonColor = false
                 compactSearchToggle.Active = true
                 compactSearchToggle.Visible = false
                 compactSearchToggle.Parent = titlebar
-                EZ_AddRadius(compactSearchToggle, "Theme")
+                EZ_AddRadius(compactSearchToggle, 8)
+                EZ_AddStroke(compactSearchToggle, EZ_Theme.Border)
 
                 compactSearchRing = Instance.new("Frame")
                 compactSearchRing.Name = "EZ_SearchToggleRing"
@@ -5560,20 +5667,22 @@ function EZ:CreateWindow(options)
                 searchBar = Instance.new("Frame")
                 searchBar.Name = "EZ_SearchBar"
                 searchBar.Position = UDim2.fromOffset(EZ_PagePadding, 34)
-                searchBar.Size = UDim2.new(1, -2 * EZ_PagePadding, 0, 34)
-                searchBar.BackgroundColor3 = EZ_Theme.Card
+                searchBar.Size = UDim2.new(1, -2 * EZ_PagePadding, 0, 36)
+                searchBar.BackgroundColor3 = EZ_Theme.Background
                 searchBar.BorderSizePixel = 0
                 searchBar.Parent = content
-                EZ_AddRadius(searchBar, "Theme")
+                EZ_AddRadius(searchBar, 10)
                 local searchFocused, searchStroke = false, nil
                 EZ_Paint(function()
-                    if searchStroke then searchStroke.Color = searchFocused and EZ_Theme.Accent or EZ_Theme.Border end
+                    if searchStroke then searchStroke.Color = searchFocused and EZ_Theme.Accent or EZ_Theme.BorderHover end
                 end, searchBar)
-                searchStroke = EZ_AddStroke(searchBar, EZ_Theme.Border)
+                searchStroke = EZ_AddStroke(searchBar, EZ_Theme.BorderHover, 1, searchBar, function()
+                    return searchFocused and EZ_Theme.Accent or EZ_Theme.BorderHover
+                end)
                 EZ_RegTrans(searchBar)
                 local searchIcon = EZ_CreateIcon(searchBar, "search", 14)
                 searchIcon.Name = "EZ_SearchIcon"
-                searchIcon.Position = UDim2.fromOffset(10, 10)
+                searchIcon.Position = UDim2.fromOffset(10, 11)
                 searchIcon.ImageColor3 = EZ_Theme.TextDim
                 searchBox = Instance.new("TextBox")
                 searchBox.Name = "EZ_SearchInput"
@@ -5597,14 +5706,14 @@ function EZ:CreateWindow(options)
                 end)
                 searchBox.FocusLost:Connect(function()
                     searchFocused = false
-                    EZ_Animate(searchStroke, EZ_Ease.Fast, { Color = EZ_Theme.Border }):Play()
+                    EZ_Animate(searchStroke, EZ_Ease.Fast, { Color = EZ_Theme.BorderHover }):Play()
                     EZ_Animate(searchIcon, EZ_Ease.Fast, { ImageColor3 = EZ_Theme.TextDim }):Play()
                 end)
                 local clear = Instance.new("TextButton")
                 clear.Name = "EZ_SearchClear"
                 clear.AnchorPoint = Vector2.new(1, 0)
                 clear.Position = UDim2.new(1, 0, 0, 0)
-                clear.Size = UDim2.fromOffset(34, 34)
+                clear.Size = UDim2.fromOffset(34, 36)
                 clear.BackgroundTransparency = 1
                 clear.Text = "×"
                 clear.TextSize = 18
@@ -5616,9 +5725,10 @@ function EZ:CreateWindow(options)
                 searchScopeButton = Instance.new("TextButton")
                 searchScopeButton.Name = "EZ_SearchScope"
                 searchScopeButton.AnchorPoint = Vector2.new(1, 0.5)
-                searchScopeButton.Position = UDim2.new(1, 0, 0.5, 0)
-                searchScopeButton.Size = UDim2.fromOffset(42, 28)
-                searchScopeButton.BackgroundTransparency = 1
+                searchScopeButton.Position = UDim2.new(1, -4, 0.5, 0)
+                searchScopeButton.Size = UDim2.fromOffset(42, 26)
+                searchScopeButton.BackgroundColor3 = EZ_Theme.CardHover
+                searchScopeButton.BackgroundTransparency = 0.25
                 searchScopeButton.Text = ""
                 searchScopeButton.Font = EZ_Brand.FontMedium
                 searchScopeButton.TextSize = 11
@@ -5626,6 +5736,8 @@ function EZ:CreateWindow(options)
                 searchScopeButton.TextTruncate = Enum.TextTruncate.AtEnd
                 searchScopeButton.AutoButtonColor = false
                 searchScopeButton.Parent = searchBar
+                EZ_AddRadius(searchScopeButton, 6)
+                EZ_AddStroke(searchScopeButton, EZ_Theme.Border)
                 updateSearchControls = function()
                     local hasText = searchValue ~= ""
                     local mobile = EZ_Window._mobile == true
@@ -5718,7 +5830,8 @@ function EZ:CreateWindow(options)
                     end
                 end, globalResults)
                 EZ_Paint(function()
-                    searchBar.BackgroundColor3 = EZ_Theme.Card
+                    searchBar.BackgroundColor3 = EZ_Theme.Background
+                    searchScopeButton.BackgroundColor3 = EZ_Theme.CardHover
                     searchIcon.ImageColor3 = searchFocused and EZ_Theme.Accent or EZ_Theme.TextDim
                     searchBox.TextColor3 = EZ_Theme.Text
                     searchBox.PlaceholderColor3 = EZ_Theme.TextDim
@@ -6284,16 +6397,16 @@ function EZ:CreateWindow(options)
                 TextColor3 = active and EZ_Theme.Text or EZ_DockMuted(),
             })
             data.IconInitial.TextColor3 = active and EZ_Theme.Accent or EZ_DockMuted()
+            if data.ActiveIndicator then
+                data.ActiveIndicator.BackgroundColor3 = EZ_Theme.Accent
+                data.ActiveIndicator.Visible = active == true
+            end
             if data.Icon then
                 animateDock(data, "icon", data.Icon, EZ_Ease.Fast, {
                     ImageColor3 = active and EZ_Theme.Accent or EZ_DockMuted(),
                 })
             end
-            if data.PanelButton then
-                data.PanelButton.BackgroundColor3 = active and EZ_DockActiveColor() or EZ_Theme.CardHover
-                data.PanelButton.BackgroundTransparency = active and EZ_DockActiveTransparency() or 1
-                data.PanelButton.TextColor3 = active and EZ_Theme.Text or EZ_DockMuted()
-            end
+            updatePanelButtonAppearance(data, true)
         end
         selectTab = function(target)
             if not target then return end
@@ -6682,7 +6795,7 @@ function EZ:CreateWindow(options)
 
         local function setMinHovered(hovered)
             minHovered = hovered
-            EZ_Animate(minbtn, EZ_Ease.Fast, { BackgroundTransparency = hovered and 0 or 1 }):Play()
+            EZ_Animate(minbtn, EZ_Ease.Fast, { BackgroundTransparency = hovered and 0 or 0.55 }):Play()
             cancelTween(minIconTween)
             minIconTween = EZ_Animate(minicon, EZ_Ease.Fast, { ImageColor3 = hovered and EZ_Theme.Text or EZ_Theme.TextDim })
             minIconTween:Play()
@@ -6764,9 +6877,9 @@ function EZ:CreateWindow(options)
                     title.Size = UDim2.new(0, titleWidth, 1, 0)
                     value.AnchorPoint = Vector2.new(1, 0.5)
                     value.Position = UDim2.new(1, -EZ_Visual.RowInset, 0.5, 0)
-                    value.Size = UDim2.fromOffset(valueWidth, 20)
-                    track.Position = UDim2.new(0, trackX, 0.5, -3)
-                    track.Size = UDim2.fromOffset(trackWidth, 6)
+                    value.Size = UDim2.fromOffset(valueWidth, 22)
+                    track.Position = UDim2.new(0, trackX, 0.5, -4)
+                    track.Size = UDim2.fromOffset(trackWidth, 8)
                     cap.AnchorPoint = Vector2.new(0, 0.5)
                     cap.Position = UDim2.new(0, trackX, 0.5, 0)
                     cap.Size = UDim2.fromOffset(trackWidth, mobile and 44 or 34)
@@ -6781,9 +6894,9 @@ function EZ:CreateWindow(options)
                     title.Size = UDim2.new(titleShare, -22, 0, 16)
                     value.AnchorPoint = Vector2.new(1, 0)
                     value.Position = UDim2.new(1, -EZ_Visual.RowInset, 0, 9)
-                    value.Size = UDim2.new(1 - titleShare, -14, 0, 20)
-                    track.Position = UDim2.fromOffset(EZ_Visual.RowInset, mobile and 43 or 41)
-                    track.Size = UDim2.new(1, -2 * EZ_Visual.RowInset, 0, 6)
+                    value.Size = UDim2.new(1 - titleShare, -14, 0, 22)
+                    track.Position = UDim2.fromOffset(EZ_Visual.RowInset, mobile and 42 or 40)
+                    track.Size = UDim2.new(1, -2 * EZ_Visual.RowInset, 0, 8)
                     cap.AnchorPoint = Vector2.new(0, 0)
                     cap.Position = UDim2.fromOffset(EZ_Visual.RowInset, mobile and 24 or 27)
                     cap.Size = UDim2.new(1, -2 * EZ_Visual.RowInset, 0, mobile and 44 or 34)
@@ -6922,14 +7035,26 @@ function EZ:CreateWindow(options)
             lbl.TextTruncate = Enum.TextTruncate.AtEnd
             lbl.Parent = btn
 
+            local activeIndicator = Instance.new("Frame")
+            activeIndicator.Name = "EZ_TabActiveIndicator"
+            activeIndicator.AnchorPoint = Vector2.new(0.5, 1)
+            activeIndicator.Position = UDim2.new(0.5, 0, 1, -3)
+            activeIndicator.Size = UDim2.fromOffset(18, 3)
+            activeIndicator.BackgroundColor3 = EZ_Theme.Accent
+            activeIndicator.BorderSizePixel = 0
+            activeIndicator.ZIndex = 24
+            activeIndicator.Visible = false
+            activeIndicator.Parent = btn
+            EZ_AddRadius(activeIndicator, 2)
+
             data.Button = btn; data.Label = lbl; data.Page = nil; data.Icon = iconLbl
-            data.IconInitial = iconInitial; data.Active = false; data.Title = EZ_TranslateText(tabTitle)
+            data.IconInitial = iconInitial; data.ActiveIndicator = activeIndicator; data.Active = false; data.Title = EZ_TranslateText(tabTitle)
             data.DockSearchText = EZ_SearchText(data.Title .. " " .. EZ_SearchOriginal(tabTitle))
             local panelButton = Instance.new("TextButton")
             panelButton.Name = "EZ_DockItem"
             panelButton.Size = UDim2.new(1, 0, 0, 42)
             panelButton.BackgroundColor3 = EZ_Theme.CardHover
-            panelButton.BackgroundTransparency = 1
+            panelButton.BackgroundTransparency = dockItemIdleTransparency
             panelButton.BorderSizePixel = 0
             panelButton.Text = data.Title
             panelButton.Font = sidebarFont
@@ -6945,17 +7070,24 @@ function EZ:CreateWindow(options)
             panelButtonPadding.PaddingRight = UDim.new(0, 12)
             panelButtonPadding.Parent = panelButton
             EZ_AddRadius(panelButton, 8)
+            local panelButtonStroke = Instance.new("UIStroke")
+            panelButtonStroke.Name = "EZ_DockItemStroke"
+            panelButtonStroke.Color = EZ_Theme.Border
+            panelButtonStroke.Thickness = 1
+            panelButtonStroke.Transparency = dockItemIdleStrokeTransparency
+            panelButtonStroke.Parent = panelButton
             data.PanelButton = panelButton
+            data.PanelButtonStroke = panelButtonStroke
+            data.PanelButtonHovering = false
+            updatePanelButtonAppearance(data, false)
             panelButton.Activated:Connect(function() selectTab(data) end)
             panelButton.MouseEnter:Connect(function()
-                if not data.Active then
-                    EZ_Animate(panelButton, EZ_Ease.Fast, { BackgroundTransparency = 0.45, TextColor3 = EZ_Theme.Text }):Play()
-                end
+                data.PanelButtonHovering = true
+                updatePanelButtonAppearance(data, true)
             end)
             panelButton.MouseLeave:Connect(function()
-                if not data.Active then
-                    EZ_Animate(panelButton, EZ_Ease.Fast, { BackgroundTransparency = 1, TextColor3 = EZ_DockMuted() }):Play()
-                end
+                data.PanelButtonHovering = false
+                updatePanelButtonAppearance(data, true)
             end)
 
             EZ_Paint(function()
@@ -6967,9 +7099,7 @@ function EZ:CreateWindow(options)
                 if iconLbl and iconLbl:IsA("ImageLabel") then
                     iconLbl.ImageColor3 = data.Active and EZ_Theme.Accent or EZ_DockMuted()
                 end
-                panelButton.BackgroundColor3 = data.Active and EZ_DockActiveColor() or EZ_Theme.CardHover
-                panelButton.BackgroundTransparency = data.Active and EZ_DockActiveTransparency() or 1
-                panelButton.TextColor3 = data.Active and EZ_Theme.Text or EZ_DockMuted()
+                updatePanelButtonAppearance(data, false)
             end, btn)
 
             local page = Instance.new("ScrollingFrame")
@@ -7137,9 +7267,14 @@ function EZ:CreateWindow(options)
                 slot.BackgroundColor3 = EZ_Theme.Card
                 slot.BorderSizePixel = 0
                 EZ_LayoutChild(sectionRow.left, slot, true)
-                EZ_AddRadius(slot, "Theme")
+                EZ_AddRadius(slot, 12)
                 EZ_AddStroke(slot, EZ_Theme.Border)
                 EZ_RegTrans(slot, EZ_TransparencyStrength)
+                local slotSheen = Instance.new("UIGradient")
+                slotSheen.Name = "EZ_SectionSheen"
+                slotSheen.Rotation = 90
+                slotSheen.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(238, 241, 247))
+                slotSheen.Parent = slot
                 EZ_Paint(function() slot.BackgroundColor3 = EZ_Theme.Card end, slot)
                 local layout = Instance.new("UIListLayout")
                 layout.Padding = UDim.new(0, 0)
@@ -7176,15 +7311,11 @@ function EZ:CreateWindow(options)
                 holder:SetAttribute("EZ_Section", true)
                 holder.Size = UDim2.new(1, 0, 0, EZ_Visual.SectionHeight)
                 holder.BackgroundColor3 = EZ_Theme.CardHover
-                holder.BackgroundTransparency = 0
+                holder.BackgroundTransparency = 1
                 holder.BorderSizePixel = 0
                 EZ_AddRadius(holder, "Theme")
-                local headerStroke = EZ_AddStroke(holder, EZ_Theme.Border, 1, holder, function()
-                    return headerHovering and EZ_Theme.Accent or EZ_Theme.Border
-                end)
-                EZ_RegTrans(holder, 0.32)
                 local function updateSectionLayout(compact)
-                    local height = compact and (EZ_Window._layoutAutoScale or 1) >= 1 and 48 or EZ_Visual.SectionHeight
+                    local height = compact and (EZ_Window._layoutAutoScale or 1) >= 1 and 40 or EZ_Visual.SectionHeight
                     if holder.Size.Y.Offset ~= height then holder.Size = UDim2.new(1, 0, 0, height) end
                 end
                 registerResponsive(data, updateSectionLayout)
@@ -7198,34 +7329,22 @@ function EZ:CreateWindow(options)
                 t.Text = EZ_TranslateText(o.Title)
                 t.Font = EZ_Brand.FontMedium
                 t.TextSize = EZ_Visual.SectionTitleText
-                t.TextColor3 = EZ_Theme.Text
+                t.TextColor3 = EZ_Theme.TextDim:Lerp(EZ_Theme.Text, 0.55)
                 t.TextXAlignment = Enum.TextXAlignment.Left
                 t.TextTruncate = Enum.TextTruncate.AtEnd
                 t.Parent = holder
 
-                local headerRule = Instance.new("Frame")
-                headerRule.Name = "EZ_SectionHeaderRule"
-                headerRule.Position = UDim2.new(0, EZ_Visual.RowInset, 1, -5)
-                headerRule.Size = UDim2.new(1, -2 * EZ_Visual.RowInset, 0, 1)
-                headerRule.BackgroundColor3 = EZ_Theme.Border
-                headerRule.BackgroundTransparency = 0.48
-                headerRule.BorderSizePixel = 0
-                headerRule.Active = false
-                headerRule.Parent = holder
-
-                local chev = EZ_CreateIcon(holder, "chevron-down", 14)
+                local chev = EZ_CreateIcon(holder, "chevron-down", 13)
                 if chev then
                     chev.AnchorPoint = Vector2.new(1, 0.5)
                     chev.Position = UDim2.new(1, -14, 0.5, 0)
                     chev.ImageColor3 = EZ_Theme.TextDim
                 end
                 EZ_Paint(function()
-                    holder.BackgroundColor3 = headerHovering and EZ_Theme.TabActive or EZ_Theme.CardHover
-                    holder.BackgroundTransparency = EZ_GlobalTransparency * 0.32
-                    headerRule.BackgroundColor3 = headerHovering and EZ_Theme.Accent or EZ_Theme.Border
-                    headerRule.BackgroundTransparency = headerHovering and 0.12 or 0.48
-                    t.TextColor3 = headerHovering and EZ_Theme.Accent or EZ_Theme.Text
-                    if chev then chev.ImageColor3 = headerHovering and EZ_Theme.Accent or EZ_Theme.TextDim end
+                    holder.BackgroundColor3 = EZ_Theme.CardHover
+                    holder.BackgroundTransparency = headerHovering and (0.86 + EZ_GlobalTransparency * 0.12) or 1
+                    t.TextColor3 = headerHovering and EZ_Theme.Text or EZ_Theme.TextDim:Lerp(EZ_Theme.Text, 0.55)
+                    if chev then chev.ImageColor3 = headerHovering and EZ_Theme.Text or EZ_Theme.TextDim end
                 end, holder)
                 local body = Instance.new("Frame")
                 body.Name = "EZ_SectionBody"
@@ -7239,7 +7358,7 @@ function EZ:CreateWindow(options)
                 bodyLayout.SortOrder = Enum.SortOrder.LayoutOrder
                 bodyLayout.Parent = body
                 local bodyPadding = Instance.new("UIPadding")
-                bodyPadding.PaddingTop = UDim.new(0, EZ_Visual.SectionPadding)
+                bodyPadding.PaddingTop = UDim.new(0, 2)
                 bodyPadding.PaddingBottom = UDim.new(0, EZ_Visual.SectionPadding)
                 bodyPadding.Parent = body
                 elementParent = body
@@ -7254,18 +7373,14 @@ function EZ:CreateWindow(options)
                 click.Parent = holder
                 click.MouseEnter:Connect(function()
                     headerHovering = true
-                    EZ_Animate(holder, EZ_Ease.Fast, { BackgroundColor3 = EZ_Theme.TabActive, BackgroundTransparency = EZ_GlobalTransparency * 0.32 }):Play()
-                    EZ_Animate(headerStroke, EZ_Ease.Fast, { Color = EZ_Theme.Accent }):Play()
-                    EZ_Animate(headerRule, EZ_Ease.Fast, { BackgroundColor3 = EZ_Theme.Accent, BackgroundTransparency = 0.12 }):Play()
-                    EZ_Animate(t, EZ_Ease.Fast, { TextColor3 = EZ_Theme.Accent }):Play()
-                    if chev then EZ_Animate(chev, EZ_Ease.Fast, { ImageColor3 = EZ_Theme.Accent }):Play() end
+                    EZ_Animate(holder, EZ_Ease.Fast, { BackgroundTransparency = 0.86 + EZ_GlobalTransparency * 0.12 }):Play()
+                    EZ_Animate(t, EZ_Ease.Fast, { TextColor3 = EZ_Theme.Text }):Play()
+                    if chev then EZ_Animate(chev, EZ_Ease.Fast, { ImageColor3 = EZ_Theme.Text }):Play() end
                 end)
                 click.MouseLeave:Connect(function()
                     headerHovering = false
-                    EZ_Animate(holder, EZ_Ease.Fast, { BackgroundColor3 = EZ_Theme.CardHover, BackgroundTransparency = EZ_GlobalTransparency * 0.32 }):Play()
-                    EZ_Animate(headerStroke, EZ_Ease.Fast, { Color = EZ_Theme.Border }):Play()
-                    EZ_Animate(headerRule, EZ_Ease.Fast, { BackgroundColor3 = EZ_Theme.Border, BackgroundTransparency = 0.48 }):Play()
-                    EZ_Animate(t, EZ_Ease.Fast, { TextColor3 = EZ_Theme.Text }):Play()
+                    EZ_Animate(holder, EZ_Ease.Fast, { BackgroundTransparency = 1 }):Play()
+                    EZ_Animate(t, EZ_Ease.Fast, { TextColor3 = EZ_Theme.TextDim:Lerp(EZ_Theme.Text, 0.55) }):Play()
                     if chev then EZ_Animate(chev, EZ_Ease.Fast, { ImageColor3 = EZ_Theme.TextDim }):Play() end
                 end)
                 local function setCollapsed(value)
@@ -7419,27 +7534,51 @@ function EZ:CreateWindow(options)
                 registerResponsive(data, updateToggleLayout)
                 updateToggleLayout(EZ_Window._compact)
                 local track = Instance.new("Frame")
-                track.Size = UDim2.fromOffset(42, 24)
-                track.Position = UDim2.new(1, -56, 0.5, -12)
-                track.BackgroundColor3 = EZ_Theme.BorderHover
+                track.Size = UDim2.fromOffset(46, 26)
+                track.Position = UDim2.new(1, -62, 0.5, -13)
+                track.BackgroundColor3 = EZ_Theme.Background
                 track.BorderSizePixel = 0
                 track.ZIndex = 1
                 track.Parent = row
-                EZ_AddRadius(track, 12)
+                EZ_AddRadius(track, 7)
+                local trackStroke = EZ_AddStroke(track, EZ_Theme.BorderHover, 1, obj, function()
+                    return obj.Value and EZ_Theme.AccentDim or EZ_Theme.BorderHover
+                end)
                 local knob = Instance.new("Frame")
                 knob.Size = UDim2.fromOffset(18, 18)
-                knob.Position = UDim2.fromOffset(3, 3)
+                knob.Position = UDim2.fromOffset(4, 4)
                 knob.BackgroundColor3 = EZ_Theme.TextDim
                 knob.BorderSizePixel = 0
                 knob.ZIndex = 1
                 knob.Parent = track
-                EZ_AddRadius(knob, 9)
+                EZ_AddRadius(knob, 5)
+                local knobCore = Instance.new("Frame")
+                knobCore.Name = "EZ_ToggleCore"
+                knobCore.AnchorPoint = Vector2.new(0.5, 0.5)
+                knobCore.Position = UDim2.fromScale(0.5, 0.5)
+                knobCore.Size = UDim2.fromOffset(4, 4)
+                knobCore.BackgroundColor3 = EZ_Theme.Background
+                knobCore.BackgroundTransparency = 0.45
+                knobCore.BorderSizePixel = 0
+                knobCore.ZIndex = 2
+                knobCore.Parent = knob
+                EZ_AddRadius(knobCore, 2)
                 local function renderTween()
                     local on = obj.Value
-                    EZ_Animate(track, TweenInfo.new(0.15), { BackgroundColor3 = on and EZ_Theme.Accent or EZ_Theme.BorderHover }):Play()
+                    EZ_Animate(track, TweenInfo.new(0.16), {
+                        BackgroundColor3 = on and EZ_Theme.Accent or EZ_Theme.Background:Lerp(EZ_Theme.CardHover, 0.45)
+                    }):Play()
+                    EZ_Animate(trackStroke, TweenInfo.new(0.16), {
+                        Color = on and EZ_Theme.AccentDim or EZ_Theme.BorderHover
+                    }):Play()
                     EZ_Animate(knob, TweenInfo.new(0.18, Enum.EasingStyle.Quint), {
-                        Position = UDim2.fromOffset(on and 21 or 3, 3),
+                        Position = UDim2.fromOffset(on and 24 or 4, 4),
                         BackgroundColor3 = on and EZ_Theme.Background or EZ_Theme.TextDim
+                    }):Play()
+                    EZ_Animate(knobCore, TweenInfo.new(0.16, Enum.EasingStyle.Quint), {
+                        Size = on and UDim2.fromOffset(4, 8) or UDim2.fromOffset(4, 4),
+                        BackgroundColor3 = on and EZ_Theme.Accent or EZ_Theme.Background,
+                        BackgroundTransparency = on and 0.15 or 0.45
                     }):Play()
                 end
                 EZ_Paint(renderTween, obj)
@@ -7562,17 +7701,24 @@ function EZ:CreateWindow(options)
                 EZ_Paint(function()
                     if buttonColorTween then pcall(function() buttonColorTween:Cancel() end); buttonColorTween = nil end
                     if buttonStrokeTween then pcall(function() buttonStrokeTween:Cancel() end); buttonStrokeTween = nil end
-                    act.BackgroundColor3 = buttonHovered and EZ_Theme.TabActive or EZ_Theme.CardHover
+                    act.BackgroundColor3 = buttonHovered and EZ_Theme.TabActive:Lerp(EZ_Theme.Accent, 0.14) or EZ_Theme.CardHover:Lerp(EZ_Theme.Accent, 0.06)
                     act.TextColor3 = EZ_Theme.Text
-                    buttonStroke.Color = buttonHovered and EZ_Theme.Accent or EZ_Theme.Border
+                    buttonStroke.Color = buttonHovered and EZ_Theme.Accent or EZ_Theme.BorderHover
                 end, obj)
-                buttonStroke = EZ_AddStroke(act, EZ_Theme.Border)
+                buttonStroke = EZ_AddStroke(act, EZ_Theme.BorderHover, 1, obj, function()
+                    return buttonHovered and EZ_Theme.Accent or EZ_Theme.BorderHover
+                end)
+                local actSheen = Instance.new("UIGradient")
+                actSheen.Name = "EZ_ButtonSheen"
+                actSheen.Rotation = 90
+                actSheen.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(224, 228, 236))
+                actSheen.Parent = act
                 local function setButtonHover(hovered, immediate)
                     buttonHovered = hovered and not obj.Disabled
                     if buttonColorTween then pcall(function() buttonColorTween:Cancel() end); buttonColorTween = nil end
                     if buttonStrokeTween then pcall(function() buttonStrokeTween:Cancel() end); buttonStrokeTween = nil end
-                    local background = buttonHovered and EZ_Theme.TabActive or EZ_Theme.CardHover
-                    local border = buttonHovered and EZ_Theme.Accent or EZ_Theme.Border
+                    local background = buttonHovered and EZ_Theme.TabActive:Lerp(EZ_Theme.Accent, 0.14) or EZ_Theme.CardHover:Lerp(EZ_Theme.Accent, 0.06)
+                    local border = buttonHovered and EZ_Theme.Accent or EZ_Theme.BorderHover
                     if immediate then
                         act.BackgroundColor3 = background
                         buttonStroke.Color = border
@@ -7663,36 +7809,50 @@ function EZ:CreateWindow(options)
                 local vl = Instance.new("TextLabel")
                 vl.AnchorPoint = Vector2.new(1, 0)
                 vl.Position = UDim2.new(1, -14, 0, 9)
-                vl.Size = UDim2.new(0.4, -14, 0, 20)
-                vl.BackgroundTransparency = 1
+                vl.Size = UDim2.new(0.4, -14, 0, 22)
+                vl.BackgroundColor3 = EZ_Theme.Background
+                vl.BackgroundTransparency = 0
                 vl.BorderSizePixel = 0
-                vl.Font = EZ_Brand.FontMono; vl.TextSize = 12; vl.TextColor3 = EZ_Theme.TextDim
-                vl.TextXAlignment = Enum.TextXAlignment.Right
+                vl.Font = EZ_Brand.FontMono; vl.TextSize = 11; vl.TextColor3 = EZ_Theme.TextDim
+                vl.TextXAlignment = Enum.TextXAlignment.Center
                 vl.TextTruncate = Enum.TextTruncate.AtEnd
                 vl.Parent = row
+                EZ_AddRadius(vl, 6)
                 local valueHovered = false
-                EZ_Paint(function() vl.TextColor3 = valueHovered and EZ_Theme.Accent or EZ_Theme.TextDim end, obj)
+                local vlStroke = EZ_AddStroke(vl, EZ_Theme.Border, 1, obj, function()
+                    return valueHovered and EZ_Theme.Accent or EZ_Theme.Border
+                end)
+                EZ_Paint(function()
+                    vl.BackgroundColor3 = EZ_Theme.Background
+                    vl.TextColor3 = valueHovered and EZ_Theme.Accent or EZ_Theme.TextDim
+                    vlStroke.Color = valueHovered and EZ_Theme.Accent or EZ_Theme.Border
+                end, obj)
                 local track = Instance.new("Frame")
-                track.Position = UDim2.fromOffset(14, 39)
-                track.Size = UDim2.new(1, -28, 0, 6)
-                track.BackgroundColor3 = EZ_Theme.Border
+                track.Position = UDim2.fromOffset(14, 38)
+                track.Size = UDim2.new(1, -28, 0, 8)
+                track.BackgroundColor3 = EZ_Theme.Background
                 track.BorderSizePixel = 0
                 track.Parent = row
-                EZ_AddRadius(track, 3)
+                EZ_AddRadius(track, 4)
+                EZ_AddStroke(track, EZ_Theme.Border, 1, obj)
                 local fill = Instance.new("Frame")
                 fill.Size = UDim2.new(0, 0, 1, 0)
                 fill.BackgroundColor3 = EZ_Theme.Accent
                 fill.BorderSizePixel = 0
                 fill.Parent = track
-                EZ_AddRadius(fill, 3)
+                EZ_AddRadius(fill, 4)
+                local fillGrad = Instance.new("UIGradient")
+                fillGrad.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(205, 212, 225))
+                fillGrad.Parent = fill
                 local knob = Instance.new("Frame")
                 knob.AnchorPoint = Vector2.new(0.5, 0.5)
-                knob.Size = UDim2.fromOffset(14, 14)
+                knob.Size = UDim2.fromOffset(10, 16)
                 knob.Position = UDim2.new(0, 0, 0.5, 0)
-                knob.BackgroundColor3 = EZ_Theme.Accent
+                knob.BackgroundColor3 = EZ_Theme.Text
                 knob.BorderSizePixel = 0
                 knob.Parent = track
-                EZ_AddRadius(knob, 7)
+                EZ_AddRadius(knob, 4)
+                local knobStroke = EZ_AddStroke(knob, EZ_Theme.Accent, 2, obj, function() return EZ_Theme.Accent end)
                 local cap = Instance.new("TextButton")
                 cap.Position = UDim2.fromOffset(14, 25)
                 cap.Size = UDim2.new(1, -28, 0, 34)
@@ -7711,9 +7871,10 @@ function EZ:CreateWindow(options)
                     renderedValue = obj.Value
                 end
                 EZ_Paint(function()
-                    track.BackgroundColor3 = EZ_Theme.Border
+                    track.BackgroundColor3 = EZ_Theme.Background
                     fill.BackgroundColor3 = EZ_Theme.Accent
-                    knob.BackgroundColor3 = EZ_Theme.Accent
+                    knob.BackgroundColor3 = EZ_Theme.Text
+                    knobStroke.Color = EZ_Theme.Accent
                     refreshVisual()
                 end, obj)
                 local function applyVisual(raw)
@@ -7785,10 +7946,12 @@ function EZ:CreateWindow(options)
                 editBtn.MouseEnter:Connect(function()
                     valueHovered = true
                     EZ_Animate(vl, EZ_Ease.Fast, { TextColor3 = EZ_Theme.Accent }):Play()
+                    EZ_Animate(vlStroke, EZ_Ease.Fast, { Color = EZ_Theme.Accent }):Play()
                 end)
                 editBtn.MouseLeave:Connect(function()
                     valueHovered = false
                     EZ_Animate(vl, EZ_Ease.Fast, { TextColor3 = EZ_Theme.TextDim }):Play()
+                    EZ_Animate(vlStroke, EZ_Ease.Fast, { Color = EZ_Theme.Border }):Play()
                 end)
                 local editingBox
                 editBtn.Activated:Connect(function()
@@ -7871,42 +8034,54 @@ function EZ:CreateWindow(options)
                 local vl = Instance.new("TextLabel")
                 vl.AnchorPoint = Vector2.new(1, 0)
                 vl.Position = UDim2.new(1, -14, 0, 9)
-                vl.Size = UDim2.new(0.45, -14, 0, 20)
-                vl.BackgroundTransparency = 1
+                vl.Size = UDim2.new(0.45, -14, 0, 22)
+                vl.BackgroundColor3 = EZ_Theme.Background
+                vl.BackgroundTransparency = 0
                 vl.BorderSizePixel = 0
-                vl.Font = EZ_Brand.FontMono; vl.TextSize = 12; vl.TextColor3 = EZ_Theme.TextDim
-                vl.TextXAlignment = Enum.TextXAlignment.Right
+                vl.Font = EZ_Brand.FontMono; vl.TextSize = 11; vl.TextColor3 = EZ_Theme.TextDim
+                vl.TextXAlignment = Enum.TextXAlignment.Center
                 vl.TextTruncate = Enum.TextTruncate.AtEnd
                 vl.Parent = row
-                EZ_Paint(function() vl.TextColor3 = EZ_Theme.TextDim end, obj)
+                EZ_AddRadius(vl, 6)
+                EZ_AddStroke(vl, EZ_Theme.Border, 1, obj)
+                EZ_Paint(function()
+                    vl.BackgroundColor3 = EZ_Theme.Background
+                    vl.TextColor3 = EZ_Theme.TextDim
+                end, obj)
                 local track = Instance.new("Frame")
-                track.Position = UDim2.fromOffset(14, 39)
-                track.Size = UDim2.new(1, -28, 0, 6)
-                track.BackgroundColor3 = EZ_Theme.Border
+                track.Position = UDim2.fromOffset(14, 38)
+                track.Size = UDim2.new(1, -28, 0, 8)
+                track.BackgroundColor3 = EZ_Theme.Background
                 track.BorderSizePixel = 0
                 track.Parent = row
-                EZ_AddRadius(track, 3)
+                EZ_AddRadius(track, 4)
+                EZ_AddStroke(track, EZ_Theme.Border, 1, obj)
                 local fill = Instance.new("Frame")
                 fill.BackgroundColor3 = EZ_Theme.Accent
                 fill.BorderSizePixel = 0
                 fill.Parent = track
-                EZ_AddRadius(fill, 3)
+                EZ_AddRadius(fill, 4)
+                local fillGrad = Instance.new("UIGradient")
+                fillGrad.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(205, 212, 225))
+                fillGrad.Parent = fill
                 local knobMin = Instance.new("Frame")
                 knobMin.AnchorPoint = Vector2.new(0.5, 0.5)
-                knobMin.Size = UDim2.fromOffset(14, 14)
-                knobMin.BackgroundColor3 = EZ_Theme.Accent
+                knobMin.Size = UDim2.fromOffset(10, 16)
+                knobMin.BackgroundColor3 = EZ_Theme.Text
                 knobMin.BorderSizePixel = 0
                 knobMin.ZIndex = 2
                 knobMin.Parent = track
-                EZ_AddRadius(knobMin, 7)
+                EZ_AddRadius(knobMin, 4)
+                EZ_AddStroke(knobMin, EZ_Theme.Accent, 2, obj, function() return EZ_Theme.Accent end)
                 local knobMax = Instance.new("Frame")
                 knobMax.AnchorPoint = Vector2.new(0.5, 0.5)
-                knobMax.Size = UDim2.fromOffset(14, 14)
-                knobMax.BackgroundColor3 = EZ_Theme.Accent
+                knobMax.Size = UDim2.fromOffset(10, 16)
+                knobMax.BackgroundColor3 = EZ_Theme.Text
                 knobMax.BorderSizePixel = 0
                 knobMax.ZIndex = 2
                 knobMax.Parent = track
-                EZ_AddRadius(knobMax, 7)
+                EZ_AddRadius(knobMax, 4)
+                EZ_AddStroke(knobMax, EZ_Theme.Accent, 2, obj, function() return EZ_Theme.Accent end)
                 local cap = Instance.new("TextButton")
                 cap.Position = UDim2.fromOffset(14, 25)
                 cap.Size = UDim2.new(1, -28, 0, 34)
@@ -7928,10 +8103,10 @@ function EZ:CreateWindow(options)
                     renderedMin, renderedMax = obj.MinValue, obj.MaxValue
                 end
                 EZ_Paint(function()
-                    track.BackgroundColor3 = EZ_Theme.Border
+                    track.BackgroundColor3 = EZ_Theme.Background
                     fill.BackgroundColor3 = EZ_Theme.Accent
-                    knobMin.BackgroundColor3 = EZ_Theme.Accent
-                    knobMax.BackgroundColor3 = EZ_Theme.Accent
+                    knobMin.BackgroundColor3 = EZ_Theme.Text
+                    knobMax.BackgroundColor3 = EZ_Theme.Text
                     refreshVisual()
                 end, obj)
                 local function applyVisualMin(raw)
@@ -7999,15 +8174,31 @@ function EZ:CreateWindow(options)
                 local page = elementParent
                 o = o or {}
                 local holder = Instance.new("Frame")
-                holder.Size = UDim2.new(1, 0, 0, o.Height or 96)
+                holder.Size = UDim2.new(1, 0, 0, o.Height or 100)
                 holder.BackgroundColor3 = EZ_Theme.Card
                 holder.BorderSizePixel = 0
                 holder.ClipsDescendants = true
                 EZ_LayoutChild(page, holder)
-                EZ_AddRadius(holder, "Theme")
-                EZ_AddStroke(holder, EZ_Theme.Border)
+                EZ_AddRadius(holder, 12)
+                EZ_AddStroke(holder, EZ_Theme.BorderHover)
                 EZ_RegTrans(holder)
-                EZ_Paint(function() holder.BackgroundColor3 = EZ_Theme.Card end)
+                local bannerGrad = Instance.new("UIGradient")
+                bannerGrad.Rotation = 120
+                bannerGrad.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(215, 220, 232))
+                bannerGrad.Parent = holder
+                local bannerAccent = Instance.new("Frame")
+                bannerAccent.Name = "EZ_BannerBar"
+                bannerAccent.Position = UDim2.fromOffset(0, 14)
+                bannerAccent.Size = UDim2.new(0, 3, 1, -28)
+                bannerAccent.BackgroundColor3 = EZ_Theme.Accent
+                bannerAccent.BorderSizePixel = 0
+                bannerAccent.ZIndex = 2
+                bannerAccent.Parent = holder
+                EZ_AddRadius(bannerAccent, 2)
+                EZ_Paint(function()
+                    holder.BackgroundColor3 = EZ_Theme.Card
+                    bannerAccent.BackgroundColor3 = EZ_Theme.Accent
+                end)
                 if o.Image then
                     local img = Instance.new("ImageLabel")
                     img.Size = UDim2.new(1, 0, 1, 0)
@@ -8015,32 +8206,34 @@ function EZ:CreateWindow(options)
                     img.Image = o.Image
                     img.ScaleType = Enum.ScaleType.Crop
                     img.Parent = holder
-                    EZ_AddRadius(img, "Theme")
+                    EZ_AddRadius(img, 12)
                 end
                 local titleLbl, subLbl
                 if o.Title then
                     titleLbl = Instance.new("TextLabel")
-                    titleLbl.Size = UDim2.new(1, -20, 0, 22)
-                    titleLbl.Position = UDim2.new(0, 14, 0, 12)
+                    titleLbl.Size = UDim2.new(1, -28, 0, 24)
+                    titleLbl.Position = UDim2.new(0, 16, 0, 14)
                     titleLbl.BackgroundTransparency = 1
                     titleLbl.Text = EZ_TranslateText(o.Title)
                     titleLbl.Font = EZ_Brand.Font
-                    titleLbl.TextSize = 16
+                    titleLbl.TextSize = 17
                     titleLbl.TextColor3 = o.TextColor or EZ_Theme.Text
                     titleLbl.TextXAlignment = Enum.TextXAlignment.Left
+                    titleLbl.ZIndex = 2
                     titleLbl.Parent = holder
                     EZ_Paint(function() titleLbl.TextColor3 = o.TextColor or EZ_Theme.Text end)
                 end
                 if o.SubTitle then
                     subLbl = Instance.new("TextLabel")
-                    subLbl.Size = UDim2.new(1, -20, 0, 16)
-                    subLbl.Position = UDim2.new(0, 14, 0, 36)
+                    subLbl.Size = UDim2.new(1, -28, 0, 16)
+                    subLbl.Position = UDim2.new(0, 16, 0, 40)
                     subLbl.BackgroundTransparency = 1
                     subLbl.Text = EZ_TranslateText(o.SubTitle)
                     subLbl.Font = EZ_Brand.FontBody
                     subLbl.TextSize = 12
                     subLbl.TextColor3 = o.SubColor or EZ_Theme.TextDim
                     subLbl.TextXAlignment = Enum.TextXAlignment.Left
+                    subLbl.ZIndex = 2
                     subLbl.Parent = holder
                     EZ_Paint(function() subLbl.TextColor3 = o.SubColor or EZ_Theme.TextDim end)
                 end
@@ -8351,30 +8544,40 @@ function EZ:CreateWindow(options)
                 EZ_Paint(function() tl.TextColor3 = EZ_Theme.Text end, obj)
                 local vl = Instance.new("TextLabel")
                 vl.AnchorPoint = Vector2.new(1, 0)
-                vl.Position = UDim2.new(1, -14, 0, 11)
-                vl.Size = UDim2.new(0.3, -14, 0, 16)
-                vl.BackgroundTransparency = 1
-                vl.Font = EZ_Brand.FontMono; vl.TextSize = 12; vl.TextColor3 = EZ_Theme.Accent
-                vl.TextXAlignment = Enum.TextXAlignment.Right
+                vl.Position = UDim2.new(1, -14, 0, 8)
+                vl.Size = UDim2.fromOffset(52, 20)
+                vl.BackgroundColor3 = EZ_Theme.Background
+                vl.BackgroundTransparency = 0
+                vl.Font = EZ_Brand.FontMono; vl.TextSize = 11; vl.TextColor3 = EZ_Theme.Accent
+                vl.TextXAlignment = Enum.TextXAlignment.Center
                 vl.TextTruncate = Enum.TextTruncate.AtEnd
                 vl.Text = tostring(obj.Value) .. "%"
                 vl.Parent = row
-                EZ_Paint(function() vl.TextColor3 = EZ_Theme.Accent end, obj)
+                EZ_AddRadius(vl, 6)
+                EZ_AddStroke(vl, EZ_Theme.Border, 1, obj)
+                EZ_Paint(function()
+                    vl.BackgroundColor3 = EZ_Theme.Background
+                    vl.TextColor3 = EZ_Theme.Accent
+                end, obj)
                 local track = Instance.new("Frame")
                 track.Position = UDim2.fromOffset(14, 34)
-                track.Size = UDim2.new(1, -28, 0, 4)
-                track.BackgroundColor3 = EZ_Theme.Border
+                track.Size = UDim2.new(1, -28, 0, 8)
+                track.BackgroundColor3 = EZ_Theme.Background
                 track.BorderSizePixel = 0
                 track.Parent = row
-                EZ_AddRadius(track, 2)
+                EZ_AddRadius(track, 4)
+                EZ_AddStroke(track, EZ_Theme.Border, 1, obj)
                 local fill = Instance.new("Frame")
                 fill.Size = UDim2.new(obj.Value / 100, 0, 1, 0)
                 fill.BackgroundColor3 = EZ_Theme.Accent
                 fill.BorderSizePixel = 0
                 fill.Parent = track
-                EZ_AddRadius(fill, 2)
+                EZ_AddRadius(fill, 4)
+                local fillGrad = Instance.new("UIGradient")
+                fillGrad.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(205, 212, 225))
+                fillGrad.Parent = fill
                 EZ_Paint(function()
-                    track.BackgroundColor3 = EZ_Theme.Border
+                    track.BackgroundColor3 = EZ_Theme.Background
                     fill.BackgroundColor3 = EZ_Theme.Accent
                 end, obj)
                 function obj:Set(val)
@@ -8429,13 +8632,13 @@ function EZ:CreateWindow(options)
 
                 local swatch = Instance.new("Frame")
                 swatch.AnchorPoint = Vector2.new(1, 0.5)
-                swatch.Size = UDim2.fromOffset(28, 28)
-                swatch.Position = UDim2.new(1, -52, 0.5, 0)
+                swatch.Size = UDim2.fromOffset(36, 22)
+                swatch.Position = UDim2.new(1, -46, 0.5, 0)
                 swatch.BackgroundColor3 = def
                 swatch.BorderSizePixel = 0
                 swatch.Parent = header
-                EZ_AddStroke(swatch, EZ_Theme.Border)
-                EZ_AddRadius(swatch, "Theme")
+                EZ_AddStroke(swatch, EZ_Theme.BorderHover, 1, obj)
+                EZ_AddRadius(swatch, 6)
 
                 local chev = EZ_CreateIcon(header, "chevron-down", 14)
                 if chev then
@@ -8765,26 +8968,38 @@ function EZ:CreateWindow(options)
                 local row = EZ_NewRow(page, EZ_Visual.RowHeight, obj)
                 local titleLabel, descriptionLabel = EZ_RowTitle(row, o.Title or "Keybind", o.Description, 130, obj)
                 local kl = Instance.new("TextButton")
-                kl.Position = UDim2.new(1, -110, 0.5, -13)
-                kl.Size = UDim2.fromOffset(96, 26)
-                kl.BackgroundColor3 = EZ_Theme.Background
+                kl.Position = UDim2.new(1, -110, 0.5, -14)
+                kl.Size = UDim2.fromOffset(96, 28)
+                kl.BackgroundColor3 = EZ_Theme.CardHover
                 kl.BorderSizePixel = 0
+                kl.ClipsDescendants = true
                 kl.Text = obj.Value and (obj.Mods .. obj.Value.Name) or EZ_Locale.None
-                kl.Font = EZ_Brand.FontMedium
-                kl.TextSize = 12
+                kl.Font = EZ_Brand.FontMono
+                kl.TextSize = 11
                 kl.TextColor3 = EZ_Theme.Text
                 kl.TextXAlignment = Enum.TextXAlignment.Center
                 kl.TextTruncate = Enum.TextTruncate.AtEnd
                 kl.AutoButtonColor = false
                 kl.Parent = row
-                local klst = EZ_AddStroke(kl, EZ_Theme.Border)
-                EZ_AddRadius(kl, "Theme")
+                local keycapBevel = Instance.new("Frame")
+                keycapBevel.Name = "EZ_KeycapBevel"
+                keycapBevel.AnchorPoint = Vector2.new(0, 1)
+                keycapBevel.Position = UDim2.new(0, 0, 1, 0)
+                keycapBevel.Size = UDim2.new(1, 0, 0, 2)
+                keycapBevel.BackgroundColor3 = EZ_Theme.Background
+                keycapBevel.BackgroundTransparency = 0.25
+                keycapBevel.BorderSizePixel = 0
+                keycapBevel.Active = false
+                keycapBevel.Parent = kl
+                local klst = EZ_AddStroke(kl, EZ_Theme.BorderHover, 1, obj)
+                EZ_AddRadius(kl, 7)
                 EZ_RegTrans(kl)
                 EZ_Paint(function()
-                    kl.BackgroundColor3 = EZ_Theme.Background
+                    kl.BackgroundColor3 = EZ_Theme.CardHover
                     kl.TextColor3 = EZ_Theme.Text
+                    keycapBevel.BackgroundColor3 = EZ_Theme.Background
                     if not listening then
-                        klst.Color = EZ_Theme.Border
+                        klst.Color = EZ_Theme.BorderHover
                         if not obj.Value then kl.Text = EZ_Locale.None end
                     end
                 end, obj)
@@ -8794,7 +9009,7 @@ function EZ:CreateWindow(options)
                     pendingKey, pendingMods = nil, nil
                     if EZ_CapturingKeybind == obj then EZ_CapturingKeybind = nil end
                     kl.Text = obj.Value and (obj.Mods .. obj.Value.Name) or EZ_Locale.None
-                    klst.Color = EZ_Theme.Border
+                    klst.Color = EZ_Theme.BorderHover
                 end
                 obj._cancelCapture = cancelCapture
                 function obj:Set(key, silent, modifiers)
