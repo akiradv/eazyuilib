@@ -1,11 +1,11 @@
 --[[
-    Eazy UI v0.9.90
+    Eazy UI v0.9.105
     Open-source Roblox GUI library with minimal dependencies.
     Join our discord!: https://discord.gg/9VE4PXFDSg
 ]]
 
 local EZ = {}
-EZ.Version = "0.9.90"
+EZ.Version = "0.9.105"
 local EZ_Destroyed = false
 
 local TweenService = game:GetService("TweenService")
@@ -31,6 +31,9 @@ local EZ_Locale = {
     Navigation = "NAVIGATION", ControlPanel = "CONTROL PANEL",
     AllTabs = "All tabs", SearchTabs = "Search tabs...", NoTabs = "No tabs found.",
     Language = "Language", LanguageDesc = "Change the language of Eazy UI",
+    LanguageDetectedTitle = "Language detected",
+    LanguageDetectedMessage = "We detected your Roblox language is %s. Would you like to change the interface language?",
+    TranslateUI = "Change UI language", KeepCurrent = "Keep current",
     InputPlaceholder = "Type here...", LogoutMessage = "Logged out. Restart to re-enter key.",
     ConfigUnregistered = "%d saved field(s) were not registered and were kept.",
     Loading = "Loading",
@@ -83,6 +86,9 @@ local EZ_Locale = {
 local EZ_DefaultLocale = table.clone(EZ_Locale)
 local EZ_LocaleListeners = {}
 local EZ_CurrentLanguage = "en"
+local EZ_LanguagePromptShown = false
+local EZ_DetectedLanguage = "en"
+local EZ_StartupLanguage = "en"
 local EZ_Languages = {
     en = {},
     ["pt-BR"] = {
@@ -90,7 +96,11 @@ local EZ_Languages = {
         SearchScopeTab = "Aba", SearchScopeAll = "Todas",
         Navigation = "NAVEGAÇÃO", ControlPanel = "PAINEL DE CONTROLE",
         AllTabs = "Todas as abas", SearchTabs = "Buscar abas...", NoTabs = "Nenhuma aba encontrada.",
-        Language = "Idioma", LanguageDesc = "Mudar o idioma da Eazy UI", InputPlaceholder = "Digite aqui...",
+        Language = "Idioma", LanguageDesc = "Mudar o idioma da Eazy UI",
+        LanguageDetectedTitle = "Idioma detectado",
+        LanguageDetectedMessage = "Identificamos que o idioma do seu Roblox é %s. Gostaria de mudar o idioma da interface?",
+        TranslateUI = "Mudar idioma da interface", KeepCurrent = "Manter idioma atual",
+        InputPlaceholder = "Digite aqui...",
         LogoutMessage = "Sessão encerrada. Reinicie para inserir a chave novamente.",
         ConfigUnregistered = "%d campo(s) salvo(s) ainda não foram registrados e foram mantidos.",
         Loading = "Carregando", PleaseWait = "Aguarde...", JoinDiscord = "Entre no nosso Discord",
@@ -134,7 +144,11 @@ local EZ_Languages = {
         SearchScopeTab = "Esta", SearchScopeAll = "Todas",
         Navigation = "NAVEGACIÓN", ControlPanel = "PANEL DE CONTROL",
         AllTabs = "Todas las pestañas", SearchTabs = "Buscar pestañas...", NoTabs = "No se encontraron pestañas.",
-        Language = "Idioma", LanguageDesc = "Cambiar el idioma de Eazy UI", InputPlaceholder = "Escribe aquí...",
+        Language = "Idioma", LanguageDesc = "Cambiar el idioma de Eazy UI",
+        LanguageDetectedTitle = "Idioma detectado",
+        LanguageDetectedMessage = "Detectamos que el idioma de Roblox es %s. ¿Quieres cambiar el idioma de la interfaz?",
+        TranslateUI = "Cambiar idioma de la interfaz", KeepCurrent = "Mantener idioma actual",
+        InputPlaceholder = "Escribe aquí...",
         LogoutMessage = "Sesión cerrada. Reinicia para introducir la clave de nuevo.",
         ConfigUnregistered = "%d campo(s) guardado(s) no estaban registrados y se conservaron.",
         Loading = "Cargando", PleaseWait = "Espera...", JoinDiscord = "Únete a nuestro Discord",
@@ -193,6 +207,215 @@ local EZ_TextPresets = {
         ["Invalid config name"] = "Nome de configuração inválido", ["Filesystem is unavailable"] = "Sistema de arquivos indisponível",
         ["Config not found"] = "Configuração não encontrada", ["Config not found or invalid"] = "Configuração não encontrada ou inválida",
         ["Window is applying a config or destroyed"] = "A janela está aplicando uma configuração ou foi destruída", ["unknown error"] = "erro desconhecido",
+
+        ["A new message every interval. Hatches/min counts eggs opened; Pets/min counts pets received (x8 with OctoHatch). Secret pets post their own message to this same webhook, as soon as they hatch."] = "Uma nova mensagem a cada intervalo. Ovos/min conta os ovos chocados; Pets/min conta os pets recebidos (x8 com OctoHatch). Pets secretos enviam uma mensagem própria para este mesmo webhook assim que eclodem.",
+        ["A personal project for Piggy.\nFocused on efficient item collection and survival automation."] = "Um projeto pessoal para Piggy.\nFocado na coleta eficiente de itens e na automação de sobrevivência.",
+        ["Agility"] = "Agilidade",
+        ["Agility gained: 0"] = "Agilidade obtida: 0",
+        ["Auto Parry, ESP and automation for Blade Ball."] = "Aparo automático, ESP e automação para Blade Ball.",
+        ["Auto swing, auto upgrade, visual tools and server utilities. Everything runs locally on your executor and can be unloaded at any time."] = "Ataque automático, melhorias automáticas, ferramentas visuais e utilitários do servidor. Tudo é executado localmente no seu executor e pode ser removido a qualquer momento.",
+        ["Blade Ball Hub"] = "Hub de Blade Ball",
+        ["Casual, lightweight utility for [FPS] Flick, focused on quality of life without breaking the game experience."] = "Utilitário casual e leve para [FPS] Flick, focado em melhorar a experiência sem prejudicar a jogabilidade.",
+        ["Collecting data..."] = "Coletando dados...",
+        ["Combat, visuals, movement and quality-of-life tools for Prison Life."] = "Combate, recursos visuais, movimentação e melhorias de qualidade de vida para Prison Life.",
+        ["Curve"] = "Curva",
+        ["Developer"] = "Desenvolvedor",
+        ["Development"] = "Desenvolvimento",
+        ["Dribble cooldown"] = "Recarga do drible",
+        ["Durability"] = "Durabilidade",
+        ["Durability gained: 0"] = "Durabilidade obtida: 0",
+        ["ESP"] = "ESP",
+        ["Each upgrade can be disabled or capped for this session. A limit of 0 keeps buying for as long as the game accepts it."] = "Cada melhoria pode ser desativada ou limitada nesta sessão. Um limite de 0 mantém as compras enquanto o jogo aceitar.",
+        ["Emotes"] = "Emotes",
+        ["Environment"] = "Ambiente",
+        ["Everything runs on your client. Use an alternate account."] = "Tudo é executado no seu cliente. Use uma conta alternativa.",
+        ["Evil Karma"] = "Karma maligno",
+        ["Evil Karma gained: 0"] = "Karma maligno obtido: 0",
+        ["Factory"] = "Fábrica",
+        ["Farm"] = "Coleta",
+        ["For the constant support, encouraging me to build this, helping with multiple parts of the script, and the force-equip approach that fixed cutting after the anti-cheat update."] = "Pelo apoio constante, por me incentivar a criar isto, ajudar em várias partes do script e pela abordagem de equipar à força que corrigiu o corte após a atualização do anticheat.",
+        ["Free Land logic, and their cutting code was read to understand the mechanic before writing my own. GitHub: github.com/incelsub/Juice-Hub"] = "A lógica do Free Land e o código de corte deles foram consultados para entender a mecânica antes de eu escrever o meu. GitHub: github.com/incelsub/Juice-Hub",
+        ["Goalkeeper"] = "Goleiro",
+        ["Good Karma"] = "Karma bom",
+        ["Good Karma gained: 0"] = "Karma bom obtido: 0",
+        ["Hider"] = "Escondido",
+        ["How limits work"] = "Como funcionam os limites",
+        ["Interface"] = "Interface",
+        ["Kill brick immunity, movement and visual tools for Tower of Hell. Runs locally on your executor."] = "Imunidade aos blocos que eliminam, movimentação e ferramentas visuais para Tower of Hell. Executa localmente no seu executor.",
+        ["Kills"] = "Eliminações",
+        ["Kills gained: 0"] = "Eliminações obtidas: 0",
+        ["Land"] = "Terreno",
+        ["Live Server Info"] = "Informações do servidor ao vivo",
+        ["Live Stats"] = "Estatísticas ao vivo",
+        ["Local"] = "Local",
+        ["Modded (modded4mz)"] = "Modificado (modded4mz)",
+        ["Note"] = "Nota",
+        ["Open source community."] = "Comunidade de código aberto.",
+        ["Players"] = "Jogadores",
+        ["Privacy"] = "Privacidade",
+        ["Provide a casual, lightweight, and undetectable utility for Flee the Facility, focused on quality of life without breaking the game experience."] = "Oferece um utilitário casual, leve e indetectável para Flee the Facility, focado em melhorar a qualidade de vida sem prejudicar a experiência de jogo.",
+        ["Provide a casual, lightweight, and undetectable utility for Hide and Seek Extreme, focused on quality of life without breaking the game experience."] = "Oferece um utilitário casual, leve e indetectável para Hide and Seek Extreme, focado em melhorar a qualidade de vida sem prejudicar a experiência de jogo.",
+        ["Provide a powerful, efficient hub for Muscle Legends, focused on automation and grinding without breaking the game experience."] = "Oferece um hub poderoso e eficiente para Muscle Legends, focado em automação e farm sem prejudicar a experiência de jogo.",
+        ["Quality of life utility for Tap Simulator Reborn, focused on automation and movement without breaking the game experience."] = "Utilitário de qualidade de vida para Tap Simulator Reborn, focado em automação e movimentação sem prejudicar a experiência de jogo.",
+        ["Rebirth Preview"] = "Prévia do renascimento",
+        ["Safety"] = "Segurança",
+        ["Seeker"] = "Pegador",
+        ["Sell method inspiration. No code was taken, their script is obfuscated. I built my own sell and cut engine inspired by their efficiency. Site: kronhub.xyz"] = "Inspiração para o método de venda. Nenhum código foi copiado; o script deles é ofuscado. Criei meu próprio sistema de venda e corte inspirado na eficiência. Site: kronhub.xyz",
+        ["Server"] = "Servidor",
+        ["Shooting, Curve, dribble, goalkeeper and stamina for Illegal Soccer, focused on quality of life without breaking the game experience."] = "Chutes, curva, drible, goleiro e resistência para Illegal Soccer, focado em melhorar a qualidade de vida sem prejudicar a experiência de jogo.",
+        ["Starting..."] = "Iniciando...",
+        ["Status: Idle\nItems: 0/0\nSession: 00:00:00\nRate: 0/h"] = "Estado: Inativo\nItens: 0/0\nSessão: 00:00:00\nTaxa: 0/h",
+        ["Strength"] = "Força",
+        ["Strength gained: 0"] = "Força obtida: 0",
+        ["Striker"] = "Atacante",
+        ["Teleport coordinates taken from their legacy release. That version was rushed and some coordinates are outdated. Pastebin: https://pastebin.com/raw/Z6sv49kN"] = "Coordenadas de teletransporte obtidas da versão antiga deles. Aquela versão foi feita às pressas e algumas coordenadas estão desatualizadas. Pastebin: https://pastebin.com/raw/Z6sv49kN",
+        ["Teleporting is detected by the tower and can kick or ban you. The kick bypass only covers client-side kicks, not server-side moderation. Use an alternate account if you try this."] = "O teletransporte é detectado pela torre e pode resultar em expulsão ou banimento. O bypass de expulsão só cobre expulsões no cliente, não a moderação do servidor. Use uma conta alternativa se tentar.",
+        ["The game blocks Dribble for a few seconds after each use, so back to back threats can still land."] = "O jogo bloqueia o drible por alguns segundos após cada uso, então ameaças em sequência ainda podem acertar.",
+        ["The webhook URL is saved in your local config. Do not share your config file with anyone."] = "A URL do webhook é salva na sua configuração local. Não compartilhe o arquivo de configuração com ninguém.",
+        ["These cordinates are taken from Green Hub. Full details about these locations are in the Credits tab."] = "Estas coordenadas foram obtidas do Green Hub. Os detalhes completos desses locais estão na aba Créditos.",
+        ["This UI build has no text box. Set getgenv().TAP_WEBHOOK_URL before running the script."] = "Esta versão da interface não tem campo de texto. Defina getgenv().TAP_WEBHOOK_URL antes de executar o script.",
+        ["This script is 100% Open Source and runs locally on your executor. The code is open to ensure total transparency, security, and community trust."] = "Este script é 100% de código aberto e executa localmente no seu executor. O código está aberto para garantir transparência total, segurança e confiança da comunidade.",
+        ["Time Spent"] = "Tempo decorrido",
+        ["Time spent in this server: 00:00"] = "Tempo neste servidor: 00:00",
+        ["Trash"] = "Descarte",
+        ["Tree"] = "Árvore",
+        ["Troll"] = "Troll",
+        ["Upgrades"] = "Melhorias",
+        ["Utility"] = "Utilitários",
+        ["Utility suite for Lumber Tycoon 2."] = "Conjunto de utilitários para Lumber Tycoon 2.",
+        ["Visual"] = "Visual",
+        ["Visuals"] = "Visuais",
+        ["Warning"] = "Aviso",
+        ["Weapons"] = "Armas",
+        ["Webhook"] = "Webhook",
+        ["Webhook URL"] = "URL do webhook",
+        ["What it sends"] = "O que é enviado",
+        ["Wood"] = "Madeira",
+        ["Your stats"] = "Suas estatísticas",
+        ["ability esp"] = "ESP de habilidades",
+        ["about"] = "sobre",
+        ["actions"] = "ações",
+        ["advanced"] = "avançado",
+        ["aim"] = "mira",
+        ["aimbot"] = "aimbot",
+        ["all locations"] = "todos os locais",
+        ["animations"] = "animações",
+        ["auto gk"] = "goleiro automático",
+        ["auto kill"] = "eliminação automática",
+        ["auto train"] = "treino automático",
+        ["auto upgrades"] = "melhorias automáticas",
+        ["automatic"] = "automático",
+        ["automatic farm"] = "coleta automática",
+        ["avatar"] = "avatar",
+        ["bag full actions"] = "ações com a bolsa cheia",
+        ["beast"] = "besta",
+        ["brawl"] = "disputa",
+        ["character"] = "personagem",
+        ["character modifications"] = "modificações do personagem",
+        ["character visuals"] = "visuais do personagem",
+        ["coin farm"] = "coleta de moedas",
+        ["collect scope"] = "escopo da coleta",
+        ["collision"] = "colisão",
+        ["colors"] = "cores",
+        ["combat"] = "combate",
+        ["community"] = "comunidade",
+        ["community credits"] = "créditos da comunidade",
+        ["connection"] = "conexão",
+        ["credits"] = "créditos",
+        ["crosshair"] = "mira",
+        ["cutting"] = "corte",
+        ["delays"] = "intervalos",
+        ["delete by rarity"] = "excluir por raridade",
+        ["detections"] = "detecções",
+        ["discord webhook"] = "webhook do Discord",
+        ["display"] = "exibição",
+        ["dribble"] = "drible",
+        ["eggs"] = "ovos",
+        ["environment"] = "ambiente",
+        ["esp"] = "ESP",
+        ["exercises"] = "exercícios",
+        ["expansion"] = "expansão",
+        ["finish"] = "finalização",
+        ["fire"] = "disparo",
+        ["flick shot"] = "chute de toque",
+        ["flight"] = "voo",
+        ["fly"] = "voo",
+        ["goal esp"] = "ESP do gol",
+        ["golden machine"] = "máquina dourada",
+        ["hitbox expander"] = "expansão da hitbox",
+        ["information"] = "informações",
+        ["interaction"] = "interação",
+        ["inventory order"] = "ordem do inventário",
+        ["item giver"] = "entrega de itens",
+        ["items & beam"] = "itens e raio",
+        ["jump"] = "pulo",
+        ["keybinds"] = "atalhos de tecla",
+        ["labels"] = "rótulos",
+        ["lighting"] = "iluminação",
+        ["lighting & effects"] = "iluminação e efeitos",
+        ["live stats"] = "estatísticas ao vivo",
+        ["locations"] = "locais",
+        ["map"] = "mapa",
+        ["map esp"] = "ESP do mapa",
+        ["map tools"] = "ferramentas do mapa",
+        ["material textures"] = "texturas de materiais",
+        ["minigame"] = "minijogo",
+        ["misc"] = "diversos",
+        ["modifiers"] = "modificadores",
+        ["movement"] = "movimentação",
+        ["murderer"] = "assassino",
+        ["name tags"] = "nomes dos jogadores",
+        ["parry curve"] = "curva do aparo",
+        ["performance"] = "desempenho",
+        ["piggy bots"] = "bots do Piggy",
+        ["player"] = "jogador",
+        ["player esp"] = "ESP de jogadores",
+        ["player visual"] = "visual do jogador",
+        ["players"] = "jogadores",
+        ["plot"] = "terreno",
+        ["prestige"] = "prestígio",
+        ["progress"] = "progresso",
+        ["protection"] = "proteção",
+        ["punch"] = "soco",
+        ["quick teleport"] = "teletransporte rápido",
+        ["range"] = "alcance",
+        ["rebirth"] = "renascimento",
+        ["rescue"] = "resgate",
+        ["rewards"] = "recompensas",
+        ["role colors"] = "cores dos papéis",
+        ["roles"] = "papéis",
+        ["safety"] = "segurança",
+        ["script"] = "script",
+        ["self"] = "personagem",
+        ["selling"] = "venda",
+        ["server"] = "servidor",
+        ["server actions"] = "ações do servidor",
+        ["session"] = "sessão",
+        ["session stats"] = "estatísticas da sessão",
+        ["sheriff"] = "xerife",
+        ["shooting"] = "chutes",
+        ["silent aim"] = "mira silenciosa",
+        ["sky & weather"] = "céu e clima",
+        ["special thanks"] = "agradecimentos especiais",
+        ["spectate"] = "espectar",
+        ["speed"] = "velocidade",
+        ["stats"] = "atributos",
+        ["survival"] = "sobrevivência",
+        ["tapping"] = "toques",
+        ["targets"] = "alvos",
+        ["team"] = "equipe",
+        ["team colors"] = "cores das equipes",
+        ["toggles"] = "opções",
+        ["tool manipulations"] = "manipulação de ferramentas",
+        ["tools"] = "ferramentas",
+        ["trigger"] = "gatilho",
+        ["unlock all"] = "desbloquear tudo",
+        ["upgrade limits"] = "limites de melhorias",
+        ["upgrades"] = "melhorias",
+        ["utility"] = "utilitários",
+        ["welcome"] = "boas-vindas",
+        ["workers and restockers"] = "funcionários e repositores",
+        ["world"] = "mundo",
     },
     es = {
         ["Tab"] = "Pestaña", ["Button"] = "Botón", ["Run"] = "Ejecutar", ["Toggle"] = "Interruptor",
@@ -209,7 +432,266 @@ local EZ_TextPresets = {
         ["Invalid config name"] = "Nombre de configuración inválido", ["Filesystem is unavailable"] = "Sistema de archivos no disponible",
         ["Config not found"] = "Configuración no encontrada", ["Config not found or invalid"] = "Configuración no encontrada o inválida",
         ["Window is applying a config or destroyed"] = "La ventana está aplicando una configuración o fue destruida", ["unknown error"] = "error desconocido",
+
+        ["A new message every interval. Hatches/min counts eggs opened; Pets/min counts pets received (x8 with OctoHatch). Secret pets post their own message to this same webhook, as soon as they hatch."] = "Un mensaje nuevo en cada intervalo. Huevos/min cuenta los huevos eclosionados; Mascotas/min cuenta las mascotas recibidas (x8 con OctoHatch). Las mascotas secretas envían su propio mensaje a este mismo webhook en cuanto eclosionan.",
+        ["A personal project for Piggy.\nFocused on efficient item collection and survival automation."] = "Un proyecto personal para Piggy.\nEnfocado en la recolección eficiente de objetos y la automatización de supervivencia.",
+        ["Agility"] = "Agilidad",
+        ["Agility gained: 0"] = "Agilidad obtenida: 0",
+        ["Auto Parry, ESP and automation for Blade Ball."] = "Parry automático, ESP y automatización para Blade Ball.",
+        ["Auto swing, auto upgrade, visual tools and server utilities. Everything runs locally on your executor and can be unloaded at any time."] = "Ataque automático, mejoras automáticas, herramientas visuales y utilidades del servidor. Todo se ejecuta localmente en el ejecutor y se puede quitar en cualquier momento.",
+        ["Blade Ball Hub"] = "Hub de Blade Ball",
+        ["Casual, lightweight utility for [FPS] Flick, focused on quality of life without breaking the game experience."] = "Utilidad casual y ligera para [FPS] Flick, enfocada en mejorar la experiencia sin perjudicar la jugabilidad.",
+        ["Collecting data..."] = "Recopilando datos...",
+        ["Combat, visuals, movement and quality-of-life tools for Prison Life."] = "Combate, funciones visuales, movimiento y mejoras de calidad de vida para Prison Life.",
+        ["Curve"] = "Curva",
+        ["Developer"] = "Desarrollador",
+        ["Development"] = "Desarrollo",
+        ["Dribble cooldown"] = "Tiempo de recarga del regate",
+        ["Durability"] = "Durabilidad",
+        ["Durability gained: 0"] = "Durabilidad obtenida: 0",
+        ["ESP"] = "ESP",
+        ["Each upgrade can be disabled or capped for this session. A limit of 0 keeps buying for as long as the game accepts it."] = "Cada mejora puede desactivarse o limitarse durante esta sesión. Un límite de 0 seguirá comprando mientras el juego lo permita.",
+        ["Emotes"] = "Emotes",
+        ["Environment"] = "Entorno",
+        ["Everything runs on your client. Use an alternate account."] = "Todo se ejecuta en tu cliente. Usa una cuenta alternativa.",
+        ["Evil Karma"] = "Karma malvado",
+        ["Evil Karma gained: 0"] = "Karma malvado obtenido: 0",
+        ["Factory"] = "Fábrica",
+        ["Farm"] = "Recolección",
+        ["For the constant support, encouraging me to build this, helping with multiple parts of the script, and the force-equip approach that fixed cutting after the anti-cheat update."] = "Por el apoyo constante, por animarme a crear esto, por ayudar con varias partes del script y por el método de equipamiento forzado que solucionó el corte tras la actualización del antitrampas.",
+        ["Free Land logic, and their cutting code was read to understand the mechanic before writing my own. GitHub: github.com/incelsub/Juice-Hub"] = "Se consultaron la lógica de Free Land y su código de corte para entender la mecánica antes de escribir el mío. GitHub: github.com/incelsub/Juice-Hub",
+        ["Goalkeeper"] = "Portero",
+        ["Good Karma"] = "Buen karma",
+        ["Good Karma gained: 0"] = "Buen karma obtenido: 0",
+        ["Hider"] = "Escondido",
+        ["How limits work"] = "Cómo funcionan los límites",
+        ["Interface"] = "Interfaz",
+        ["Kill brick immunity, movement and visual tools for Tower of Hell. Runs locally on your executor."] = "Inmunidad a los bloques que eliminan, movimiento y herramientas visuales para Tower of Hell. Se ejecuta localmente en el ejecutor.",
+        ["Kills"] = "Eliminaciones",
+        ["Kills gained: 0"] = "Eliminaciones obtenidas: 0",
+        ["Land"] = "Terreno",
+        ["Live Server Info"] = "Información del servidor en vivo",
+        ["Live Stats"] = "Estadísticas en vivo",
+        ["Local"] = "Local",
+        ["Modded (modded4mz)"] = "Modificado (modded4mz)",
+        ["Note"] = "Nota",
+        ["Open source community."] = "Comunidad de código abierto.",
+        ["Players"] = "Jugadores",
+        ["Privacy"] = "Privacidad",
+        ["Provide a casual, lightweight, and undetectable utility for Flee the Facility, focused on quality of life without breaking the game experience."] = "Ofrece una utilidad casual, ligera e indetectable para Flee the Facility, enfocada en mejorar la calidad de vida sin perjudicar la experiencia de juego.",
+        ["Provide a casual, lightweight, and undetectable utility for Hide and Seek Extreme, focused on quality of life without breaking the game experience."] = "Ofrece una utilidad casual, ligera e indetectable para Hide and Seek Extreme, enfocada en mejorar la calidad de vida sin perjudicar la experiencia de juego.",
+        ["Provide a powerful, efficient hub for Muscle Legends, focused on automation and grinding without breaking the game experience."] = "Ofrece un hub potente y eficiente para Muscle Legends, enfocado en automatización y farmeo sin perjudicar la experiencia de juego.",
+        ["Quality of life utility for Tap Simulator Reborn, focused on automation and movement without breaking the game experience."] = "Utilidad de calidad de vida para Tap Simulator Reborn, enfocada en la automatización y el movimiento sin perjudicar la experiencia de juego.",
+        ["Rebirth Preview"] = "Vista previa del renacimiento",
+        ["Safety"] = "Seguridad",
+        ["Seeker"] = "Buscador",
+        ["Sell method inspiration. No code was taken, their script is obfuscated. I built my own sell and cut engine inspired by their efficiency. Site: kronhub.xyz"] = "Inspiración para el método de venta. No se copió ningún código; su script está ofuscado. Creé mi propio sistema de venta y corte inspirado en su eficiencia. Sitio: kronhub.xyz",
+        ["Server"] = "Servidor",
+        ["Shooting, Curve, dribble, goalkeeper and stamina for Illegal Soccer, focused on quality of life without breaking the game experience."] = "Tiros, curva, regate, portero y resistencia para Illegal Soccer, enfocados en mejorar la calidad de vida sin perjudicar la experiencia de juego.",
+        ["Starting..."] = "Iniciando...",
+        ["Status: Idle\nItems: 0/0\nSession: 00:00:00\nRate: 0/h"] = "Estado: Inactivo\nObjetos: 0/0\nSesión: 00:00:00\nRitmo: 0/h",
+        ["Strength"] = "Fuerza",
+        ["Strength gained: 0"] = "Fuerza obtenida: 0",
+        ["Striker"] = "Delantero",
+        ["Teleport coordinates taken from their legacy release. That version was rushed and some coordinates are outdated. Pastebin: https://pastebin.com/raw/Z6sv49kN"] = "Coordenadas de teletransporte tomadas de su versión anterior. Esa versión se hizo con prisas y algunas coordenadas están desactualizadas. Pastebin: https://pastebin.com/raw/Z6sv49kN",
+        ["Teleporting is detected by the tower and can kick or ban you. The kick bypass only covers client-side kicks, not server-side moderation. Use an alternate account if you try this."] = "La torre detecta el teletransporte y puede expulsarte o banearte. El bypass de expulsión solo cubre las expulsiones del cliente, no la moderación del servidor. Usa una cuenta alternativa si lo pruebas.",
+        ["The game blocks Dribble for a few seconds after each use, so back to back threats can still land."] = "El juego bloquea el regate durante unos segundos después de cada uso, por lo que las amenazas seguidas aún pueden acertar.",
+        ["The webhook URL is saved in your local config. Do not share your config file with anyone."] = "La URL del webhook se guarda en tu configuración local. No compartas tu archivo de configuración con nadie.",
+        ["These cordinates are taken from Green Hub. Full details about these locations are in the Credits tab."] = "Estas coordenadas se tomaron de Green Hub. Los detalles completos de estas ubicaciones están en la pestaña Créditos.",
+        ["This UI build has no text box. Set getgenv().TAP_WEBHOOK_URL before running the script."] = "Esta versión de la interfaz no tiene un campo de texto. Define getgenv().TAP_WEBHOOK_URL antes de ejecutar el script.",
+        ["This script is 100% Open Source and runs locally on your executor. The code is open to ensure total transparency, security, and community trust."] = "Este script es 100 % de código abierto y se ejecuta localmente en el ejecutor. El código está abierto para garantizar total transparencia, seguridad y confianza de la comunidad.",
+        ["Time Spent"] = "Tiempo transcurrido",
+        ["Time spent in this server: 00:00"] = "Tiempo en este servidor: 00:00",
+        ["Trash"] = "Descarte",
+        ["Tree"] = "Árbol",
+        ["Troll"] = "Trol",
+        ["Upgrades"] = "Mejoras",
+        ["Utility"] = "Utilidades",
+        ["Utility suite for Lumber Tycoon 2."] = "Conjunto de utilidades para Lumber Tycoon 2.",
+        ["Visual"] = "Visual",
+        ["Visuals"] = "Visuales",
+        ["Warning"] = "Advertencia",
+        ["Weapons"] = "Armas",
+        ["Webhook"] = "Webhook",
+        ["Webhook URL"] = "URL del webhook",
+        ["What it sends"] = "Qué envía",
+        ["Wood"] = "Madera",
+        ["Your stats"] = "Tus estadísticas",
+        ["ability esp"] = "ESP de habilidades",
+        ["about"] = "acerca de",
+        ["actions"] = "acciones",
+        ["advanced"] = "avanzado",
+        ["aim"] = "puntería",
+        ["aimbot"] = "aimbot",
+        ["all locations"] = "todas las ubicaciones",
+        ["animations"] = "animaciones",
+        ["auto gk"] = "portero automático",
+        ["auto kill"] = "eliminación automática",
+        ["auto train"] = "entrenamiento automático",
+        ["auto upgrades"] = "mejoras automáticas",
+        ["automatic"] = "automático",
+        ["automatic farm"] = "farmeo automático",
+        ["avatar"] = "avatar",
+        ["bag full actions"] = "acciones con la bolsa llena",
+        ["beast"] = "bestia",
+        ["brawl"] = "combate",
+        ["character"] = "personaje",
+        ["character modifications"] = "modificaciones del personaje",
+        ["character visuals"] = "aspecto del personaje",
+        ["coin farm"] = "farmeo de monedas",
+        ["collect scope"] = "alcance de recolección",
+        ["collision"] = "colisión",
+        ["colors"] = "colores",
+        ["combat"] = "combate",
+        ["community"] = "comunidad",
+        ["community credits"] = "créditos de la comunidad",
+        ["connection"] = "conexión",
+        ["credits"] = "créditos",
+        ["crosshair"] = "punto de mira",
+        ["cutting"] = "corte",
+        ["delays"] = "demoras",
+        ["delete by rarity"] = "eliminar por rareza",
+        ["detections"] = "detecciones",
+        ["discord webhook"] = "webhook de Discord",
+        ["display"] = "visualización",
+        ["dribble"] = "regate",
+        ["eggs"] = "huevos",
+        ["environment"] = "entorno",
+        ["esp"] = "ESP",
+        ["exercises"] = "ejercicios",
+        ["expansion"] = "expansión",
+        ["finish"] = "final",
+        ["fire"] = "disparo",
+        ["flick shot"] = "tiro de toque",
+        ["flight"] = "vuelo",
+        ["fly"] = "vuelo",
+        ["goal esp"] = "ESP de la portería",
+        ["golden machine"] = "máquina dorada",
+        ["hitbox expander"] = "ampliar hitbox",
+        ["information"] = "información",
+        ["interaction"] = "interacción",
+        ["inventory order"] = "orden del inventario",
+        ["item giver"] = "entrega de objetos",
+        ["items & beam"] = "objetos y rayo",
+        ["jump"] = "salto",
+        ["keybinds"] = "atajos de teclado",
+        ["labels"] = "etiquetas",
+        ["lighting"] = "iluminación",
+        ["lighting & effects"] = "iluminación y efectos",
+        ["live stats"] = "estadísticas en vivo",
+        ["locations"] = "ubicaciones",
+        ["map"] = "mapa",
+        ["map esp"] = "ESP del mapa",
+        ["map tools"] = "herramientas del mapa",
+        ["material textures"] = "texturas de materiales",
+        ["minigame"] = "minijuego",
+        ["misc"] = "varios",
+        ["modifiers"] = "modificadores",
+        ["movement"] = "movimiento",
+        ["murderer"] = "asesino",
+        ["name tags"] = "etiquetas de nombre",
+        ["parry curve"] = "curva de bloqueo",
+        ["performance"] = "rendimiento",
+        ["piggy bots"] = "bots de Piggy",
+        ["player"] = "jugador",
+        ["player esp"] = "ESP de jugadores",
+        ["player visual"] = "aspecto del jugador",
+        ["players"] = "jugadores",
+        ["plot"] = "parcela",
+        ["prestige"] = "prestigio",
+        ["progress"] = "progreso",
+        ["protection"] = "protección",
+        ["punch"] = "puñetazo",
+        ["quick teleport"] = "teletransporte rápido",
+        ["range"] = "alcance",
+        ["rebirth"] = "renacimiento",
+        ["rescue"] = "rescate",
+        ["rewards"] = "recompensas",
+        ["role colors"] = "colores de roles",
+        ["roles"] = "roles",
+        ["safety"] = "seguridad",
+        ["script"] = "script",
+        ["self"] = "personaje",
+        ["selling"] = "venta",
+        ["server"] = "servidor",
+        ["server actions"] = "acciones del servidor",
+        ["session"] = "sesión",
+        ["session stats"] = "estadísticas de la sesión",
+        ["sheriff"] = "sheriff",
+        ["shooting"] = "disparos",
+        ["silent aim"] = "puntería silenciosa",
+        ["sky & weather"] = "cielo y clima",
+        ["special thanks"] = "agradecimientos especiales",
+        ["spectate"] = "espectar",
+        ["speed"] = "velocidad",
+        ["stats"] = "estadísticas",
+        ["survival"] = "supervivencia",
+        ["tapping"] = "toques",
+        ["targets"] = "objetivos",
+        ["team"] = "equipo",
+        ["team colors"] = "colores de equipos",
+        ["toggles"] = "interruptores",
+        ["tool manipulations"] = "manipulación de herramientas",
+        ["tools"] = "herramientas",
+        ["trigger"] = "gatillo",
+        ["unlock all"] = "desbloquear todo",
+        ["upgrade limits"] = "límites de mejoras",
+        ["upgrades"] = "mejoras",
+        ["utility"] = "utilidades",
+        ["welcome"] = "bienvenida",
+        ["workers and restockers"] = "trabajadores y reponedores",
+        ["world"] = "mundo",
     },
+}
+local EZ_WordPresets = {
+    en = {},
+    ["pt-BR"] = {
+        provide = "oferece", game = "jogo", games = "jogos", experience = "experiência", experiences = "experiências",
+        casual = "casual", lightweight = "leve", undetectable = "indetectável", utility = "utilitário", utilities = "utilitários",
+        focused = "focado", focus = "foco", quality = "qualidade", life = "vida", without = "sem", breaking = "prejudicar",
+        server = "servidor", servers = "servidores", player = "jogador", players = "jogadores", character = "personagem",
+        movement = "movimentação", combat = "combate", visual = "visual", visuals = "visuais", tool = "ferramenta", tools = "ferramentas",
+        automation = "automação", automatic = "automático", automatically = "automaticamente", collect = "coletar", collecting = "coletando", data = "dados",
+        loading = "carregando", building = "preparando", interface = "interface", update = "atualização", updates = "atualizações", settings = "configurações", configuration = "configuração", config = "configuração",
+        show = "mostrar", color = "cor", colors = "cores", jump = "pulo", speed = "velocidade", walk = "caminhar", fly = "voar", teleport = "teletransporte",
+        join = "entrar", copy = "copiar", link = "link", credits = "créditos", community = "comunidade", mode = "modo", modes = "modos",
+        information = "informação", info = "informações", security = "segurança", source = "fonte", open = "abrir", found = "encontrado", selected = "selecionado",
+        nearest = "mais próximo", distance = "distância", target = "alvo", targets = "alvos", invite = "convite", ["local"] = "local", same = "mesmo", every = "cada",
+        after = "após", before = "antes", ["while"] = "enquanto", when = "quando", more = "mais", less = "menos", only = "apenas",
+        ["for"] = "para", ["and"] = "e", ["of"] = "de", ["from"] = "de", ["with"] = "com", ["by"] = "por", ["in"] = "em", ["on"] = "em", ["through"] = "por",
+        you = "você", your = "seu", this = "este", these = "estes", new = "novo", better = "melhor",
+    },
+    es = {
+        provide = "ofrece", game = "juego", games = "juegos", experience = "experiencia", experiences = "experiencias",
+        casual = "casual", lightweight = "ligero", undetectable = "indetectable", utility = "utilidad", utilities = "utilidades",
+        focused = "enfocado", focus = "enfoque", quality = "calidad", life = "vida", without = "sin", breaking = "perjudicar",
+        server = "servidor", servers = "servidores", player = "jugador", players = "jugadores", character = "personaje",
+        movement = "movimiento", combat = "combate", visual = "visual", visuals = "visuales", tool = "herramienta", tools = "herramientas",
+        automation = "automatización", automatic = "automático", automatically = "automáticamente", collect = "recoger", collecting = "recopilando", data = "datos",
+        loading = "cargando", building = "preparando", interface = "interfaz", update = "actualización", updates = "actualizaciones", settings = "ajustes", configuration = "configuración", config = "configuración",
+        show = "mostrar", color = "color", colors = "colores", jump = "salto", speed = "velocidad", walk = "caminar", fly = "volar", teleport = "teletransporte",
+        join = "unirse", copy = "copiar", link = "enlace", credits = "créditos", community = "comunidad", mode = "modo", modes = "modos",
+        information = "información", info = "información", security = "seguridad", source = "fuente", open = "abrir", found = "encontrado", selected = "seleccionado",
+        nearest = "más cercano", distance = "distancia", target = "objetivo", targets = "objetivos", invite = "invitación", ["local"] = "local", same = "mismo", every = "cada",
+        after = "después", before = "antes", ["while"] = "mientras", when = "cuando", more = "más", less = "menos", only = "solo",
+        ["for"] = "para", ["and"] = "y", ["of"] = "de", ["from"] = "de", ["with"] = "con", ["by"] = "por", ["in"] = "en", ["on"] = "en", ["through"] = "por",
+        you = "tú", your = "tu", this = "este", these = "estos", new = "nuevo", better = "mejor",
+    },
+}
+for language, preset in pairs(EZ_TextPresets) do
+    local wordPreset = EZ_WordPresets[language]
+    if wordPreset then
+        for source, translated in pairs(preset) do
+            if source:match("^[%a]+$") and wordPreset[source:lower()] == nil then
+                wordPreset[source:lower()] = translated
+            end
+        end
+    end
+end
+local EZ_ProtectedPhrases = {
+    "Flee the Facility", "Hide and Seek Extreme", "Tower of Hell", "Blade Ball", "Prison Life",
+    "Tap Simulator Reborn", "Lumber Tycoon 2", "Illegal Soccer", "Muscle Legends", "Cookie Factory",
+    "Murder Mystery 2", "[FPS] Flick", "OP NINJA", "AkiraDev", "OctoHatch", "Eazy UI", "EazyUI", "Green Hub", "Juice Hub", "Kron Hub", "Free Land",
 }
 local EZ_CustomTexts = { en = {}, ["pt-BR"] = {}, es = {} }
 local EZ_TextBindings = {}
@@ -220,19 +702,145 @@ local EZ_ClearTextBindings
 local function EZ_ResolveLanguage(language)
     if type(language) ~= "string" then return nil end
     local code = language:lower():gsub("_", "-"):gsub("^%s+", ""):gsub("%s+$", "")
-    return ({ en = "en", ["en-us"] = "en", ["en-gb"] = "en", pt = "pt-BR", ["pt-br"] = "pt-BR", es = "es", ["es-es"] = "es", ["es-mx"] = "es" })[code]
+    if code == "en" or code:match("^en%-") then return "en" end
+    if code == "pt" or code:match("^pt%-") then return "pt-BR" end
+    if code == "es" or code:match("^es%-") then return "es" end
+    return nil
 end
 
-local function EZ_TranslateText(value)
+local function EZ_DetectClientLanguage()
+    local serviceOk, service = pcall(function() return game:GetService("LocalizationService") end)
+    local playersOk, players = pcall(function() return game:GetService("Players") end)
+    local player = playersOk and players and players.LocalPlayer
+    if serviceOk and service and player then
+        local ok, locale = pcall(function()
+            local translator = service:GetTranslatorForPlayerAsync(player)
+            return translator and translator.LocaleId
+        end)
+        if ok and type(locale) == "string" and locale ~= "" then
+            return EZ_ResolveLanguage(locale) or "en"
+        end
+        local ok, locale = pcall(function() return player.LocaleId end)
+        if ok and type(locale) == "string" and locale ~= "" then
+            return EZ_ResolveLanguage(locale) or "en"
+        end
+    end
+    if serviceOk and service then
+        for _, property in ipairs({ "SystemLocaleId", "RobloxLocaleId" }) do
+            local ok, locale = pcall(function() return service[property] end)
+            if ok and type(locale) == "string" and locale ~= "" then
+                local language = EZ_ResolveLanguage(locale)
+                if language then return language end
+            end
+        end
+    end
+    return "en"
+end
+
+EZ_DetectedLanguage = EZ_DetectClientLanguage()
+EZ_StartupLanguage = EZ_DetectedLanguage
+
+local function EZ_StartupText(key)
+    if EZ_StartupLanguage == EZ_CurrentLanguage and EZ_Locale[key] ~= nil then return EZ_Locale[key] end
+    local language = EZ_Languages[EZ_StartupLanguage]
+    if language and language[key] ~= nil then return language[key] end
+    return EZ_DefaultLocale[key] or tostring(key or "")
+end
+
+local function EZ_DiscordPromptText(key)
+    local language = EZ_DetectedLanguage
+    local custom = EZ_CustomTexts[language]
+    if custom and custom[key] ~= nil then return custom[key] end
+    if language == EZ_CurrentLanguage and EZ_Locale[key] ~= nil then return EZ_Locale[key] end
+    local translations = EZ_Languages[language]
+    if translations and translations[key] ~= nil then return translations[key] end
+    return EZ_DefaultLocale[key] or tostring(key or "")
+end
+
+local function EZ_TranslateWordFallback(value, custom, preset, language)
+    local words = EZ_WordPresets[language or EZ_CurrentLanguage]
+    if not words and not custom and not preset then return value end
+    local protected = {}
+    local function isAscii(value)
+        for index = 1, #value do
+            if string.byte(value, index) > 127 then return false end
+        end
+        return true
+    end
+    local function hold(fragment)
+        protected[#protected + 1] = fragment
+        return string.char(1) .. tostring(#protected) .. string.char(2)
+    end
+    local text = value
+    text = text:gsub("<[^>]*>", hold)
+    text = text:gsub("{[^}]*}", hold)
+    text = text:gsub("`[^`]*`", hold)
+    text = text:gsub("https?://[^%s]+", hold)
+    text = text:gsub("getgenv%(%)[%w_%.]*", hold)
+    text = text:gsub("[%a_][%w_]*:[%a_][%w_]*%s*%b()", hold)
+    text = text:gsub("[%w_%-]+%.[%a][%w%.%-]+", hold)
+    text = text:gsub("[%a_][%w_]*_[%w_]+", hold)
+    for _, phrase in ipairs(EZ_ProtectedPhrases) do
+        local lowerPhrase = phrase:lower()
+        local lowerText = text:lower()
+        local start = 1
+        while true do
+            local first, last = lowerText:find(lowerPhrase, start, true)
+            if not first then break end
+            local before = first > 1 and text:sub(first - 1, first - 1) or ""
+            local after = text:sub(last + 1, last + 1)
+            local leftBoundary = before == "" or not before:match("[%w_]")
+            local rightBoundary = after == "" or not after:match("[%w_]")
+            if leftBoundary and rightBoundary then
+                local replacement = hold(text:sub(first, last))
+                text = text:sub(1, first - 1) .. replacement .. text:sub(last + 1)
+                lowerText = text:lower()
+                start = first + #replacement
+            else
+                start = last + 1
+            end
+        end
+    end
+    text = text:gsub("()([%a]+)()", function(first, word, last)
+        local before = text:sub(first - 1, first - 1)
+        local after = text:sub(last, last)
+        if before == "_" or after == "_" then return word end
+        local lower = word:lower()
+        local title = lower:sub(1, 1):upper() .. lower:sub(2)
+        local translated = custom and (custom[lower] or custom[word] or custom[title]) or nil
+        if translated == nil and words then translated = words[lower] end
+        if translated == nil and preset then translated = preset[lower] or preset[word] or preset[title] end
+        if translated == nil then return word end
+        if word:match("%a") and word == word:upper() and isAscii(translated) then return translated:upper() end
+        local firstChar = word:sub(1, 1)
+        if firstChar:match("%u") then
+            local translatedFirst = translated:sub(1, 1)
+            if translatedFirst:match("%a") then
+                return translatedFirst:upper() .. translated:sub(2)
+            end
+        end
+        return translated
+    end)
+    local marker = string.char(1) .. "(%d+)" .. string.char(2)
+    text = text:gsub(marker, function(index) return protected[tonumber(index)] or "" end)
+    return text
+end
+
+local function EZ_TranslateTextFor(language, value)
     if type(value) ~= "string" then return tostring(value or "") end
+    local resolved = EZ_ResolveLanguage(language) or EZ_CurrentLanguage
     local key = value:match("^loc:(.+)$")
     local lookup = key or value
-    local custom = EZ_CustomTexts[EZ_CurrentLanguage]
-    local preset = EZ_TextPresets[EZ_CurrentLanguage]
+    local custom = EZ_CustomTexts[resolved]
+    local preset = EZ_TextPresets[resolved]
     local translated = (custom and custom[lookup]) or (preset and preset[lookup])
     if translated ~= nil then return translated end
     if key then return EZ_CustomTexts.en[key] or EZ_TextPresets.en[key] or ("[" .. key .. "]") end
-    return value
+    return EZ_TranslateWordFallback(value, custom, preset, resolved)
+end
+
+local function EZ_TranslateText(value)
+    return EZ_TranslateTextFor(EZ_CurrentLanguage, value)
 end
 
 local function EZ_TranslateError(value)
@@ -340,6 +948,7 @@ function EZ:SetLanguage(language)
     for k, v in pairs(EZ_DefaultLocale) do EZ_Locale[k] = v end
     for k, v in pairs(EZ_Languages[resolved]) do EZ_Locale[k] = v end
     EZ_CurrentLanguage = resolved
+    EZ_StartupLanguage = resolved
     EZ_RefreshLocale()
     return true
 end
@@ -1166,7 +1775,7 @@ local function EZ_CreateIcon(parent, icon, size)
     img.Parent = parent
     if type(icon) == "string" and not icon:match("^rbxassetid://%d+$") then EZ_LoadIconList() end
     EZ_SetIconImage(img, icon)
-    if icon == "chevron-down" or icon == "search" then
+    if icon == "chevron-down" then
         local fallback = Instance.new("Frame")
         fallback.Name = "EZ_IconFallback"
         fallback.Size = UDim2.fromScale(1, 1)
@@ -1186,33 +1795,14 @@ local function EZ_CreateIcon(parent, icon, size)
             stroke.Parent = fallback
             table.insert(parts, stroke)
         end
-        local ringStroke
-        if icon == "chevron-down" then
-            part(-2.3, 0, 6, 1.5, 45)
-            part(2.3, 0, 6, 1.5, -45)
-        else
-            local ring = Instance.new("Frame")
-            ring.Position = UDim2.fromOffset(1, 1)
-            ring.Size = UDim2.fromOffset(9, 9)
-            ring.BackgroundTransparency = 1
-            ring.BorderSizePixel = 0
-            ring.Active = false
-            ring.Parent = fallback
-            local corner = Instance.new("UICorner")
-            corner.CornerRadius = UDim.new(1, 0)
-            corner.Parent = ring
-            ringStroke = Instance.new("UIStroke")
-            ringStroke.Thickness = 1.5
-            ringStroke.Parent = ring
-            part(3.7, 3.7, 5, 1.5, 45)
-        end
+        part(-2.3, 0, 6, 1.5, 45)
+        part(2.3, 0, 6, 1.5, -45)
         local function syncFallback()
             local show = img.Image == ""
             fallback.Visible = show
             if show and img.BackgroundTransparency ~= 1 then img.BackgroundTransparency = 1 end
             local color = img.ImageColor3 or EZ_Theme.TextDim
             for _, stroke in ipairs(parts) do stroke.BackgroundColor3 = color end
-            if ringStroke then ringStroke.Color = color end
         end
         img:GetPropertyChangedSignal("Image"):Connect(syncFallback)
         img:GetPropertyChangedSignal("ImageColor3"):Connect(syncFallback)
@@ -1234,6 +1824,7 @@ local EZ_Visual = {
     DetailText = 12,
     SectionHeight = 44,
     SectionPadding = 4,
+    SectionTitleText = 13,
 }
 local EZ_TITLEBAR_HEIGHT = 54
 local EZ_NOTIFY_WIDTH = 300
@@ -1789,6 +2380,7 @@ local function EZ_OpenDropdown(entry)
         end
     end
     for index, v in ipairs(values) do
+        local selected = isSelected(v)
         local op = Instance.new("TextButton")
         op.LayoutOrder = index
         op.Size = UDim2.new(1, 0, 0, optionHeight)
@@ -1797,7 +2389,7 @@ local function EZ_OpenDropdown(entry)
         op.TextTransparency = 1
         op.Font = EZ_Brand.FontBody
         op.TextSize = px(13)
-        op.TextColor3 = isSelected(v) and EZ_Theme.Accent or EZ_Theme.Text
+        op.TextColor3 = selected and EZ_Theme.Accent or EZ_Theme.Text
         op.TextXAlignment = Enum.TextXAlignment.Left
         op.TextTruncate = Enum.TextTruncate.AtEnd
         op.AutoButtonColor = false
@@ -1823,7 +2415,7 @@ local function EZ_OpenDropdown(entry)
         selectedDot.Size = UDim2.fromOffset(px(6), px(6))
         selectedDot.BackgroundColor3 = EZ_Theme.Accent
         selectedDot.BorderSizePixel = 0
-        selectedDot.Visible = isSelected(v)
+        selectedDot.Visible = selected
         selectedDot.ZIndex = 62
         selectedDot.Parent = op
         EZ_AddRadius(selectedDot, px(3))
@@ -2556,17 +3148,6 @@ local function EZ_NewRow(page, height, element, useHitbox)
     row.ClipsDescendants = true
     EZ_LayoutChild(page, row)
     EZ_AddRadius(row, "Theme")
-    local divider = Instance.new("ImageLabel")
-    divider.Name = "EZ_RowDivider"
-    divider.Position = UDim2.new(0, EZ_Visual.RowInset, 1, -1)
-    divider.Size = UDim2.new(1, -2 * EZ_Visual.RowInset, 0, 1)
-    divider.BackgroundColor3 = EZ_Theme.Border
-    divider.BackgroundTransparency = 0.55
-    divider.BorderSizePixel = 0
-    divider.Image = ""
-    divider.Active = false
-    divider.Parent = row
-
     local hoverTarget = row
     local hitbox = nil
     if useHitbox then
@@ -2586,7 +3167,7 @@ local function EZ_NewRow(page, height, element, useHitbox)
     local function setHover(value)
         hovering = value and not (element and element.Disabled)
         if hoverTween then pcall(function() hoverTween:Cancel() end) end
-        hoverTween = EZ_Animate(row, EZ_Ease.Fast, { BackgroundTransparency = hovering and (0.65 + EZ_GlobalTransparency * 0.2) or 1 })
+        hoverTween = EZ_Animate(row, EZ_Ease.Fast, { BackgroundTransparency = hovering and (0.68 + EZ_GlobalTransparency * 0.2) or 1 })
         hoverTween:Play()
     end
     if element then
@@ -2599,8 +3180,7 @@ local function EZ_NewRow(page, height, element, useHitbox)
     EZ_Paint(function()
         if hoverTween then pcall(function() hoverTween:Cancel() end); hoverTween = nil end
         row.BackgroundColor3 = EZ_Theme.CardHover
-        row.BackgroundTransparency = hovering and not (element and element.Disabled) and (0.65 + EZ_GlobalTransparency * 0.2) or 1
-        divider.BackgroundColor3 = EZ_Theme.Border
+        row.BackgroundTransparency = hovering and not (element and element.Disabled) and (0.68 + EZ_GlobalTransparency * 0.2) or 1
     end, element)
     EZ_Connect(hoverTarget, hoverTarget.MouseEnter, function() setHover(true) end)
     EZ_Connect(hoverTarget, hoverTarget.MouseLeave, function() setHover(false) end)
@@ -2886,7 +3466,7 @@ function EZ_Startup.ShowLoadingScreen(title, subtitle, duration)
     local titleLabel = Instance.new("TextLabel")
     titleLabel.Size = UDim2.fromOffset(420, 24)
     titleLabel.BackgroundTransparency = 1
-    titleLabel.Text = title and EZ_TranslateText(title) or EZ_Locale.Loading
+    titleLabel.Text = title and EZ_TranslateTextFor(EZ_StartupLanguage, title) or EZ_StartupText("Loading")
     titleLabel.Font = EZ_Brand.Font
     titleLabel.TextSize = 18
     titleLabel.TextColor3 = EZ_Theme.Text
@@ -2898,7 +3478,7 @@ function EZ_Startup.ShowLoadingScreen(title, subtitle, duration)
     local subLabel = Instance.new("TextLabel")
     subLabel.Size = UDim2.fromOffset(420, 18)
     subLabel.BackgroundTransparency = 1
-    subLabel.Text = subtitle and EZ_TranslateText(subtitle) or EZ_Locale.PleaseWait
+    subLabel.Text = subtitle and EZ_TranslateTextFor(EZ_StartupLanguage, subtitle) or EZ_StartupText("PleaseWait")
     subLabel.Font = EZ_Brand.FontBody
     subLabel.TextSize = 13
     subLabel.TextColor3 = EZ_Theme.TextDim
@@ -2908,8 +3488,8 @@ function EZ_Startup.ShowLoadingScreen(title, subtitle, duration)
     subLabel.Parent = holder
     EZ_Paint(function() subLabel.TextColor3 = EZ_Theme.TextDim end, gui)
     EZ_BindLocaleRefresh(gui, function()
-        titleLabel.Text = title and EZ_TranslateText(title) or EZ_Locale.Loading
-        subLabel.Text = subtitle and EZ_TranslateText(subtitle) or EZ_Locale.PleaseWait
+        titleLabel.Text = title and EZ_TranslateTextFor(EZ_StartupLanguage, title) or EZ_StartupText("Loading")
+        subLabel.Text = subtitle and EZ_TranslateTextFor(EZ_StartupLanguage, subtitle) or EZ_StartupText("PleaseWait")
     end)
     local fadeInfo = TweenInfo.new(0.35, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
     EZ_Animate(letter, fadeInfo, { [fadeProp] = 0 }):Play()
@@ -2969,7 +3549,7 @@ function EZ_Startup.ShowDiscordPrompt(invite, callback)
     title.Position = UDim2.new(0.5, 0, 0, 76)
     title.AnchorPoint = Vector2.new(0.5, 0)
     title.BackgroundTransparency = 1
-    title.Text = EZ_Locale.JoinDiscord
+    title.Text = EZ_DiscordPromptText("JoinDiscord")
     title.Font = EZ_Brand.Font
     title.TextSize = 18
     title.TextColor3 = EZ_Theme.Text
@@ -2981,7 +3561,7 @@ function EZ_Startup.ShowDiscordPrompt(invite, callback)
     sub.Position = UDim2.new(0.5, 0, 0, 108)
     sub.AnchorPoint = Vector2.new(0.5, 0)
     sub.BackgroundTransparency = 1
-    sub.Text = EZ_Locale.DiscordSubtitle
+    sub.Text = EZ_DiscordPromptText("DiscordSubtitle")
     sub.Font = EZ_Brand.FontBody
     sub.TextSize = EZ_Visual.DetailText
     sub.TextColor3 = EZ_Theme.TextDim
@@ -3016,7 +3596,7 @@ function EZ_Startup.ShowDiscordPrompt(invite, callback)
     copyBtn.Position = UDim2.new(0, 20, 0, 216)
     copyBtn.BackgroundColor3 = EZ_Theme.Accent
     copyBtn.BorderSizePixel = 0
-    copyBtn.Text = EZ_Locale.CopyLink
+    copyBtn.Text = EZ_DiscordPromptText("CopyLink")
     copyBtn.Font = EZ_Brand.FontBody
     copyBtn.TextSize = 14
     copyBtn.TextColor3 = EZ_Theme.Background
@@ -3029,7 +3609,7 @@ function EZ_Startup.ShowDiscordPrompt(invite, callback)
     skipBtn.Position = UDim2.new(0.5, 4, 0, 216)
     skipBtn.BackgroundColor3 = EZ_Theme.Card
     skipBtn.BorderSizePixel = 0
-    skipBtn.Text = EZ_Locale.Skip
+    skipBtn.Text = EZ_DiscordPromptText("Skip")
     skipBtn.Font = EZ_Brand.FontBody
     skipBtn.TextSize = 14
     skipBtn.TextColor3 = EZ_Theme.Text
@@ -3037,10 +3617,10 @@ function EZ_Startup.ShowDiscordPrompt(invite, callback)
     skipBtn.Parent = frame
     local showingLink = false
     EZ_BindLocaleRefresh(gui, function()
-        title.Text = EZ_Locale.JoinDiscord
-        sub.Text = EZ_Locale.DiscordSubtitle
-        skipBtn.Text = EZ_Locale.Skip
-        if not showingLink then copyBtn.Text = EZ_Locale.CopyLink end
+        title.Text = EZ_DiscordPromptText("JoinDiscord")
+        sub.Text = EZ_DiscordPromptText("DiscordSubtitle")
+        skipBtn.Text = EZ_DiscordPromptText("Skip")
+        if not showingLink then copyBtn.Text = EZ_DiscordPromptText("CopyLink") end
     end)
     local skipSt = EZ_AddStroke(skipBtn, EZ_Theme.Border)
     EZ_AddRadius(skipBtn, "Theme")
@@ -3053,16 +3633,16 @@ function EZ_Startup.ShowDiscordPrompt(invite, callback)
         if setclipboard then setclipboard(link); copied = true
         elseif toclipboard then toclipboard(link); copied = true end
         if copied then
-            copyBtn.Text = EZ_Locale.Copied
+            copyBtn.Text = EZ_DiscordPromptText("Copied")
             task.delay(1.5, function()
-                if copyBtn.Parent then copyBtn.Text = EZ_Locale.CopyLink end
+                if copyBtn.Parent then copyBtn.Text = EZ_DiscordPromptText("CopyLink") end
             end)
         else
             showingLink = true
             copyBtn.Text = link
             task.delay(3, function()
                 showingLink = false
-                if copyBtn.Parent then copyBtn.Text = EZ_Locale.CopyLink end
+                if copyBtn.Parent then copyBtn.Text = EZ_DiscordPromptText("CopyLink") end
             end)
             return
         end
@@ -3070,6 +3650,113 @@ function EZ_Startup.ShowDiscordPrompt(invite, callback)
         callback(true)
     end)
     skipBtn.Activated:Connect(function() EZ_CloseTransientGui(gui); callback(false) end)
+    return gui
+end
+
+local function EZ_ShowLanguagePrompt(language, callback)
+    local resolved = EZ_ResolveLanguage(language)
+    if not resolved then
+        if callback then callback(false) end
+        return nil
+    end
+    local gui = Instance.new("ScreenGui")
+    gui.Name = EZ_RandName("Language")
+    gui.ResetOnSpawn = false
+    gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+    EZ_InitGui(gui, 360)
+    local frame = Instance.new("Frame")
+    frame.Name = "EZ_LanguagePrompt"
+    frame.Size = UDim2.fromOffset(460, 220)
+    frame.AnchorPoint = Vector2.new(0.5, 0.5)
+    frame.Position = UDim2.fromScale(0.5, 0.5)
+    frame.BackgroundColor3 = EZ_Theme.Background
+    frame.BorderSizePixel = 0
+    frame.Parent = gui
+    EZ_TrackTransientGui(gui, frame, 460, 220)
+    EZ_AddRadius(frame, "Window")
+    EZ_AddStroke(frame, EZ_Theme.Border)
+    EZ_RegTrans(frame)
+    local title = Instance.new("TextLabel")
+    title.Name = "EZ_LanguagePromptTitle"
+    title.Position = UDim2.fromOffset(20, 20)
+    title.Size = UDim2.new(1, -40, 0, 26)
+    title.BackgroundTransparency = 1
+    title.Font = EZ_Brand.Font
+    title.TextSize = 17
+    title.TextColor3 = EZ_Theme.Text
+    title.TextXAlignment = Enum.TextXAlignment.Left
+    title.Parent = frame
+    local message = Instance.new("TextLabel")
+    message.Name = "EZ_LanguagePromptMessage"
+    message.Position = UDim2.fromOffset(20, 58)
+    message.Size = UDim2.new(1, -40, 0, 64)
+    message.BackgroundTransparency = 1
+    message.Font = EZ_Brand.FontBody
+    message.TextSize = 13
+    message.TextColor3 = EZ_Theme.TextDim
+    message.TextWrapped = true
+    message.TextXAlignment = Enum.TextXAlignment.Left
+    message.TextYAlignment = Enum.TextYAlignment.Center
+    message.Parent = frame
+    local translateButton = Instance.new("TextButton")
+    translateButton.Name = "EZ_UseLanguage"
+    translateButton.Position = UDim2.new(0, 20, 1, -62)
+    translateButton.Size = UDim2.new(0.5, -26, 0, 42)
+    translateButton.BackgroundColor3 = EZ_Theme.Accent
+    translateButton.BorderSizePixel = 0
+    translateButton.AutoButtonColor = false
+    translateButton.Font = EZ_Brand.FontBody
+    translateButton.TextSize = 13
+    translateButton.TextColor3 = EZ_Theme.Background
+    translateButton.Parent = frame
+    EZ_AddRadius(translateButton, "Theme")
+    local keepButton = Instance.new("TextButton")
+    keepButton.Name = "EZ_KeepLanguage"
+    keepButton.Position = UDim2.new(0.5, 6, 1, -62)
+    keepButton.Size = UDim2.new(0.5, -26, 0, 42)
+    keepButton.BackgroundColor3 = EZ_Theme.Card
+    keepButton.BorderSizePixel = 0
+    keepButton.AutoButtonColor = false
+    keepButton.Font = EZ_Brand.FontBody
+    keepButton.TextSize = 13
+    keepButton.TextColor3 = EZ_Theme.Text
+    keepButton.Parent = frame
+    EZ_AddRadius(keepButton, "Theme")
+    EZ_AddStroke(keepButton, EZ_Theme.Border)
+    local languageName = EZ_LanguageNames[resolved] or resolved
+    local translations = EZ_Languages[resolved]
+    local custom = EZ_CustomTexts[resolved]
+    local function promptText(key)
+        if custom and custom[key] ~= nil then return custom[key] end
+        if translations and translations[key] ~= nil then return translations[key] end
+        return EZ_DefaultLocale[key] or tostring(key or "")
+    end
+    local function refreshText()
+        title.Text = promptText("LanguageDetectedTitle")
+        message.Text = string.format(promptText("LanguageDetectedMessage"), languageName)
+        translateButton.Text = promptText("TranslateUI")
+        keepButton.Text = promptText("KeepCurrent")
+    end
+    EZ_Paint(function()
+        frame.BackgroundColor3 = EZ_Theme.Background
+        title.TextColor3 = EZ_Theme.Text
+        message.TextColor3 = EZ_Theme.TextDim
+        translateButton.BackgroundColor3 = EZ_Theme.Accent
+        translateButton.TextColor3 = EZ_Theme.Background
+        keepButton.BackgroundColor3 = EZ_Theme.Card
+        keepButton.TextColor3 = EZ_Theme.Text
+    end, gui)
+    EZ_BindLocaleRefresh(gui, refreshText)
+    refreshText()
+    local decided = false
+    local function finish(accepted)
+        if decided then return end
+        decided = true
+        EZ_CloseTransientGui(gui)
+        if callback then callback(accepted == true) end
+    end
+    translateButton.Activated:Connect(function() finish(true) end)
+    keepButton.Activated:Connect(function() finish(false) end)
     return gui
 end
 
@@ -3095,7 +3782,7 @@ function EZ_Startup.ShowKeyScreen(options, validator, callback)
     title.Size = UDim2.new(1, -24, 0, 24)
     title.Position = UDim2.fromOffset(16, 18)
     title.BackgroundTransparency = 1
-    title.Text = options.Title and EZ_TranslateText(options.Title) or EZ_Locale.EnterKey
+    title.Text = options.Title and EZ_TranslateTextFor(EZ_StartupLanguage, options.Title) or EZ_StartupText("EnterKey")
     title.Font = EZ_Brand.Font
     title.TextSize = 16
     title.TextColor3 = EZ_Theme.Text
@@ -3106,7 +3793,7 @@ function EZ_Startup.ShowKeyScreen(options, validator, callback)
     sub.Size = UDim2.new(1, -24, 0, 18)
     sub.Position = UDim2.fromOffset(16, 46)
     sub.BackgroundTransparency = 1
-    sub.Text = options.Subtitle and EZ_TranslateText(options.Subtitle) or EZ_Locale.EnterKeySubtitle
+    sub.Text = options.Subtitle and EZ_TranslateTextFor(EZ_StartupLanguage, options.Subtitle) or EZ_StartupText("EnterKeySubtitle")
     sub.Font = EZ_Brand.FontBody
     sub.TextSize = 12
     sub.TextColor3 = EZ_Theme.TextDim
@@ -3119,7 +3806,7 @@ function EZ_Startup.ShowKeyScreen(options, validator, callback)
     input.BackgroundColor3 = EZ_Theme.Card
     input.BorderSizePixel = 0
     input.Text = ""
-    input.PlaceholderText = EZ_Locale.EnterKeyPlaceholder
+    input.PlaceholderText = EZ_StartupText("EnterKeyPlaceholder")
     input.Font = EZ_Brand.FontMono
     input.TextSize = 13
     input.TextColor3 = EZ_Theme.Text
@@ -3139,7 +3826,7 @@ function EZ_Startup.ShowKeyScreen(options, validator, callback)
     note.Size = UDim2.new(1, -32, 0, 18)
     note.Position = UDim2.fromOffset(16, 124)
     note.BackgroundTransparency = 1
-    note.Text = EZ_TranslateText(options.Note or "")
+    note.Text = EZ_TranslateTextFor(EZ_StartupLanguage, options.Note or "")
     note.Font = EZ_Brand.FontBody
     note.TextSize = 11
     note.TextColor3 = EZ_Theme.TextDim
@@ -3151,7 +3838,7 @@ function EZ_Startup.ShowKeyScreen(options, validator, callback)
     submit.Position = UDim2.new(0, 16, 0, 162)
     submit.BackgroundColor3 = EZ_Theme.Accent
     submit.BorderSizePixel = 0
-    submit.Text = EZ_Locale.Submit
+    submit.Text = EZ_StartupText("Submit")
     submit.Font = EZ_Brand.FontBody
     submit.TextSize = 13
     submit.TextColor3 = EZ_Theme.Background
@@ -3164,7 +3851,7 @@ function EZ_Startup.ShowKeyScreen(options, validator, callback)
     cancel.Position = UDim2.new(0.5, 5, 0, 162)
     cancel.BackgroundColor3 = EZ_Theme.CardHover
     cancel.BorderSizePixel = 0
-    cancel.Text = EZ_Locale.Cancel
+    cancel.Text = EZ_StartupText("Cancel")
     cancel.Font = EZ_Brand.FontBody
     cancel.TextSize = 13
     cancel.TextColor3 = EZ_Theme.TextDim
@@ -3187,13 +3874,13 @@ function EZ_Startup.ShowKeyScreen(options, validator, callback)
     err.Parent = frame
     local statusKey
     EZ_BindLocaleRefresh(gui, function()
-        title.Text = options.Title and EZ_TranslateText(options.Title) or EZ_Locale.EnterKey
-        sub.Text = options.Subtitle and EZ_TranslateText(options.Subtitle) or EZ_Locale.EnterKeySubtitle
-        note.Text = EZ_TranslateText(options.Note or "")
-        input.PlaceholderText = EZ_Locale.EnterKeyPlaceholder
-        submit.Text = EZ_Locale.Submit
-        cancel.Text = EZ_Locale.Cancel
-        err.Text = statusKey and EZ_Locale[statusKey] or ""
+        title.Text = options.Title and EZ_TranslateTextFor(EZ_StartupLanguage, options.Title) or EZ_StartupText("EnterKey")
+        sub.Text = options.Subtitle and EZ_TranslateTextFor(EZ_StartupLanguage, options.Subtitle) or EZ_StartupText("EnterKeySubtitle")
+        note.Text = EZ_TranslateTextFor(EZ_StartupLanguage, options.Note or "")
+        input.PlaceholderText = EZ_StartupText("EnterKeyPlaceholder")
+        submit.Text = EZ_StartupText("Submit")
+        cancel.Text = EZ_StartupText("Cancel")
+        err.Text = statusKey and EZ_StartupText(statusKey) or ""
     end)
     local submitting = false
     local validationTask, validationGeneration = nil, 0
@@ -3211,7 +3898,7 @@ function EZ_Startup.ShowKeyScreen(options, validator, callback)
         local generation = validationGeneration
         local key = input.Text
         statusKey = "Validating"
-        err.Text = EZ_Locale[statusKey]
+        err.Text = EZ_StartupText(statusKey)
         err.TextColor3 = EZ_Theme.TextDim
         task.spawn(function()
             if generation ~= validationGeneration or EZ_Destroyed or not gui.Parent then return end
@@ -3232,7 +3919,7 @@ function EZ_Startup.ShowKeyScreen(options, validator, callback)
             if not resolved then
                 cancelValidation()
                 statusKey = "KeyTimeout"
-                err.Text = EZ_Locale[statusKey]
+                err.Text = EZ_StartupText(statusKey)
                 err.TextColor3 = EZ_Theme.Error
                 return
             end
@@ -3242,7 +3929,7 @@ function EZ_Startup.ShowKeyScreen(options, validator, callback)
                 callback(true, key)
             else
                 statusKey = "InvalidKey"
-                err.Text = EZ_Locale[statusKey]
+                err.Text = EZ_StartupText(statusKey)
                 err.TextColor3 = EZ_Theme.Error
                 input.Text = ""
             end
@@ -3644,6 +4331,7 @@ end
 function EZ:CreateWindow(options)
     if EZ_Destroyed then return nil, "Library was destroyed" end
     options = options or {}
+    EZ_DetectedLanguage = EZ_DetectClientLanguage()
     if type(options.ReducedMotion) == "boolean" then EZ:SetReducedMotion(options.ReducedMotion) end
     local sidebarFont = options.SidebarFont
     if typeof(sidebarFont) ~= "EnumItem" or sidebarFont.EnumType ~= Enum.Font then sidebarFont = EZ_Brand.FontSidebar end
@@ -3672,7 +4360,9 @@ function EZ:CreateWindow(options)
     end
     local EZ_Name = options.Name or "Eazy UI"
     local EZ_SubTitle = options.SubTitle or ""
+    local startupLanguageOverride = options.Language and EZ_ResolveLanguage(options.Language) or nil
     if options.Language then EZ:SetLanguage(options.Language) end
+    EZ_StartupLanguage = startupLanguageOverride or EZ_DetectedLanguage
     if options.Theme then EZ:SetTheme(options.Theme) end
     local EZ_Size = options.Size or UDim2.fromOffset(760, 500)
     local EZ_MinKey = options.MinimizeKey or Enum.KeyCode.RightControl
@@ -3976,7 +4666,7 @@ function EZ:CreateWindow(options)
             frame:SetAttribute("EZ_Moved", true)
         end
         frame.BackgroundTransparency = 1
-        EZ_AddStroke(frame, EZ_Theme.Border)
+        EZ_AddStroke(frame, EZ_Theme.BorderHover, 1.2, frame, function() return EZ_Theme.BorderHover end)
         EZ_AddRadius(frame, "Window")
         EZ_Paint(function() frame.BackgroundColor3 = EZ_Theme.Background end)
 
@@ -3985,6 +4675,11 @@ function EZ:CreateWindow(options)
         titleSurface.Size = UDim2.new(1, 0, 0, EZ_TITLEBAR_HEIGHT)
         titleSurface.BorderSizePixel = 0
         titleSurface.Parent = frame
+        local titleGradient = Instance.new("UIGradient")
+        titleGradient.Name = "EZ_TitleSurfaceGradient"
+        titleGradient.Rotation = 0
+        titleGradient.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(238, 241, 248))
+        titleGradient.Parent = titleSurface
         local contentSurface = Instance.new("Frame")
         contentSurface.Name = "EZ_ContentSurface"
         contentSurface.Position = UDim2.fromOffset(0, EZ_TITLEBAR_HEIGHT)
@@ -3994,12 +4689,12 @@ function EZ:CreateWindow(options)
         local windowGradient = Instance.new("UIGradient")
         windowGradient.Name = "EZ_WindowGlassGradient"
         windowGradient.Rotation = 90
-        windowGradient.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.new(0.96, 0.96, 0.96))
+        windowGradient.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(224, 228, 238))
         windowGradient.Parent = contentSurface
         local function paintWindowGlass()
             local transparency = math.clamp(EZ_GlobalTransparency * EZ_TransparencyStrength, 0, 0.9)
-            titleSurface.BackgroundColor3 = EZ_Theme.Background:Lerp(EZ_Theme.Card, 0.65)
-            contentSurface.BackgroundColor3 = EZ_Theme.Background:Lerp(EZ_Theme.Text, 0.035)
+            titleSurface.BackgroundColor3 = EZ_Theme.Background:Lerp(EZ_Theme.Card, 0.52)
+            contentSurface.BackgroundColor3 = EZ_Theme.Background:Lerp(EZ_Theme.Text, 0.02)
             titleSurface.BackgroundTransparency = transparency
             contentSurface.BackgroundTransparency = transparency
             if frame:GetAttribute("EZ_ShrinkBusy") then frame.BackgroundTransparency = transparency end
@@ -4121,11 +4816,27 @@ function EZ:CreateWindow(options)
         EZ_RegTrans(tline, 1)
         EZ_Paint(function() tline.BackgroundColor3 = EZ_Theme.Border end)
 
+        local titleBadge = Instance.new("Frame")
+        titleBadge.Name = "EZ_TitleBadge"
+        titleBadge.Position = UDim2.fromOffset(14, math.floor((EZ_TITLEBAR_HEIGHT - 30) / 2))
+        titleBadge.Size = UDim2.fromOffset(30, 30)
+        titleBadge.BackgroundColor3 = EZ_Theme.CardHover
+        titleBadge.BorderSizePixel = 0
+        titleBadge.Active = false
+        titleBadge.Parent = titlebar
+        EZ_AddRadius(titleBadge, 8)
+        EZ_AddStroke(titleBadge, EZ_Theme.Border)
+        EZ_RegTrans(titleBadge, 0.35)
+        local titleLogo = EZ_CreateLogo(titleBadge, 16, function() return EZ_Theme.Accent end)
+        titleLogo.AnchorPoint = Vector2.new(0.5, 0.5)
+        titleLogo.Position = UDim2.fromScale(0.5, 0.5)
+        EZ_Paint(function() titleBadge.BackgroundColor3 = EZ_Theme.CardHover end, titleBadge)
+
         local tholder = Instance.new("Frame")
         tholder.BackgroundTransparency = 1
         tholder.ClipsDescendants = true
-        tholder.Position = UDim2.fromOffset(16, 0)
-        tholder.Size = UDim2.new(0.4, -16, 1, 0)
+        tholder.Position = UDim2.fromOffset(54, 0)
+        tholder.Size = UDim2.new(0.4, -54, 1, 0)
         tholder.Parent = titlebar
 
         local tlabel = Instance.new("TextLabel")
@@ -4133,7 +4844,7 @@ function EZ:CreateWindow(options)
         tlabel.Position = UDim2.fromOffset(0, 7)
         tlabel.Size = UDim2.new(1, 0, 0, 20)
         tlabel.Text = EZ_TranslateText(EZ_Name)
-        tlabel.Font = EZ_Brand.FontMedium
+        tlabel.Font = EZ_Brand.Font
         tlabel.TextSize = 15
         tlabel.TextColor3 = EZ_Theme.Text
         tlabel.TextXAlignment = Enum.TextXAlignment.Left
@@ -4144,12 +4855,12 @@ function EZ:CreateWindow(options)
 
         local slabel = Instance.new("TextLabel")
         slabel.Name = "EZ_TitleSubtitle"
-        slabel.Position = UDim2.fromOffset(16, 29)
-        slabel.Size = UDim2.new(0.4, -16, 0, 15)
+        slabel.Position = UDim2.fromOffset(54, 29)
+        slabel.Size = UDim2.new(0.4, -54, 0, 15)
         slabel.BackgroundTransparency = 1
         slabel.Text = EZ_TranslateText(EZ_SubTitle)
         slabel.Font = EZ_Brand.FontBody
-        slabel.TextSize = 12
+        slabel.TextSize = 11
         slabel.TextColor3 = EZ_Theme.TextDim
         slabel.TextXAlignment = Enum.TextXAlignment.Left
         slabel.TextTruncate = Enum.TextTruncate.AtEnd
@@ -4159,16 +4870,22 @@ function EZ:CreateWindow(options)
 
         local titleVersion = Instance.new("TextLabel")
         titleVersion.Name = "EZ_TitleVersion"
-        titleVersion.Position = UDim2.new(1, -140, 0.5, -10)
-        titleVersion.Size = UDim2.fromOffset(52, 20)
-        titleVersion.BackgroundTransparency = 1
+        titleVersion.Position = UDim2.new(1, -148, 0.5, -11)
+        titleVersion.Size = UDim2.fromOffset(58, 22)
+        titleVersion.BackgroundColor3 = EZ_Theme.CardHover
+        titleVersion.BackgroundTransparency = 0.25
         titleVersion.BorderSizePixel = 0
         titleVersion.Text = "v" .. EZ.Version
         titleVersion.Font = EZ_Brand.FontMono
         titleVersion.TextSize = 10
         titleVersion.TextColor3 = EZ_Theme.TextDim
         titleVersion.Parent = titlebar
-        EZ_Paint(function() titleVersion.TextColor3 = EZ_Theme.TextDim end, titleVersion)
+        EZ_AddRadius(titleVersion, 99)
+        EZ_AddStroke(titleVersion, EZ_Theme.Border)
+        EZ_Paint(function()
+            titleVersion.BackgroundColor3 = EZ_Theme.CardHover
+            titleVersion.TextColor3 = EZ_Theme.TextDim
+        end, titleVersion)
         local mobileTabTitle = Instance.new("TextLabel")
         mobileTabTitle.Name = "EZ_CompactTabTitle"
         mobileTabTitle.BackgroundTransparency = 1
@@ -4182,18 +4899,8 @@ function EZ:CreateWindow(options)
         mobileTabTitle.Visible = false
         mobileTabTitle.Parent = titlebar
 
-        local mobileTitleDivider = Instance.new("Frame")
-        mobileTitleDivider.Name = "EZ_CompactTitleDivider"
-        mobileTitleDivider.Size = UDim2.fromOffset(1, 20)
-        mobileTitleDivider.BackgroundColor3 = EZ_Theme.Border
-        mobileTitleDivider.BorderSizePixel = 0
-        mobileTitleDivider.Active = false
-        mobileTitleDivider.Visible = false
-        mobileTitleDivider.Parent = titlebar
-        EZ_RegTrans(mobileTitleDivider, 1)
         EZ_Paint(function()
             mobileTabTitle.TextColor3 = EZ_Theme.Text
-            mobileTitleDivider.BackgroundColor3 = EZ_Theme.Border
         end, titlebar)
 
         local function updateTitleVersion()
@@ -4201,22 +4908,24 @@ function EZ:CreateWindow(options)
             local shrinking = EZ_Window.Minimized and EZ_Window.MinimizeMode == "shrink"
             local controlsWidth = searchEnabled and 94 or 50
             local showVersion = width >= 420 and not shrinking
-            local right = math.max(16, width - controlsWidth - (showVersion and 64 or 0))
-            local available = math.max(0, right - 16)
+            local showBadge = width >= 220
+            local left = showBadge and 54 or 16
+            local right = math.max(left, width - controlsWidth - (showVersion and 70 or 0))
+            local available = math.max(0, right - left)
             local showSubtitle = width >= 220 and EZ_TranslateText(EZ_SubTitle) ~= "" and not shrinking
-            tholder.Position = UDim2.fromOffset(16, 0)
+            titleBadge.Visible = showBadge
+            tholder.Position = UDim2.fromOffset(left, 0)
             tholder.Size = UDim2.fromOffset(available, EZ_TITLEBAR_HEIGHT)
             tlabel.Position = UDim2.fromOffset(0, showSubtitle and 7 or 0)
             tlabel.Size = showSubtitle and UDim2.new(1, 0, 0, 20) or UDim2.fromScale(1, 1)
-            slabel.Position = UDim2.fromOffset(16, 29)
+            slabel.Position = UDim2.fromOffset(left, 29)
             slabel.Size = UDim2.fromOffset(available, 15)
             slabel.Visible = showSubtitle
             titleVersion.AnchorPoint = Vector2.new(1, 0.5)
-            titleVersion.Position = UDim2.new(1, -(controlsWidth + 8), 0.5, 0)
-            titleVersion.Size = UDim2.fromOffset(52, 18)
-            titleVersion.TextXAlignment = Enum.TextXAlignment.Right
+            titleVersion.Position = UDim2.new(1, -(controlsWidth + 10), 0.5, 0)
+            titleVersion.Size = UDim2.fromOffset(58, 22)
+            titleVersion.TextXAlignment = Enum.TextXAlignment.Center
             titleVersion.Visible = showVersion
-            mobileTitleDivider.Visible = false
             mobileTabTitle.Visible = false
         end
         EZ_BindLocaleRefresh(slabel, updateTitleVersion)
@@ -4231,21 +4940,18 @@ function EZ:CreateWindow(options)
         minbtn.AutoButtonColor = false
         minbtn.Parent = titlebar
         EZ_AddRadius(minbtn, 6)
-        local minicon = Instance.new("Frame")
-        minicon.Name = "EZ_MinimizeGlyph"
-        minicon.Size = UDim2.fromOffset(16, 2)
+        local minicon = EZ_CreateIcon(minbtn, "minus", 16)
+        minicon.Name = "EZ_MinimizeIcon"
         minicon.AnchorPoint = Vector2.new(0.5, 0.5)
         minicon.Position = UDim2.fromScale(0.5, 0.5)
-        minicon.BackgroundColor3 = EZ_Theme.TextDim
-        minicon.BorderSizePixel = 0
+        minicon.ImageColor3 = EZ_Theme.TextDim
         minicon.Active = false
-        minicon.Parent = minbtn
-        EZ_AddRadius(minicon, 1)
         local minHovered, minIconTween = false, nil
         EZ_Paint(function()
             if minIconTween then pcall(function() minIconTween:Cancel() end); minIconTween = nil end
             minbtn.BackgroundColor3 = EZ_Theme.CardHover
-            minicon.BackgroundColor3 = minHovered and EZ_Theme.Text or EZ_Theme.TextDim
+            minbtn.BackgroundTransparency = 1
+            minicon.ImageColor3 = minHovered and EZ_Theme.Text or EZ_Theme.TextDim
         end, minbtn)
 
         local function EZ_DockMuted()
@@ -4277,20 +4983,20 @@ function EZ:CreateWindow(options)
         glass.Parent = sidebar
         local paintGlass
         do
-            EZ_AddRadius(glass, 12)
+            EZ_AddRadius(glass, 14)
             local glassGradient = Instance.new("UIGradient")
             glassGradient.Name = "EZ_DockGlassGradient"
             glassGradient.Rotation = 90
-            glassGradient.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.new(0.9, 0.9, 0.9))
+            glassGradient.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(224, 228, 238))
             glassGradient.Parent = glass
             local glassStroke = Instance.new("UIStroke")
             glassStroke.Thickness = 1
             glassStroke.Parent = glass
             paintGlass = function()
-                glass.BackgroundColor3 = EZ_Theme.Card:Lerp(EZ_Theme.Text, 0.10)
-                glass.BackgroundTransparency = math.clamp(0.14 + EZ_GlobalTransparency * 0.36, 0, 0.9)
-                glassStroke.Color = EZ_Theme.Text:Lerp(EZ_Theme.Border, 0.55)
-                glassStroke.Transparency = math.clamp(0.72 + EZ_GlobalTransparency * 0.1, 0, 1)
+                glass.BackgroundColor3 = EZ_Theme.Card:Lerp(EZ_Theme.Background, 0.16)
+                glass.BackgroundTransparency = math.clamp(0.12 + EZ_GlobalTransparency * 0.36, 0, 0.9)
+                glassStroke.Color = EZ_Theme.BorderHover
+                glassStroke.Transparency = math.clamp(0.55 + EZ_GlobalTransparency * 0.25, 0, 1)
             end
         end
         paintGlass()
@@ -4482,14 +5188,14 @@ function EZ:CreateWindow(options)
         dockPanel.AnchorPoint = Vector2.new(0.5, 1)
         dockPanel.Position = UDim2.new(0.5, 0, 1, -84)
         dockPanel.Size = UDim2.fromOffset(380, 280)
-        dockPanel.BackgroundColor3 = EZ_Theme.Card
+        dockPanel.BackgroundColor3 = EZ_Theme.Card:Lerp(EZ_Theme.Background, 0.16)
         dockPanel.BorderSizePixel = 0
         dockPanel.ClipsDescendants = true
         dockPanel.Visible = false
         dockPanel.ZIndex = 15
         dockPanel.Parent = frame
-        EZ_AddRadius(dockPanel, 14)
-        EZ_AddStroke(dockPanel, EZ_Theme.Border)
+        EZ_AddRadius(dockPanel, 16)
+        EZ_AddStroke(dockPanel, EZ_Theme.BorderHover, 1, dockPanel, function() return EZ_Theme.BorderHover end)
         EZ_RegTrans(dockPanel, 0.35)
 
         local dockPanelTitle = Instance.new("TextLabel")
@@ -4565,7 +5271,7 @@ function EZ:CreateWindow(options)
         dockList.Parent = dockPanel
         local dockListLayout = Instance.new("UIListLayout")
         dockListLayout.SortOrder = Enum.SortOrder.LayoutOrder
-        dockListLayout.Padding = UDim.new(0, 2)
+        dockListLayout.Padding = UDim.new(0, 4)
         dockListLayout.Parent = dockList
         local dockListPadding = Instance.new("UIPadding")
         dockListPadding.PaddingTop = UDim.new(0, 2)
@@ -4619,6 +5325,29 @@ function EZ:CreateWindow(options)
             end)
             tween:Play()
         end
+        local dockItemIdleTransparency = 0.62
+        local dockItemHoverTransparency = 0.34
+        local function updatePanelButtonAppearance(data, animated)
+            local button = data and data.PanelButton
+            if not button or not button.Parent then return end
+            local active = data.Active == true
+            local hovering = data.PanelButtonHovering == true and not active
+            local backgroundColor = active and EZ_DockActiveColor() or EZ_Theme.CardHover
+            local backgroundTransparency = active and EZ_DockActiveTransparency()
+                or (hovering and dockItemHoverTransparency or dockItemIdleTransparency)
+            local textColor = (active or hovering) and EZ_Theme.Text or EZ_DockMuted()
+            if animated then
+                animateDock(data, "panelButton", button, EZ_Ease.Fast, {
+                    BackgroundColor3 = backgroundColor,
+                    BackgroundTransparency = backgroundTransparency,
+                    TextColor3 = textColor,
+                })
+            else
+                button.BackgroundColor3 = backgroundColor
+                button.BackgroundTransparency = backgroundTransparency
+                button.TextColor3 = textColor
+            end
+        end
         local function updateDockListFilter()
             local query = EZ_SearchText(dockSearch.Text):gsub("^%s+", ""):gsub("%s+$", "")
             local count = 0
@@ -4660,10 +5389,7 @@ function EZ:CreateWindow(options)
                     data.IconInitial.TextColor3 = data.Active and EZ_Theme.Accent or EZ_DockMuted()
                     if data.Icon and data.Icon.Parent then data.Icon.ImageColor3 = data.Active and EZ_Theme.Accent or EZ_DockMuted() end
                 end
-                if data.PanelButton and data.PanelButton.Parent then
-                    data.PanelButton.BackgroundTransparency = data.Active and EZ_DockActiveTransparency() or 1
-                    data.PanelButton.TextColor3 = data.Active and EZ_Theme.Text or EZ_DockMuted()
-                end
+                updatePanelButtonAppearance(data, false)
             end
         end
         local searchHeight = 0
@@ -4963,11 +5689,11 @@ function EZ:CreateWindow(options)
             pageHeading = Instance.new("TextLabel")
             pageHeading.Name = "EZ_ActiveTabTitle"
             pageHeading.Position = UDim2.fromOffset(EZ_PagePadding, 20)
-            pageHeading.Size = UDim2.new(0.58, -(EZ_PagePadding * 1.5 + 8), 0, 24)
+            pageHeading.Size = UDim2.new(0.58, -(EZ_PagePadding * 1.5 + 8), 0, 26)
             pageHeading.BackgroundTransparency = 1
             pageHeading.Text = ""
             pageHeading.Font = EZ_Brand.Font
-            pageHeading.TextSize = 18
+            pageHeading.TextSize = 20
             pageHeading.TextColor3 = EZ_Theme.Text
             pageHeading.TextXAlignment = Enum.TextXAlignment.Left
             pageHeading.TextTruncate = Enum.TextTruncate.AtEnd
@@ -4985,7 +5711,7 @@ function EZ:CreateWindow(options)
                 compactSearchToggle.BackgroundTransparency = 1
                 compactSearchToggle.Text = ""
                 compactSearchToggle.Font = EZ_Brand.FontBody
-                compactSearchToggle.TextSize = 22
+                compactSearchToggle.TextSize = 20
                 compactSearchToggle.TextColor3 = EZ_Theme.TextDim
                 compactSearchToggle.AutoButtonColor = false
                 compactSearchToggle.Active = true
@@ -5043,20 +5769,22 @@ function EZ:CreateWindow(options)
                 searchBar = Instance.new("Frame")
                 searchBar.Name = "EZ_SearchBar"
                 searchBar.Position = UDim2.fromOffset(EZ_PagePadding, 34)
-                searchBar.Size = UDim2.new(1, -2 * EZ_PagePadding, 0, 34)
-                searchBar.BackgroundColor3 = EZ_Theme.Card
+                searchBar.Size = UDim2.new(1, -2 * EZ_PagePadding, 0, 36)
+                searchBar.BackgroundColor3 = EZ_Theme.Background
                 searchBar.BorderSizePixel = 0
                 searchBar.Parent = content
-                EZ_AddRadius(searchBar, "Theme")
+                EZ_AddRadius(searchBar, 10)
                 local searchFocused, searchStroke = false, nil
                 EZ_Paint(function()
-                    if searchStroke then searchStroke.Color = searchFocused and EZ_Theme.Accent or EZ_Theme.Border end
+                    if searchStroke then searchStroke.Color = searchFocused and EZ_Theme.Accent or EZ_Theme.BorderHover end
                 end, searchBar)
-                searchStroke = EZ_AddStroke(searchBar, EZ_Theme.Border)
+                searchStroke = EZ_AddStroke(searchBar, EZ_Theme.BorderHover, 1, searchBar, function()
+                    return searchFocused and EZ_Theme.Accent or EZ_Theme.BorderHover
+                end)
                 EZ_RegTrans(searchBar)
                 local searchIcon = EZ_CreateIcon(searchBar, "search", 14)
                 searchIcon.Name = "EZ_SearchIcon"
-                searchIcon.Position = UDim2.fromOffset(10, 10)
+                searchIcon.Position = UDim2.fromOffset(10, 11)
                 searchIcon.ImageColor3 = EZ_Theme.TextDim
                 searchBox = Instance.new("TextBox")
                 searchBox.Name = "EZ_SearchInput"
@@ -5080,14 +5808,14 @@ function EZ:CreateWindow(options)
                 end)
                 searchBox.FocusLost:Connect(function()
                     searchFocused = false
-                    EZ_Animate(searchStroke, EZ_Ease.Fast, { Color = EZ_Theme.Border }):Play()
+                    EZ_Animate(searchStroke, EZ_Ease.Fast, { Color = EZ_Theme.BorderHover }):Play()
                     EZ_Animate(searchIcon, EZ_Ease.Fast, { ImageColor3 = EZ_Theme.TextDim }):Play()
                 end)
                 local clear = Instance.new("TextButton")
                 clear.Name = "EZ_SearchClear"
                 clear.AnchorPoint = Vector2.new(1, 0)
                 clear.Position = UDim2.new(1, 0, 0, 0)
-                clear.Size = UDim2.fromOffset(34, 34)
+                clear.Size = UDim2.fromOffset(34, 36)
                 clear.BackgroundTransparency = 1
                 clear.Text = "×"
                 clear.TextSize = 18
@@ -5099,9 +5827,10 @@ function EZ:CreateWindow(options)
                 searchScopeButton = Instance.new("TextButton")
                 searchScopeButton.Name = "EZ_SearchScope"
                 searchScopeButton.AnchorPoint = Vector2.new(1, 0.5)
-                searchScopeButton.Position = UDim2.new(1, 0, 0.5, 0)
-                searchScopeButton.Size = UDim2.fromOffset(42, 28)
-                searchScopeButton.BackgroundTransparency = 1
+                searchScopeButton.Position = UDim2.new(1, -4, 0.5, 0)
+                searchScopeButton.Size = UDim2.fromOffset(42, 26)
+                searchScopeButton.BackgroundColor3 = EZ_Theme.CardHover
+                searchScopeButton.BackgroundTransparency = 0.25
                 searchScopeButton.Text = ""
                 searchScopeButton.Font = EZ_Brand.FontMedium
                 searchScopeButton.TextSize = 11
@@ -5109,6 +5838,8 @@ function EZ:CreateWindow(options)
                 searchScopeButton.TextTruncate = Enum.TextTruncate.AtEnd
                 searchScopeButton.AutoButtonColor = false
                 searchScopeButton.Parent = searchBar
+                EZ_AddRadius(searchScopeButton, 6)
+                EZ_AddStroke(searchScopeButton, EZ_Theme.Border)
                 updateSearchControls = function()
                     local hasText = searchValue ~= ""
                     local mobile = EZ_Window._mobile == true
@@ -5201,7 +5932,8 @@ function EZ:CreateWindow(options)
                     end
                 end, globalResults)
                 EZ_Paint(function()
-                    searchBar.BackgroundColor3 = EZ_Theme.Card
+                    searchBar.BackgroundColor3 = EZ_Theme.Background
+                    searchScopeButton.BackgroundColor3 = EZ_Theme.CardHover
                     searchIcon.ImageColor3 = searchFocused and EZ_Theme.Accent or EZ_Theme.TextDim
                     searchBox.TextColor3 = EZ_Theme.Text
                     searchBox.PlaceholderColor3 = EZ_Theme.TextDim
@@ -5772,11 +6504,7 @@ function EZ:CreateWindow(options)
                     ImageColor3 = active and EZ_Theme.Accent or EZ_DockMuted(),
                 })
             end
-            if data.PanelButton then
-                data.PanelButton.BackgroundColor3 = active and EZ_DockActiveColor() or EZ_Theme.CardHover
-                data.PanelButton.BackgroundTransparency = active and EZ_DockActiveTransparency() or 1
-                data.PanelButton.TextColor3 = active and EZ_Theme.Text or EZ_DockMuted()
-            end
+            updatePanelButtonAppearance(data, true)
         end
         selectTab = function(target)
             if not target then return end
@@ -6165,9 +6893,8 @@ function EZ:CreateWindow(options)
 
         local function setMinHovered(hovered)
             minHovered = hovered
-            EZ_Animate(minbtn, EZ_Ease.Fast, { BackgroundTransparency = hovered and 0 or 1 }):Play()
             cancelTween(minIconTween)
-            minIconTween = EZ_Animate(minicon, EZ_Ease.Fast, { BackgroundColor3 = hovered and EZ_Theme.Text or EZ_Theme.TextDim })
+            minIconTween = EZ_Animate(minicon, EZ_Ease.Fast, { ImageColor3 = hovered and EZ_Theme.Text or EZ_Theme.TextDim })
             minIconTween:Play()
         end
         minbtn.MouseEnter:Connect(function() setMinHovered(true) end)
@@ -6412,7 +7139,7 @@ function EZ:CreateWindow(options)
             panelButton.Name = "EZ_DockItem"
             panelButton.Size = UDim2.new(1, 0, 0, 42)
             panelButton.BackgroundColor3 = EZ_Theme.CardHover
-            panelButton.BackgroundTransparency = 1
+            panelButton.BackgroundTransparency = dockItemIdleTransparency
             panelButton.BorderSizePixel = 0
             panelButton.Text = data.Title
             panelButton.Font = sidebarFont
@@ -6429,16 +7156,16 @@ function EZ:CreateWindow(options)
             panelButtonPadding.Parent = panelButton
             EZ_AddRadius(panelButton, 8)
             data.PanelButton = panelButton
+            data.PanelButtonHovering = false
+            updatePanelButtonAppearance(data, false)
             panelButton.Activated:Connect(function() selectTab(data) end)
             panelButton.MouseEnter:Connect(function()
-                if not data.Active then
-                    EZ_Animate(panelButton, EZ_Ease.Fast, { BackgroundTransparency = 0.45, TextColor3 = EZ_Theme.Text }):Play()
-                end
+                data.PanelButtonHovering = true
+                updatePanelButtonAppearance(data, true)
             end)
             panelButton.MouseLeave:Connect(function()
-                if not data.Active then
-                    EZ_Animate(panelButton, EZ_Ease.Fast, { BackgroundTransparency = 1, TextColor3 = EZ_DockMuted() }):Play()
-                end
+                data.PanelButtonHovering = false
+                updatePanelButtonAppearance(data, true)
             end)
 
             EZ_Paint(function()
@@ -6450,9 +7177,7 @@ function EZ:CreateWindow(options)
                 if iconLbl and iconLbl:IsA("ImageLabel") then
                     iconLbl.ImageColor3 = data.Active and EZ_Theme.Accent or EZ_DockMuted()
                 end
-                panelButton.BackgroundColor3 = data.Active and EZ_DockActiveColor() or EZ_Theme.CardHover
-                panelButton.BackgroundTransparency = data.Active and EZ_DockActiveTransparency() or 1
-                panelButton.TextColor3 = data.Active and EZ_Theme.Text or EZ_DockMuted()
+                updatePanelButtonAppearance(data, false)
             end, btn)
 
             local page = Instance.new("ScrollingFrame")
@@ -6620,7 +7345,7 @@ function EZ:CreateWindow(options)
                 slot.BackgroundColor3 = EZ_Theme.Card
                 slot.BorderSizePixel = 0
                 EZ_LayoutChild(sectionRow.left, slot, true)
-                EZ_AddRadius(slot, "Theme")
+                EZ_AddRadius(slot, 12)
                 EZ_AddStroke(slot, EZ_Theme.Border)
                 EZ_RegTrans(slot, EZ_TransparencyStrength)
                 EZ_Paint(function() slot.BackgroundColor3 = EZ_Theme.Card end, slot)
@@ -6654,6 +7379,7 @@ function EZ:CreateWindow(options)
                 local caseStyle = type(o.TextCase) == "string" and o.TextCase:lower() or sectionTextCase
                 local caseTransform = (caseStyle == "upper" or caseStyle == "uppercase") and EZ_Upper or nil
                 local sectionBlock = addSectionBlock()
+                local headerHovering = false
                 local holder = Instance.new("Frame")
                 holder:SetAttribute("EZ_Section", true)
                 holder.Size = UDim2.new(1, 0, 0, EZ_Visual.SectionHeight)
@@ -6671,20 +7397,20 @@ function EZ:CreateWindow(options)
 
                 local separator = Instance.new("Frame")
                 separator.Name = "EZ_SectionDivider"
-                separator.Position = UDim2.new(0, 14, 1, -1)
-                separator.Size = UDim2.new(1, -28, 0, 1)
+                separator.Position = UDim2.new(0, EZ_Visual.RowInset, 1, -1)
+                separator.Size = UDim2.new(1, -2 * EZ_Visual.RowInset, 0, 1)
                 separator.BackgroundColor3 = EZ_Theme.Border
                 separator.BorderSizePixel = 0
                 separator.Parent = holder
                 EZ_RegTrans(separator, 1)
 
                 local t = Instance.new("TextLabel")
-                t.Size = UDim2.new(1, -50, 1, 0)
-                t.Position = UDim2.new(0, 14, 0, 0)
+                t.Size = UDim2.new(1, -52, 1, 0)
+                t.Position = UDim2.new(0, EZ_Visual.RowInset, 0, 0)
                 t.BackgroundTransparency = 1
                 t.Text = EZ_TranslateText(o.Title)
                 t.Font = EZ_Brand.Font
-                t.TextSize = 13
+                t.TextSize = EZ_Visual.SectionTitleText
                 t.TextColor3 = EZ_Theme.Text
                 t.TextXAlignment = Enum.TextXAlignment.Left
                 t.TextTruncate = Enum.TextTruncate.AtEnd
@@ -6696,7 +7422,6 @@ function EZ:CreateWindow(options)
                     chev.Position = UDim2.new(1, -14, 0.5, 0)
                     chev.ImageColor3 = EZ_Theme.TextDim
                 end
-                local headerHovering = false
                 EZ_Paint(function()
                     holder.BackgroundColor3 = EZ_Theme.CardHover
                     holder.BackgroundTransparency = headerHovering and (0.65 + EZ_GlobalTransparency * 0.2) or 1
@@ -6789,7 +7514,7 @@ function EZ:CreateWindow(options)
 
             function tab:AddParagraph(a, b)
                 local page = elementParent
-                local o = EZ_Normalize(a, b)
+                local o = type(a) == "string" and type(b) == "string" and { Title = a, Content = b } or EZ_Normalize(a, b)
                 local row = Instance.new("Frame")
                 row.Size = UDim2.new(1, 0, 0, 0)
                 row.AutomaticSize = Enum.AutomaticSize.Y
@@ -6807,7 +7532,8 @@ function EZ:CreateWindow(options)
                     pt.Size = UDim2.new(1, 0, 0, 0); pt.AutomaticSize = Enum.AutomaticSize.Y
                     pt.BackgroundTransparency = 1; pt.Text = EZ_TranslateText(o.Title); pt.LayoutOrder = 1
                     pt.Font = EZ_Brand.FontMedium; pt.TextSize = EZ_Visual.ControlText; pt.TextColor3 = EZ_Theme.Text
-                    pt.TextXAlignment = Enum.TextXAlignment.Left; pt.TextWrapped = true; pt.Parent = row
+                    pt.TextXAlignment = Enum.TextXAlignment.Left; pt.TextYAlignment = Enum.TextYAlignment.Top
+                    pt.TextWrapped = true; pt.Parent = row
                     EZ_Paint(function() pt.TextColor3 = EZ_Theme.Text end)
                 end
                 local titleSource, contentSource = o.Title or "", o.Content or ""
@@ -6820,7 +7546,8 @@ function EZ:CreateWindow(options)
                     cl.Size = UDim2.new(1, 0, 0, 0); cl.AutomaticSize = Enum.AutomaticSize.Y
                     cl.BackgroundTransparency = 1; cl.Text = EZ_TranslateText(contentSource); cl.LayoutOrder = 2
                     cl.Font = EZ_Brand.FontBody; cl.TextSize = 12; cl.TextColor3 = EZ_Theme.TextDim
-                    cl.TextXAlignment = Enum.TextXAlignment.Left; cl.TextWrapped = true; cl.Parent = row
+                    cl.TextXAlignment = Enum.TextXAlignment.Left; cl.TextYAlignment = Enum.TextYAlignment.Top
+                    cl.TextWrapped = true; cl.Parent = row
                     EZ_Paint(function() cl.TextColor3 = EZ_Theme.TextDim end)
                     contentBinding = EZ_BindText(cl, "Text", contentSource, row, updateSearch)
                 end
@@ -6978,9 +7705,8 @@ function EZ:CreateWindow(options)
                 local pressVersion = 0
                 local pressTween
                 EZ_AddRadius(act, "Theme")
-                local buttonStroke
                 local buttonHovered = false
-                local buttonColorTween, buttonStrokeTween
+                local buttonColorTween
                 local measuredText, measuredWidth
                 local lastAvailable, lastDesired, lastStacked, lastMobile
                 updateButtonLayout = function(compact)
@@ -7030,26 +7756,18 @@ function EZ:CreateWindow(options)
                 updateButtonLayout(EZ_Window._compact)
                 EZ_Paint(function()
                     if buttonColorTween then pcall(function() buttonColorTween:Cancel() end); buttonColorTween = nil end
-                    if buttonStrokeTween then pcall(function() buttonStrokeTween:Cancel() end); buttonStrokeTween = nil end
-                    act.BackgroundColor3 = buttonHovered and EZ_Theme.TabActive or EZ_Theme.CardHover
+                    act.BackgroundColor3 = buttonHovered and EZ_Theme.TabActive:Lerp(EZ_Theme.Accent, 0.14) or EZ_Theme.CardHover:Lerp(EZ_Theme.Accent, 0.06)
                     act.TextColor3 = EZ_Theme.Text
-                    buttonStroke.Color = buttonHovered and EZ_Theme.Accent or EZ_Theme.Border
                 end, obj)
-                buttonStroke = EZ_AddStroke(act, EZ_Theme.Border)
                 local function setButtonHover(hovered, immediate)
                     buttonHovered = hovered and not obj.Disabled
                     if buttonColorTween then pcall(function() buttonColorTween:Cancel() end); buttonColorTween = nil end
-                    if buttonStrokeTween then pcall(function() buttonStrokeTween:Cancel() end); buttonStrokeTween = nil end
-                    local background = buttonHovered and EZ_Theme.TabActive or EZ_Theme.CardHover
-                    local border = buttonHovered and EZ_Theme.Accent or EZ_Theme.Border
+                    local background = buttonHovered and EZ_Theme.TabActive:Lerp(EZ_Theme.Accent, 0.14) or EZ_Theme.CardHover:Lerp(EZ_Theme.Accent, 0.06)
                     if immediate then
                         act.BackgroundColor3 = background
-                        buttonStroke.Color = border
                     else
                         buttonColorTween = EZ_Animate(act, EZ_Ease.Fast, { BackgroundColor3 = background })
-                        buttonStrokeTween = EZ_Animate(buttonStroke, EZ_Ease.Fast, { Color = border })
                         buttonColorTween:Play()
-                        buttonStrokeTween:Play()
                     end
                 end
                 act.MouseEnter:Connect(function() setButtonHover(true) end)
@@ -7340,42 +8058,54 @@ function EZ:CreateWindow(options)
                 local vl = Instance.new("TextLabel")
                 vl.AnchorPoint = Vector2.new(1, 0)
                 vl.Position = UDim2.new(1, -14, 0, 9)
-                vl.Size = UDim2.new(0.45, -14, 0, 20)
-                vl.BackgroundTransparency = 1
+                vl.Size = UDim2.new(0.45, -14, 0, 22)
+                vl.BackgroundColor3 = EZ_Theme.Background
+                vl.BackgroundTransparency = 0
                 vl.BorderSizePixel = 0
-                vl.Font = EZ_Brand.FontMono; vl.TextSize = 12; vl.TextColor3 = EZ_Theme.TextDim
-                vl.TextXAlignment = Enum.TextXAlignment.Right
+                vl.Font = EZ_Brand.FontMono; vl.TextSize = 11; vl.TextColor3 = EZ_Theme.TextDim
+                vl.TextXAlignment = Enum.TextXAlignment.Center
                 vl.TextTruncate = Enum.TextTruncate.AtEnd
                 vl.Parent = row
-                EZ_Paint(function() vl.TextColor3 = EZ_Theme.TextDim end, obj)
+                EZ_AddRadius(vl, 6)
+                EZ_AddStroke(vl, EZ_Theme.Border, 1, obj)
+                EZ_Paint(function()
+                    vl.BackgroundColor3 = EZ_Theme.Background
+                    vl.TextColor3 = EZ_Theme.TextDim
+                end, obj)
                 local track = Instance.new("Frame")
-                track.Position = UDim2.fromOffset(14, 39)
-                track.Size = UDim2.new(1, -28, 0, 6)
-                track.BackgroundColor3 = EZ_Theme.Border
+                track.Position = UDim2.fromOffset(14, 38)
+                track.Size = UDim2.new(1, -28, 0, 8)
+                track.BackgroundColor3 = EZ_Theme.Background
                 track.BorderSizePixel = 0
                 track.Parent = row
-                EZ_AddRadius(track, 3)
+                EZ_AddRadius(track, 4)
+                EZ_AddStroke(track, EZ_Theme.Border, 1, obj)
                 local fill = Instance.new("Frame")
                 fill.BackgroundColor3 = EZ_Theme.Accent
                 fill.BorderSizePixel = 0
                 fill.Parent = track
-                EZ_AddRadius(fill, 3)
+                EZ_AddRadius(fill, 4)
+                local fillGrad = Instance.new("UIGradient")
+                fillGrad.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(205, 212, 225))
+                fillGrad.Parent = fill
                 local knobMin = Instance.new("Frame")
                 knobMin.AnchorPoint = Vector2.new(0.5, 0.5)
-                knobMin.Size = UDim2.fromOffset(14, 14)
-                knobMin.BackgroundColor3 = EZ_Theme.Accent
+                knobMin.Size = UDim2.fromOffset(10, 16)
+                knobMin.BackgroundColor3 = EZ_Theme.Text
                 knobMin.BorderSizePixel = 0
                 knobMin.ZIndex = 2
                 knobMin.Parent = track
-                EZ_AddRadius(knobMin, 7)
+                EZ_AddRadius(knobMin, 4)
+                EZ_AddStroke(knobMin, EZ_Theme.Accent, 2, obj, function() return EZ_Theme.Accent end)
                 local knobMax = Instance.new("Frame")
                 knobMax.AnchorPoint = Vector2.new(0.5, 0.5)
-                knobMax.Size = UDim2.fromOffset(14, 14)
-                knobMax.BackgroundColor3 = EZ_Theme.Accent
+                knobMax.Size = UDim2.fromOffset(10, 16)
+                knobMax.BackgroundColor3 = EZ_Theme.Text
                 knobMax.BorderSizePixel = 0
                 knobMax.ZIndex = 2
                 knobMax.Parent = track
-                EZ_AddRadius(knobMax, 7)
+                EZ_AddRadius(knobMax, 4)
+                EZ_AddStroke(knobMax, EZ_Theme.Accent, 2, obj, function() return EZ_Theme.Accent end)
                 local cap = Instance.new("TextButton")
                 cap.Position = UDim2.fromOffset(14, 25)
                 cap.Size = UDim2.new(1, -28, 0, 34)
@@ -7397,10 +8127,10 @@ function EZ:CreateWindow(options)
                     renderedMin, renderedMax = obj.MinValue, obj.MaxValue
                 end
                 EZ_Paint(function()
-                    track.BackgroundColor3 = EZ_Theme.Border
+                    track.BackgroundColor3 = EZ_Theme.Background
                     fill.BackgroundColor3 = EZ_Theme.Accent
-                    knobMin.BackgroundColor3 = EZ_Theme.Accent
-                    knobMax.BackgroundColor3 = EZ_Theme.Accent
+                    knobMin.BackgroundColor3 = EZ_Theme.Text
+                    knobMax.BackgroundColor3 = EZ_Theme.Text
                     refreshVisual()
                 end, obj)
                 local function applyVisualMin(raw)
@@ -7468,13 +8198,13 @@ function EZ:CreateWindow(options)
                 local page = elementParent
                 o = o or {}
                 local holder = Instance.new("Frame")
-                holder.Size = UDim2.new(1, 0, 0, o.Height or 96)
+                holder.Size = UDim2.new(1, 0, 0, o.Height or 100)
                 holder.BackgroundColor3 = EZ_Theme.Card
                 holder.BorderSizePixel = 0
                 holder.ClipsDescendants = true
                 EZ_LayoutChild(page, holder)
-                EZ_AddRadius(holder, "Theme")
-                EZ_AddStroke(holder, EZ_Theme.Border)
+                EZ_AddRadius(holder, 12)
+                EZ_AddStroke(holder, EZ_Theme.BorderHover)
                 EZ_RegTrans(holder)
                 EZ_Paint(function() holder.BackgroundColor3 = EZ_Theme.Card end)
                 if o.Image then
@@ -7484,32 +8214,34 @@ function EZ:CreateWindow(options)
                     img.Image = o.Image
                     img.ScaleType = Enum.ScaleType.Crop
                     img.Parent = holder
-                    EZ_AddRadius(img, "Theme")
+                    EZ_AddRadius(img, 12)
                 end
                 local titleLbl, subLbl
                 if o.Title then
                     titleLbl = Instance.new("TextLabel")
-                    titleLbl.Size = UDim2.new(1, -20, 0, 22)
-                    titleLbl.Position = UDim2.new(0, 14, 0, 12)
+                    titleLbl.Size = UDim2.new(1, -28, 0, 24)
+                    titleLbl.Position = UDim2.new(0, 16, 0, 14)
                     titleLbl.BackgroundTransparency = 1
                     titleLbl.Text = EZ_TranslateText(o.Title)
                     titleLbl.Font = EZ_Brand.Font
-                    titleLbl.TextSize = 16
+                    titleLbl.TextSize = 17
                     titleLbl.TextColor3 = o.TextColor or EZ_Theme.Text
                     titleLbl.TextXAlignment = Enum.TextXAlignment.Left
+                    titleLbl.ZIndex = 2
                     titleLbl.Parent = holder
                     EZ_Paint(function() titleLbl.TextColor3 = o.TextColor or EZ_Theme.Text end)
                 end
                 if o.SubTitle then
                     subLbl = Instance.new("TextLabel")
-                    subLbl.Size = UDim2.new(1, -20, 0, 16)
-                    subLbl.Position = UDim2.new(0, 14, 0, 36)
+                    subLbl.Size = UDim2.new(1, -28, 0, 16)
+                    subLbl.Position = UDim2.new(0, 16, 0, 40)
                     subLbl.BackgroundTransparency = 1
                     subLbl.Text = EZ_TranslateText(o.SubTitle)
                     subLbl.Font = EZ_Brand.FontBody
                     subLbl.TextSize = 12
                     subLbl.TextColor3 = o.SubColor or EZ_Theme.TextDim
                     subLbl.TextXAlignment = Enum.TextXAlignment.Left
+                    subLbl.ZIndex = 2
                     subLbl.Parent = holder
                     EZ_Paint(function() subLbl.TextColor3 = o.SubColor or EZ_Theme.TextDim end)
                 end
@@ -7820,30 +8552,40 @@ function EZ:CreateWindow(options)
                 EZ_Paint(function() tl.TextColor3 = EZ_Theme.Text end, obj)
                 local vl = Instance.new("TextLabel")
                 vl.AnchorPoint = Vector2.new(1, 0)
-                vl.Position = UDim2.new(1, -14, 0, 11)
-                vl.Size = UDim2.new(0.3, -14, 0, 16)
-                vl.BackgroundTransparency = 1
-                vl.Font = EZ_Brand.FontMono; vl.TextSize = 12; vl.TextColor3 = EZ_Theme.Accent
-                vl.TextXAlignment = Enum.TextXAlignment.Right
+                vl.Position = UDim2.new(1, -14, 0, 8)
+                vl.Size = UDim2.fromOffset(52, 20)
+                vl.BackgroundColor3 = EZ_Theme.Background
+                vl.BackgroundTransparency = 0
+                vl.Font = EZ_Brand.FontMono; vl.TextSize = 11; vl.TextColor3 = EZ_Theme.Accent
+                vl.TextXAlignment = Enum.TextXAlignment.Center
                 vl.TextTruncate = Enum.TextTruncate.AtEnd
                 vl.Text = tostring(obj.Value) .. "%"
                 vl.Parent = row
-                EZ_Paint(function() vl.TextColor3 = EZ_Theme.Accent end, obj)
+                EZ_AddRadius(vl, 6)
+                EZ_AddStroke(vl, EZ_Theme.Border, 1, obj)
+                EZ_Paint(function()
+                    vl.BackgroundColor3 = EZ_Theme.Background
+                    vl.TextColor3 = EZ_Theme.Accent
+                end, obj)
                 local track = Instance.new("Frame")
                 track.Position = UDim2.fromOffset(14, 34)
-                track.Size = UDim2.new(1, -28, 0, 4)
-                track.BackgroundColor3 = EZ_Theme.Border
+                track.Size = UDim2.new(1, -28, 0, 8)
+                track.BackgroundColor3 = EZ_Theme.Background
                 track.BorderSizePixel = 0
                 track.Parent = row
-                EZ_AddRadius(track, 2)
+                EZ_AddRadius(track, 4)
+                EZ_AddStroke(track, EZ_Theme.Border, 1, obj)
                 local fill = Instance.new("Frame")
                 fill.Size = UDim2.new(obj.Value / 100, 0, 1, 0)
                 fill.BackgroundColor3 = EZ_Theme.Accent
                 fill.BorderSizePixel = 0
                 fill.Parent = track
-                EZ_AddRadius(fill, 2)
+                EZ_AddRadius(fill, 4)
+                local fillGrad = Instance.new("UIGradient")
+                fillGrad.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(205, 212, 225))
+                fillGrad.Parent = fill
                 EZ_Paint(function()
-                    track.BackgroundColor3 = EZ_Theme.Border
+                    track.BackgroundColor3 = EZ_Theme.Background
                     fill.BackgroundColor3 = EZ_Theme.Accent
                 end, obj)
                 function obj:Set(val)
@@ -7898,13 +8640,13 @@ function EZ:CreateWindow(options)
 
                 local swatch = Instance.new("Frame")
                 swatch.AnchorPoint = Vector2.new(1, 0.5)
-                swatch.Size = UDim2.fromOffset(28, 28)
-                swatch.Position = UDim2.new(1, -52, 0.5, 0)
+                swatch.Size = UDim2.fromOffset(36, 22)
+                swatch.Position = UDim2.new(1, -46, 0.5, 0)
                 swatch.BackgroundColor3 = def
                 swatch.BorderSizePixel = 0
                 swatch.Parent = header
-                EZ_AddStroke(swatch, EZ_Theme.Border)
-                EZ_AddRadius(swatch, "Theme")
+                EZ_AddStroke(swatch, EZ_Theme.BorderHover, 1, obj)
+                EZ_AddRadius(swatch, 6)
 
                 local chev = EZ_CreateIcon(header, "chevron-down", 14)
                 if chev then
@@ -8234,8 +8976,8 @@ function EZ:CreateWindow(options)
                 local row = EZ_NewRow(page, EZ_Visual.RowHeight, obj)
                 local titleLabel, descriptionLabel = EZ_RowTitle(row, o.Title or "Keybind", o.Description, 130, obj)
                 local kl = Instance.new("TextButton")
-                kl.Position = UDim2.new(1, -110, 0.5, -13)
-                kl.Size = UDim2.fromOffset(96, 26)
+                kl.Position = UDim2.new(1, -110, 0.5, -14)
+                kl.Size = UDim2.fromOffset(96, 28)
                 kl.BackgroundColor3 = EZ_Theme.Background
                 kl.BorderSizePixel = 0
                 kl.Text = obj.Value and (obj.Mods .. obj.Value.Name) or EZ_Locale.None
@@ -8867,6 +9609,19 @@ function EZ:CreateWindow(options)
         end
 
         if EZ_AutoLoad then EZ_Window:LoadAutoConfig() end
+
+        if not EZ_LanguagePromptShown
+            and EZ_DetectedLanguage ~= EZ_CurrentLanguage then
+            EZ_LanguagePromptShown = true
+            local suggestedLanguage = EZ_DetectedLanguage
+            EZ_ShowLanguagePrompt(suggestedLanguage, function(accepted)
+                if EZ_Destroyed then return end
+                if accepted and not EZ:SetLanguage(suggestedLanguage) then return end
+                if EZ_Window.AutoSave and EZ_Window._ScheduleSave then
+                    EZ_Window:_ScheduleSave(EZ_Window.CurrentConfig)
+                end
+            end)
+        end
 
         return EZ_Window
     end
