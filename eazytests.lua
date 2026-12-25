@@ -1,11 +1,11 @@
 --[[
-    Eazy UI v0.9.100
+    Eazy UI v0.9.101
     Open-source Roblox GUI library with minimal dependencies.
     Join our discord!: https://discord.gg/9VE4PXFDSg
 ]]
 
 local EZ = {}
-EZ.Version = "0.9.100"
+EZ.Version = "0.9.101"
 local EZ_Destroyed = false
 
 local TweenService = game:GetService("TweenService")
@@ -8975,36 +8975,24 @@ function EZ:CreateWindow(options)
                 local kl = Instance.new("TextButton")
                 kl.Position = UDim2.new(1, -110, 0.5, -14)
                 kl.Size = UDim2.fromOffset(96, 28)
-                kl.BackgroundColor3 = EZ_Theme.CardHover
+                kl.BackgroundColor3 = EZ_Theme.Background
                 kl.BorderSizePixel = 0
-                kl.ClipsDescendants = true
                 kl.Text = obj.Value and (obj.Mods .. obj.Value.Name) or EZ_Locale.None
-                kl.Font = EZ_Brand.FontMono
-                kl.TextSize = 11
+                kl.Font = EZ_Brand.FontMedium
+                kl.TextSize = 12
                 kl.TextColor3 = EZ_Theme.Text
                 kl.TextXAlignment = Enum.TextXAlignment.Center
                 kl.TextTruncate = Enum.TextTruncate.AtEnd
                 kl.AutoButtonColor = false
                 kl.Parent = row
-                local keycapBevel = Instance.new("Frame")
-                keycapBevel.Name = "EZ_KeycapBevel"
-                keycapBevel.AnchorPoint = Vector2.new(0, 1)
-                keycapBevel.Position = UDim2.new(0, 0, 1, 0)
-                keycapBevel.Size = UDim2.new(1, 0, 0, 2)
-                keycapBevel.BackgroundColor3 = EZ_Theme.Background
-                keycapBevel.BackgroundTransparency = 0.25
-                keycapBevel.BorderSizePixel = 0
-                keycapBevel.Active = false
-                keycapBevel.Parent = kl
-                local klst = EZ_AddStroke(kl, EZ_Theme.BorderHover, 1, obj)
-                EZ_AddRadius(kl, 7)
+                local klst = EZ_AddStroke(kl, EZ_Theme.Border)
+                EZ_AddRadius(kl, "Theme")
                 EZ_RegTrans(kl)
                 EZ_Paint(function()
-                    kl.BackgroundColor3 = EZ_Theme.CardHover
+                    kl.BackgroundColor3 = EZ_Theme.Background
                     kl.TextColor3 = EZ_Theme.Text
-                    keycapBevel.BackgroundColor3 = EZ_Theme.Background
                     if not listening then
-                        klst.Color = EZ_Theme.BorderHover
+                        klst.Color = EZ_Theme.Border
                         if not obj.Value then kl.Text = EZ_Locale.None end
                     end
                 end, obj)
@@ -9014,7 +9002,7 @@ function EZ:CreateWindow(options)
                     pendingKey, pendingMods = nil, nil
                     if EZ_CapturingKeybind == obj then EZ_CapturingKeybind = nil end
                     kl.Text = obj.Value and (obj.Mods .. obj.Value.Name) or EZ_Locale.None
-                    klst.Color = EZ_Theme.BorderHover
+                    klst.Color = EZ_Theme.Border
                 end
                 obj._cancelCapture = cancelCapture
                 function obj:Set(key, silent, modifiers)
