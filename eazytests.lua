@@ -1,11 +1,11 @@
 --[[
-    Eazy UI v0.9.96
+    Eazy UI v0.9.99
     Open-source Roblox GUI library with minimal dependencies.
     Join our discord!: https://discord.gg/9VE4PXFDSg
 ]]
 
 local EZ = {}
-EZ.Version = "0.9.96"
+EZ.Version = "0.9.99"
 local EZ_Destroyed = false
 
 local TweenService = game:GetService("TweenService")
@@ -31,6 +31,9 @@ local EZ_Locale = {
     Navigation = "NAVIGATION", ControlPanel = "CONTROL PANEL",
     AllTabs = "All tabs", SearchTabs = "Search tabs...", NoTabs = "No tabs found.",
     Language = "Language", LanguageDesc = "Change the language of Eazy UI",
+    LanguageDetectedTitle = "Language detected",
+    LanguageDetectedMessage = "We detected your Roblox language is %s. Would you like to translate the interface?",
+    TranslateUI = "Translate UI", KeepCurrent = "Keep current",
     InputPlaceholder = "Type here...", LogoutMessage = "Logged out. Restart to re-enter key.",
     ConfigUnregistered = "%d saved field(s) were not registered and were kept.",
     Loading = "Loading",
@@ -83,6 +86,11 @@ local EZ_Locale = {
 local EZ_DefaultLocale = table.clone(EZ_Locale)
 local EZ_LocaleListeners = {}
 local EZ_CurrentLanguage = "en"
+local EZ_LanguageWasExplicitlyChosen = false
+local EZ_LanguagePromptShown = false
+local EZ_DetectedLanguage = "en"
+local EZ_DetectedLocale = "en"
+local EZ_StartupLanguage = "en"
 local EZ_Languages = {
     en = {},
     ["pt-BR"] = {
@@ -90,7 +98,11 @@ local EZ_Languages = {
         SearchScopeTab = "Aba", SearchScopeAll = "Todas",
         Navigation = "NAVEGAÇÃO", ControlPanel = "PAINEL DE CONTROLE",
         AllTabs = "Todas as abas", SearchTabs = "Buscar abas...", NoTabs = "Nenhuma aba encontrada.",
-        Language = "Idioma", LanguageDesc = "Mudar o idioma da Eazy UI", InputPlaceholder = "Digite aqui...",
+        Language = "Idioma", LanguageDesc = "Mudar o idioma da Eazy UI",
+        LanguageDetectedTitle = "Idioma detectado",
+        LanguageDetectedMessage = "Identificamos que o idioma do seu Roblox é %s. Gostaria de traduzir a interface?",
+        TranslateUI = "Traduzir interface", KeepCurrent = "Manter idioma atual",
+        InputPlaceholder = "Digite aqui...",
         LogoutMessage = "Sessão encerrada. Reinicie para inserir a chave novamente.",
         ConfigUnregistered = "%d campo(s) salvo(s) ainda não foram registrados e foram mantidos.",
         Loading = "Carregando", PleaseWait = "Aguarde...", JoinDiscord = "Entre no nosso Discord",
@@ -134,7 +146,11 @@ local EZ_Languages = {
         SearchScopeTab = "Esta", SearchScopeAll = "Todas",
         Navigation = "NAVEGACIÓN", ControlPanel = "PANEL DE CONTROL",
         AllTabs = "Todas las pestañas", SearchTabs = "Buscar pestañas...", NoTabs = "No se encontraron pestañas.",
-        Language = "Idioma", LanguageDesc = "Cambiar el idioma de Eazy UI", InputPlaceholder = "Escribe aquí...",
+        Language = "Idioma", LanguageDesc = "Cambiar el idioma de Eazy UI",
+        LanguageDetectedTitle = "Idioma detectado",
+        LanguageDetectedMessage = "Detectamos que el idioma de Roblox es %s. ¿Quieres traducir la interfaz?",
+        TranslateUI = "Traducir interfaz", KeepCurrent = "Mantener idioma actual",
+        InputPlaceholder = "Escribe aquí...",
         LogoutMessage = "Sesión cerrada. Reinicia para introducir la clave de nuevo.",
         ConfigUnregistered = "%d campo(s) guardado(s) no estaban registrados y se conservaron.",
         Loading = "Cargando", PleaseWait = "Espera...", JoinDiscord = "Únete a nuestro Discord",
@@ -638,7 +654,7 @@ local EZ_WordPresets = {
         server = "servidor", servers = "servidores", player = "jogador", players = "jogadores", character = "personagem",
         movement = "movimentação", combat = "combate", visual = "visual", visuals = "visuais", tool = "ferramenta", tools = "ferramentas",
         automation = "automação", automatic = "automático", automatically = "automaticamente", collect = "coletar", collecting = "coletando", data = "dados",
-        loading = "carregando", update = "atualização", updates = "atualizações", settings = "configurações", configuration = "configuração", config = "configuração",
+        loading = "carregando", building = "preparando", interface = "interface", update = "atualização", updates = "atualizações", settings = "configurações", configuration = "configuração", config = "configuração",
         show = "mostrar", color = "cor", colors = "cores", jump = "pulo", speed = "velocidade", walk = "caminhar", fly = "voar", teleport = "teletransporte",
         join = "entrar", copy = "copiar", link = "link", credits = "créditos", community = "comunidade", mode = "modo", modes = "modos",
         information = "informação", info = "informações", security = "segurança", source = "fonte", open = "abrir", found = "encontrado", selected = "selecionado",
@@ -654,7 +670,7 @@ local EZ_WordPresets = {
         server = "servidor", servers = "servidores", player = "jugador", players = "jugadores", character = "personaje",
         movement = "movimiento", combat = "combate", visual = "visual", visuals = "visuales", tool = "herramienta", tools = "herramientas",
         automation = "automatización", automatic = "automático", automatically = "automáticamente", collect = "recoger", collecting = "recopilando", data = "datos",
-        loading = "cargando", update = "actualización", updates = "actualizaciones", settings = "ajustes", configuration = "configuración", config = "configuración",
+        loading = "cargando", building = "preparando", interface = "interfaz", update = "actualización", updates = "actualizaciones", settings = "ajustes", configuration = "configuración", config = "configuración",
         show = "mostrar", color = "color", colors = "colores", jump = "salto", speed = "velocidad", walk = "caminar", fly = "volar", teleport = "teletransporte",
         join = "unirse", copy = "copiar", link = "enlace", credits = "créditos", community = "comunidad", mode = "modo", modes = "modos",
         information = "información", info = "información", security = "seguridad", source = "fuente", open = "abrir", found = "encontrado", selected = "seleccionado",
@@ -688,11 +704,42 @@ local EZ_ClearTextBindings
 local function EZ_ResolveLanguage(language)
     if type(language) ~= "string" then return nil end
     local code = language:lower():gsub("_", "-"):gsub("^%s+", ""):gsub("%s+$", "")
-    return ({ en = "en", ["en-us"] = "en", ["en-gb"] = "en", pt = "pt-BR", ["pt-br"] = "pt-BR", es = "es", ["es-es"] = "es", ["es-mx"] = "es" })[code]
+    if code == "en" or code:match("^en%-") then return "en" end
+    if code == "pt" or code:match("^pt%-") then return "pt-BR" end
+    if code == "es" or code:match("^es%-") then return "es" end
+    return nil
 end
 
-local function EZ_TranslateWordFallback(value, custom, preset)
-    local words = EZ_WordPresets[EZ_CurrentLanguage]
+local function EZ_DetectClientLanguage()
+    local service
+    local serviceOk, result = pcall(function() return game:GetService("LocalizationService") end)
+    if serviceOk then service = result end
+    local firstLocale
+    if service then
+        for _, property in ipairs({ "RobloxLocaleId", "SystemLocaleId" }) do
+            local ok, value = pcall(function() return service[property] end)
+            if ok and type(value) == "string" and value ~= "" then
+                firstLocale = firstLocale or value
+                local resolved = EZ_ResolveLanguage(value)
+                if resolved then return resolved, value end
+            end
+        end
+    end
+    return "en", firstLocale or "en"
+end
+
+EZ_DetectedLanguage, EZ_DetectedLocale = EZ_DetectClientLanguage()
+EZ_StartupLanguage = EZ_DetectedLanguage
+
+local function EZ_StartupText(key)
+    if EZ_StartupLanguage == EZ_CurrentLanguage and EZ_Locale[key] ~= nil then return EZ_Locale[key] end
+    local language = EZ_Languages[EZ_StartupLanguage]
+    if language and language[key] ~= nil then return language[key] end
+    return EZ_DefaultLocale[key] or tostring(key or "")
+end
+
+local function EZ_TranslateWordFallback(value, custom, preset, language)
+    local words = EZ_WordPresets[language or EZ_CurrentLanguage]
     if not words and not custom and not preset then return value end
     local protected = {}
     local function isAscii(value)
@@ -760,16 +807,21 @@ local function EZ_TranslateWordFallback(value, custom, preset)
     return text
 end
 
-local function EZ_TranslateText(value)
+local function EZ_TranslateTextFor(language, value)
     if type(value) ~= "string" then return tostring(value or "") end
+    local resolved = EZ_ResolveLanguage(language) or EZ_CurrentLanguage
     local key = value:match("^loc:(.+)$")
     local lookup = key or value
-    local custom = EZ_CustomTexts[EZ_CurrentLanguage]
-    local preset = EZ_TextPresets[EZ_CurrentLanguage]
+    local custom = EZ_CustomTexts[resolved]
+    local preset = EZ_TextPresets[resolved]
     local translated = (custom and custom[lookup]) or (preset and preset[lookup])
     if translated ~= nil then return translated end
     if key then return EZ_CustomTexts.en[key] or EZ_TextPresets.en[key] or ("[" .. key .. "]") end
-    return EZ_TranslateWordFallback(value, custom, preset)
+    return EZ_TranslateWordFallback(value, custom, preset, resolved)
+end
+
+local function EZ_TranslateText(value)
+    return EZ_TranslateTextFor(EZ_CurrentLanguage, value)
 end
 
 local function EZ_TranslateError(value)
@@ -877,6 +929,8 @@ function EZ:SetLanguage(language)
     for k, v in pairs(EZ_DefaultLocale) do EZ_Locale[k] = v end
     for k, v in pairs(EZ_Languages[resolved]) do EZ_Locale[k] = v end
     EZ_CurrentLanguage = resolved
+    EZ_StartupLanguage = resolved
+    EZ_LanguageWasExplicitlyChosen = true
     EZ_RefreshLocale()
     return true
 end
@@ -919,8 +973,6 @@ function EZ:RegisterTranslations(language, translations)
     EZ_RefreshLocale()
     return true
 end
-
-EZ:SetLanguage("pt-BR")
 
 local EZ_Themes = {
     Default = {
@@ -3403,7 +3455,7 @@ function EZ_Startup.ShowLoadingScreen(title, subtitle, duration)
     local titleLabel = Instance.new("TextLabel")
     titleLabel.Size = UDim2.fromOffset(420, 24)
     titleLabel.BackgroundTransparency = 1
-    titleLabel.Text = title and EZ_TranslateText(title) or EZ_Locale.Loading
+    titleLabel.Text = title and EZ_TranslateTextFor(EZ_StartupLanguage, title) or EZ_StartupText("Loading")
     titleLabel.Font = EZ_Brand.Font
     titleLabel.TextSize = 18
     titleLabel.TextColor3 = EZ_Theme.Text
@@ -3415,7 +3467,7 @@ function EZ_Startup.ShowLoadingScreen(title, subtitle, duration)
     local subLabel = Instance.new("TextLabel")
     subLabel.Size = UDim2.fromOffset(420, 18)
     subLabel.BackgroundTransparency = 1
-    subLabel.Text = subtitle and EZ_TranslateText(subtitle) or EZ_Locale.PleaseWait
+    subLabel.Text = subtitle and EZ_TranslateTextFor(EZ_StartupLanguage, subtitle) or EZ_StartupText("PleaseWait")
     subLabel.Font = EZ_Brand.FontBody
     subLabel.TextSize = 13
     subLabel.TextColor3 = EZ_Theme.TextDim
@@ -3425,8 +3477,8 @@ function EZ_Startup.ShowLoadingScreen(title, subtitle, duration)
     subLabel.Parent = holder
     EZ_Paint(function() subLabel.TextColor3 = EZ_Theme.TextDim end, gui)
     EZ_BindLocaleRefresh(gui, function()
-        titleLabel.Text = title and EZ_TranslateText(title) or EZ_Locale.Loading
-        subLabel.Text = subtitle and EZ_TranslateText(subtitle) or EZ_Locale.PleaseWait
+        titleLabel.Text = title and EZ_TranslateTextFor(EZ_StartupLanguage, title) or EZ_StartupText("Loading")
+        subLabel.Text = subtitle and EZ_TranslateTextFor(EZ_StartupLanguage, subtitle) or EZ_StartupText("PleaseWait")
     end)
     local fadeInfo = TweenInfo.new(0.35, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
     EZ_Animate(letter, fadeInfo, { [fadeProp] = 0 }):Play()
@@ -3486,7 +3538,7 @@ function EZ_Startup.ShowDiscordPrompt(invite, callback)
     title.Position = UDim2.new(0.5, 0, 0, 76)
     title.AnchorPoint = Vector2.new(0.5, 0)
     title.BackgroundTransparency = 1
-    title.Text = EZ_Locale.JoinDiscord
+    title.Text = EZ_StartupText("JoinDiscord")
     title.Font = EZ_Brand.Font
     title.TextSize = 18
     title.TextColor3 = EZ_Theme.Text
@@ -3498,7 +3550,7 @@ function EZ_Startup.ShowDiscordPrompt(invite, callback)
     sub.Position = UDim2.new(0.5, 0, 0, 108)
     sub.AnchorPoint = Vector2.new(0.5, 0)
     sub.BackgroundTransparency = 1
-    sub.Text = EZ_Locale.DiscordSubtitle
+    sub.Text = EZ_StartupText("DiscordSubtitle")
     sub.Font = EZ_Brand.FontBody
     sub.TextSize = EZ_Visual.DetailText
     sub.TextColor3 = EZ_Theme.TextDim
@@ -3533,7 +3585,7 @@ function EZ_Startup.ShowDiscordPrompt(invite, callback)
     copyBtn.Position = UDim2.new(0, 20, 0, 216)
     copyBtn.BackgroundColor3 = EZ_Theme.Accent
     copyBtn.BorderSizePixel = 0
-    copyBtn.Text = EZ_Locale.CopyLink
+    copyBtn.Text = EZ_StartupText("CopyLink")
     copyBtn.Font = EZ_Brand.FontBody
     copyBtn.TextSize = 14
     copyBtn.TextColor3 = EZ_Theme.Background
@@ -3546,7 +3598,7 @@ function EZ_Startup.ShowDiscordPrompt(invite, callback)
     skipBtn.Position = UDim2.new(0.5, 4, 0, 216)
     skipBtn.BackgroundColor3 = EZ_Theme.Card
     skipBtn.BorderSizePixel = 0
-    skipBtn.Text = EZ_Locale.Skip
+    skipBtn.Text = EZ_StartupText("Skip")
     skipBtn.Font = EZ_Brand.FontBody
     skipBtn.TextSize = 14
     skipBtn.TextColor3 = EZ_Theme.Text
@@ -3554,10 +3606,10 @@ function EZ_Startup.ShowDiscordPrompt(invite, callback)
     skipBtn.Parent = frame
     local showingLink = false
     EZ_BindLocaleRefresh(gui, function()
-        title.Text = EZ_Locale.JoinDiscord
-        sub.Text = EZ_Locale.DiscordSubtitle
-        skipBtn.Text = EZ_Locale.Skip
-        if not showingLink then copyBtn.Text = EZ_Locale.CopyLink end
+        title.Text = EZ_StartupText("JoinDiscord")
+        sub.Text = EZ_StartupText("DiscordSubtitle")
+        skipBtn.Text = EZ_StartupText("Skip")
+        if not showingLink then copyBtn.Text = EZ_StartupText("CopyLink") end
     end)
     local skipSt = EZ_AddStroke(skipBtn, EZ_Theme.Border)
     EZ_AddRadius(skipBtn, "Theme")
@@ -3570,16 +3622,16 @@ function EZ_Startup.ShowDiscordPrompt(invite, callback)
         if setclipboard then setclipboard(link); copied = true
         elseif toclipboard then toclipboard(link); copied = true end
         if copied then
-            copyBtn.Text = EZ_Locale.Copied
+            copyBtn.Text = EZ_StartupText("Copied")
             task.delay(1.5, function()
-                if copyBtn.Parent then copyBtn.Text = EZ_Locale.CopyLink end
+                if copyBtn.Parent then copyBtn.Text = EZ_StartupText("CopyLink") end
             end)
         else
             showingLink = true
             copyBtn.Text = link
             task.delay(3, function()
                 showingLink = false
-                if copyBtn.Parent then copyBtn.Text = EZ_Locale.CopyLink end
+                if copyBtn.Parent then copyBtn.Text = EZ_StartupText("CopyLink") end
             end)
             return
         end
@@ -3587,6 +3639,106 @@ function EZ_Startup.ShowDiscordPrompt(invite, callback)
         callback(true)
     end)
     skipBtn.Activated:Connect(function() EZ_CloseTransientGui(gui); callback(false) end)
+    return gui
+end
+
+local function EZ_ShowLanguagePrompt(language, callback)
+    local resolved = EZ_ResolveLanguage(language)
+    if not resolved then
+        if callback then callback(false) end
+        return nil
+    end
+    local gui = Instance.new("ScreenGui")
+    gui.Name = EZ_RandName("Language")
+    gui.ResetOnSpawn = false
+    gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+    EZ_InitGui(gui, 360)
+    local frame = Instance.new("Frame")
+    frame.Name = "EZ_LanguagePrompt"
+    frame.Size = UDim2.fromOffset(460, 220)
+    frame.AnchorPoint = Vector2.new(0.5, 0.5)
+    frame.Position = UDim2.fromScale(0.5, 0.5)
+    frame.BackgroundColor3 = EZ_Theme.Background
+    frame.BorderSizePixel = 0
+    frame.Parent = gui
+    EZ_TrackTransientGui(gui, frame, 460, 220)
+    EZ_AddRadius(frame, "Window")
+    EZ_AddStroke(frame, EZ_Theme.Border)
+    EZ_RegTrans(frame)
+    local title = Instance.new("TextLabel")
+    title.Name = "EZ_LanguagePromptTitle"
+    title.Position = UDim2.fromOffset(20, 20)
+    title.Size = UDim2.new(1, -40, 0, 26)
+    title.BackgroundTransparency = 1
+    title.Font = EZ_Brand.Font
+    title.TextSize = 17
+    title.TextColor3 = EZ_Theme.Text
+    title.TextXAlignment = Enum.TextXAlignment.Left
+    title.Parent = frame
+    local message = Instance.new("TextLabel")
+    message.Name = "EZ_LanguagePromptMessage"
+    message.Position = UDim2.fromOffset(20, 58)
+    message.Size = UDim2.new(1, -40, 0, 64)
+    message.BackgroundTransparency = 1
+    message.Font = EZ_Brand.FontBody
+    message.TextSize = 13
+    message.TextColor3 = EZ_Theme.TextDim
+    message.TextWrapped = true
+    message.TextXAlignment = Enum.TextXAlignment.Left
+    message.TextYAlignment = Enum.TextYAlignment.Center
+    message.Parent = frame
+    local translateButton = Instance.new("TextButton")
+    translateButton.Name = "EZ_UseLanguage"
+    translateButton.Position = UDim2.new(0, 20, 1, -62)
+    translateButton.Size = UDim2.new(0.5, -26, 0, 42)
+    translateButton.BackgroundColor3 = EZ_Theme.Accent
+    translateButton.BorderSizePixel = 0
+    translateButton.AutoButtonColor = false
+    translateButton.Font = EZ_Brand.FontBody
+    translateButton.TextSize = 13
+    translateButton.TextColor3 = EZ_Theme.Background
+    translateButton.Parent = frame
+    EZ_AddRadius(translateButton, "Theme")
+    local keepButton = Instance.new("TextButton")
+    keepButton.Name = "EZ_KeepLanguage"
+    keepButton.Position = UDim2.new(0.5, 6, 1, -62)
+    keepButton.Size = UDim2.new(0.5, -26, 0, 42)
+    keepButton.BackgroundColor3 = EZ_Theme.Card
+    keepButton.BorderSizePixel = 0
+    keepButton.AutoButtonColor = false
+    keepButton.Font = EZ_Brand.FontBody
+    keepButton.TextSize = 13
+    keepButton.TextColor3 = EZ_Theme.Text
+    keepButton.Parent = frame
+    EZ_AddRadius(keepButton, "Theme")
+    EZ_AddStroke(keepButton, EZ_Theme.Border)
+    local languageName = EZ_LanguageNames[resolved] or resolved
+    local function refreshText()
+        title.Text = EZ_StartupText("LanguageDetectedTitle")
+        message.Text = string.format(EZ_StartupText("LanguageDetectedMessage"), languageName)
+        translateButton.Text = EZ_StartupText("TranslateUI")
+        keepButton.Text = EZ_StartupText("KeepCurrent")
+    end
+    EZ_Paint(function()
+        frame.BackgroundColor3 = EZ_Theme.Background
+        title.TextColor3 = EZ_Theme.Text
+        message.TextColor3 = EZ_Theme.TextDim
+        translateButton.BackgroundColor3 = EZ_Theme.Accent
+        translateButton.TextColor3 = EZ_Theme.Background
+        keepButton.BackgroundColor3 = EZ_Theme.Card
+        keepButton.TextColor3 = EZ_Theme.Text
+    end, gui)
+    EZ_BindLocaleRefresh(gui, refreshText)
+    refreshText()
+    local decided = false
+    local function finish(accepted)
+        if decided then return end
+        decided = true
+        EZ_CloseTransientGui(gui)
+        if callback then callback(accepted == true) end
+    end
+    translateButton.Activated:Connect(function() finish(true) end)
+    keepButton.Activated:Connect(function() finish(false) end)
     return gui
 end
 
@@ -3612,7 +3764,7 @@ function EZ_Startup.ShowKeyScreen(options, validator, callback)
     title.Size = UDim2.new(1, -24, 0, 24)
     title.Position = UDim2.fromOffset(16, 18)
     title.BackgroundTransparency = 1
-    title.Text = options.Title and EZ_TranslateText(options.Title) or EZ_Locale.EnterKey
+    title.Text = options.Title and EZ_TranslateTextFor(EZ_StartupLanguage, options.Title) or EZ_StartupText("EnterKey")
     title.Font = EZ_Brand.Font
     title.TextSize = 16
     title.TextColor3 = EZ_Theme.Text
@@ -3623,7 +3775,7 @@ function EZ_Startup.ShowKeyScreen(options, validator, callback)
     sub.Size = UDim2.new(1, -24, 0, 18)
     sub.Position = UDim2.fromOffset(16, 46)
     sub.BackgroundTransparency = 1
-    sub.Text = options.Subtitle and EZ_TranslateText(options.Subtitle) or EZ_Locale.EnterKeySubtitle
+    sub.Text = options.Subtitle and EZ_TranslateTextFor(EZ_StartupLanguage, options.Subtitle) or EZ_StartupText("EnterKeySubtitle")
     sub.Font = EZ_Brand.FontBody
     sub.TextSize = 12
     sub.TextColor3 = EZ_Theme.TextDim
@@ -3636,7 +3788,7 @@ function EZ_Startup.ShowKeyScreen(options, validator, callback)
     input.BackgroundColor3 = EZ_Theme.Card
     input.BorderSizePixel = 0
     input.Text = ""
-    input.PlaceholderText = EZ_Locale.EnterKeyPlaceholder
+    input.PlaceholderText = EZ_StartupText("EnterKeyPlaceholder")
     input.Font = EZ_Brand.FontMono
     input.TextSize = 13
     input.TextColor3 = EZ_Theme.Text
@@ -3656,7 +3808,7 @@ function EZ_Startup.ShowKeyScreen(options, validator, callback)
     note.Size = UDim2.new(1, -32, 0, 18)
     note.Position = UDim2.fromOffset(16, 124)
     note.BackgroundTransparency = 1
-    note.Text = EZ_TranslateText(options.Note or "")
+    note.Text = EZ_TranslateTextFor(EZ_StartupLanguage, options.Note or "")
     note.Font = EZ_Brand.FontBody
     note.TextSize = 11
     note.TextColor3 = EZ_Theme.TextDim
@@ -3668,7 +3820,7 @@ function EZ_Startup.ShowKeyScreen(options, validator, callback)
     submit.Position = UDim2.new(0, 16, 0, 162)
     submit.BackgroundColor3 = EZ_Theme.Accent
     submit.BorderSizePixel = 0
-    submit.Text = EZ_Locale.Submit
+    submit.Text = EZ_StartupText("Submit")
     submit.Font = EZ_Brand.FontBody
     submit.TextSize = 13
     submit.TextColor3 = EZ_Theme.Background
@@ -3681,7 +3833,7 @@ function EZ_Startup.ShowKeyScreen(options, validator, callback)
     cancel.Position = UDim2.new(0.5, 5, 0, 162)
     cancel.BackgroundColor3 = EZ_Theme.CardHover
     cancel.BorderSizePixel = 0
-    cancel.Text = EZ_Locale.Cancel
+    cancel.Text = EZ_StartupText("Cancel")
     cancel.Font = EZ_Brand.FontBody
     cancel.TextSize = 13
     cancel.TextColor3 = EZ_Theme.TextDim
@@ -3704,13 +3856,13 @@ function EZ_Startup.ShowKeyScreen(options, validator, callback)
     err.Parent = frame
     local statusKey
     EZ_BindLocaleRefresh(gui, function()
-        title.Text = options.Title and EZ_TranslateText(options.Title) or EZ_Locale.EnterKey
-        sub.Text = options.Subtitle and EZ_TranslateText(options.Subtitle) or EZ_Locale.EnterKeySubtitle
-        note.Text = EZ_TranslateText(options.Note or "")
-        input.PlaceholderText = EZ_Locale.EnterKeyPlaceholder
-        submit.Text = EZ_Locale.Submit
-        cancel.Text = EZ_Locale.Cancel
-        err.Text = statusKey and EZ_Locale[statusKey] or ""
+        title.Text = options.Title and EZ_TranslateTextFor(EZ_StartupLanguage, options.Title) or EZ_StartupText("EnterKey")
+        sub.Text = options.Subtitle and EZ_TranslateTextFor(EZ_StartupLanguage, options.Subtitle) or EZ_StartupText("EnterKeySubtitle")
+        note.Text = EZ_TranslateTextFor(EZ_StartupLanguage, options.Note or "")
+        input.PlaceholderText = EZ_StartupText("EnterKeyPlaceholder")
+        submit.Text = EZ_StartupText("Submit")
+        cancel.Text = EZ_StartupText("Cancel")
+        err.Text = statusKey and EZ_StartupText(statusKey) or ""
     end)
     local submitting = false
     local validationTask, validationGeneration = nil, 0
@@ -3728,7 +3880,7 @@ function EZ_Startup.ShowKeyScreen(options, validator, callback)
         local generation = validationGeneration
         local key = input.Text
         statusKey = "Validating"
-        err.Text = EZ_Locale[statusKey]
+        err.Text = EZ_StartupText(statusKey)
         err.TextColor3 = EZ_Theme.TextDim
         task.spawn(function()
             if generation ~= validationGeneration or EZ_Destroyed or not gui.Parent then return end
@@ -3749,7 +3901,7 @@ function EZ_Startup.ShowKeyScreen(options, validator, callback)
             if not resolved then
                 cancelValidation()
                 statusKey = "KeyTimeout"
-                err.Text = EZ_Locale[statusKey]
+                err.Text = EZ_StartupText(statusKey)
                 err.TextColor3 = EZ_Theme.Error
                 return
             end
@@ -3759,7 +3911,7 @@ function EZ_Startup.ShowKeyScreen(options, validator, callback)
                 callback(true, key)
             else
                 statusKey = "InvalidKey"
-                err.Text = EZ_Locale[statusKey]
+                err.Text = EZ_StartupText(statusKey)
                 err.TextColor3 = EZ_Theme.Error
                 input.Text = ""
             end
@@ -4128,6 +4280,7 @@ end
 function EZ:CreateWindow(options)
     if EZ_Destroyed then return nil, "Library was destroyed" end
     options = options or {}
+    EZ_DetectedLanguage, EZ_DetectedLocale = EZ_DetectClientLanguage()
     if type(options.ReducedMotion) == "boolean" then EZ:SetReducedMotion(options.ReducedMotion) end
     local sidebarFont = options.SidebarFont
     if typeof(sidebarFont) ~= "EnumItem" or sidebarFont.EnumType ~= Enum.Font then sidebarFont = EZ_Brand.FontSidebar end
@@ -4156,7 +4309,9 @@ function EZ:CreateWindow(options)
     end
     local EZ_Name = options.Name or "Eazy UI"
     local EZ_SubTitle = options.SubTitle or ""
+    local startupLanguageOverride = options.Language and EZ_ResolveLanguage(options.Language) or nil
     if options.Language then EZ:SetLanguage(options.Language) end
+    EZ_StartupLanguage = startupLanguageOverride or EZ_DetectedLanguage
     if options.Theme then EZ:SetTheme(options.Theme) end
     local EZ_Size = options.Size or UDim2.fromOffset(760, 500)
     local EZ_MinKey = options.MinimizeKey or Enum.KeyCode.RightControl
@@ -5193,10 +5348,6 @@ function EZ:CreateWindow(options)
                     data.Label.TextColor3 = data.Active and EZ_Theme.Text or EZ_DockMuted()
                     data.IconInitial.TextColor3 = data.Active and EZ_Theme.Accent or EZ_DockMuted()
                     if data.Icon and data.Icon.Parent then data.Icon.ImageColor3 = data.Active and EZ_Theme.Accent or EZ_DockMuted() end
-                    if data.ActiveIndicator then
-                        data.ActiveIndicator.BackgroundColor3 = EZ_Theme.Accent
-                        data.ActiveIndicator.Visible = data.Active == true
-                    end
                 end
                 updatePanelButtonAppearance(data, false)
             end
@@ -6308,10 +6459,6 @@ function EZ:CreateWindow(options)
                 TextColor3 = active and EZ_Theme.Text or EZ_DockMuted(),
             })
             data.IconInitial.TextColor3 = active and EZ_Theme.Accent or EZ_DockMuted()
-            if data.ActiveIndicator then
-                data.ActiveIndicator.BackgroundColor3 = EZ_Theme.Accent
-                data.ActiveIndicator.Visible = active == true
-            end
             if data.Icon then
                 animateDock(data, "icon", data.Icon, EZ_Ease.Fast, {
                     ImageColor3 = active and EZ_Theme.Accent or EZ_DockMuted(),
@@ -6945,20 +7092,8 @@ function EZ:CreateWindow(options)
             lbl.TextTruncate = Enum.TextTruncate.AtEnd
             lbl.Parent = btn
 
-            local activeIndicator = Instance.new("Frame")
-            activeIndicator.Name = "EZ_TabActiveIndicator"
-            activeIndicator.AnchorPoint = Vector2.new(0.5, 1)
-            activeIndicator.Position = UDim2.new(0.5, 0, 1, -3)
-            activeIndicator.Size = UDim2.fromOffset(18, 3)
-            activeIndicator.BackgroundColor3 = EZ_Theme.Accent
-            activeIndicator.BorderSizePixel = 0
-            activeIndicator.ZIndex = 24
-            activeIndicator.Visible = false
-            activeIndicator.Parent = btn
-            EZ_AddRadius(activeIndicator, 2)
-
             data.Button = btn; data.Label = lbl; data.Page = nil; data.Icon = iconLbl
-            data.IconInitial = iconInitial; data.ActiveIndicator = activeIndicator; data.Active = false; data.Title = EZ_TranslateText(tabTitle)
+            data.IconInitial = iconInitial; data.Active = false; data.Title = EZ_TranslateText(tabTitle)
             data.DockSearchText = EZ_SearchText(data.Title .. " " .. EZ_SearchOriginal(tabTitle))
             local panelButton = Instance.new("TextButton")
             panelButton.Name = "EZ_DockItem"
@@ -9438,6 +9573,25 @@ function EZ:CreateWindow(options)
         end
 
         if EZ_AutoLoad then EZ_Window:LoadAutoConfig() end
+
+        if not EZ_LanguageWasExplicitlyChosen
+            and not EZ_LanguagePromptShown
+            and EZ_DetectedLanguage ~= "en"
+            and EZ_DetectedLanguage ~= EZ_CurrentLanguage then
+            EZ_LanguagePromptShown = true
+            local suggestedLanguage = EZ_DetectedLanguage
+            EZ_ShowLanguagePrompt(suggestedLanguage, function(accepted)
+                if EZ_Destroyed then return end
+                if accepted then
+                    if not EZ:SetLanguage(suggestedLanguage) then return end
+                else
+                    EZ_LanguageWasExplicitlyChosen = true
+                end
+                if EZ_Window.AutoSave and EZ_Window._ScheduleSave then
+                    EZ_Window:_ScheduleSave(EZ_Window.CurrentConfig)
+                end
+            end)
+        end
 
         return EZ_Window
     end
