@@ -1,11 +1,11 @@
 --[[
-    Eazy UI v0.9.102
+    Eazy UI v0.9.104
     Open-source Roblox GUI library with minimal dependencies.
     Join our discord!: https://discord.gg/9VE4PXFDSg
 ]]
 
 local EZ = {}
-EZ.Version = "0.9.102"
+EZ.Version = "0.9.104"
 local EZ_Destroyed = false
 
 local TweenService = game:GetService("TweenService")
@@ -32,8 +32,8 @@ local EZ_Locale = {
     AllTabs = "All tabs", SearchTabs = "Search tabs...", NoTabs = "No tabs found.",
     Language = "Language", LanguageDesc = "Change the language of Eazy UI",
     LanguageDetectedTitle = "Language detected",
-    LanguageDetectedMessage = "We detected your Roblox language is %s. Would you like to translate the interface?",
-    TranslateUI = "Translate UI", KeepCurrent = "Keep current",
+    LanguageDetectedMessage = "We detected your Roblox language is %s. Would you like to change the interface language?",
+    TranslateUI = "Change UI language", KeepCurrent = "Keep current",
     InputPlaceholder = "Type here...", LogoutMessage = "Logged out. Restart to re-enter key.",
     ConfigUnregistered = "%d saved field(s) were not registered and were kept.",
     Loading = "Loading",
@@ -86,10 +86,8 @@ local EZ_Locale = {
 local EZ_DefaultLocale = table.clone(EZ_Locale)
 local EZ_LocaleListeners = {}
 local EZ_CurrentLanguage = "en"
-local EZ_LanguageWasExplicitlyChosen = false
 local EZ_LanguagePromptShown = false
 local EZ_DetectedLanguage = "en"
-local EZ_DiscordLanguage = "en"
 local EZ_StartupLanguage = "en"
 local EZ_Languages = {
     en = {},
@@ -100,8 +98,8 @@ local EZ_Languages = {
         AllTabs = "Todas as abas", SearchTabs = "Buscar abas...", NoTabs = "Nenhuma aba encontrada.",
         Language = "Idioma", LanguageDesc = "Mudar o idioma da Eazy UI",
         LanguageDetectedTitle = "Idioma detectado",
-        LanguageDetectedMessage = "Identificamos que o idioma do seu Roblox é %s. Gostaria de traduzir a interface?",
-        TranslateUI = "Traduzir interface", KeepCurrent = "Manter idioma atual",
+        LanguageDetectedMessage = "Identificamos que o idioma do seu Roblox é %s. Gostaria de mudar o idioma da interface?",
+        TranslateUI = "Mudar idioma da interface", KeepCurrent = "Manter idioma atual",
         InputPlaceholder = "Digite aqui...",
         LogoutMessage = "Sessão encerrada. Reinicie para inserir a chave novamente.",
         ConfigUnregistered = "%d campo(s) salvo(s) ainda não foram registrados e foram mantidos.",
@@ -148,8 +146,8 @@ local EZ_Languages = {
         AllTabs = "Todas las pestañas", SearchTabs = "Buscar pestañas...", NoTabs = "No se encontraron pestañas.",
         Language = "Idioma", LanguageDesc = "Cambiar el idioma de Eazy UI",
         LanguageDetectedTitle = "Idioma detectado",
-        LanguageDetectedMessage = "Detectamos que el idioma de Roblox es %s. ¿Quieres traducir la interfaz?",
-        TranslateUI = "Traducir interfaz", KeepCurrent = "Mantener idioma actual",
+        LanguageDetectedMessage = "Detectamos que el idioma de Roblox es %s. ¿Quieres cambiar el idioma de la interfaz?",
+        TranslateUI = "Cambiar idioma de la interfaz", KeepCurrent = "Mantener idioma actual",
         InputPlaceholder = "Escribe aquí...",
         LogoutMessage = "Sesión cerrada. Reinicia para introducir la clave de nuevo.",
         ConfigUnregistered = "%d campo(s) guardado(s) no estaban registrados y se conservaron.",
@@ -712,12 +710,27 @@ end
 
 local function EZ_DetectClientLanguage()
     local serviceOk, service = pcall(function() return game:GetService("LocalizationService") end)
+    local playersOk, players = pcall(function() return game:GetService("Players") end)
+    local player = playersOk and players and players.LocalPlayer
+    if serviceOk and service and player then
+        local ok, locale = pcall(function()
+            local translator = service:GetTranslatorForPlayerAsync(player)
+            return translator and translator.LocaleId
+        end)
+        if ok and type(locale) == "string" and locale ~= "" then
+            return EZ_ResolveLanguage(locale) or "en"
+        end
+        local ok, locale = pcall(function() return player.LocaleId end)
+        if ok and type(locale) == "string" and locale ~= "" then
+            return EZ_ResolveLanguage(locale) or "en"
+        end
+    end
     if serviceOk and service then
-        for _, property in ipairs({ "RobloxLocaleId", "SystemLocaleId" }) do
-            local ok, value = pcall(function() return service[property] end)
-            if ok and type(value) == "string" and value ~= "" then
-                local resolved = EZ_ResolveLanguage(value)
-                if resolved then return resolved end
+        for _, property in ipairs({ "SystemLocaleId", "RobloxLocaleId" }) do
+            local ok, locale = pcall(function() return service[property] end)
+            if ok and type(locale) == "string" and locale ~= "" then
+                local language = EZ_ResolveLanguage(locale)
+                if language then return language end
             end
         end
     end
@@ -735,7 +748,7 @@ local function EZ_StartupText(key)
 end
 
 local function EZ_DiscordPromptText(key)
-    local language = EZ_DiscordLanguage
+    local language = EZ_DetectedLanguage
     local custom = EZ_CustomTexts[language]
     if custom and custom[key] ~= nil then return custom[key] end
     if language == EZ_CurrentLanguage and EZ_Locale[key] ~= nil then return EZ_Locale[key] end
@@ -936,7 +949,6 @@ function EZ:SetLanguage(language)
     for k, v in pairs(EZ_Languages[resolved]) do EZ_Locale[k] = v end
     EZ_CurrentLanguage = resolved
     EZ_StartupLanguage = resolved
-    EZ_LanguageWasExplicitlyChosen = true
     EZ_RefreshLocale()
     return true
 end
@@ -3505,26 +3517,6 @@ function EZ_Startup.ShowLoadingScreen(title, subtitle, duration)
 end
 
 function EZ_Startup.ShowDiscordPrompt(invite, callback)
-    local playersOk, players = pcall(function() return game:GetService("Players") end)
-    local serviceOk, service = pcall(function() return game:GetService("LocalizationService") end)
-    local player = playersOk and players and players.LocalPlayer
-    local locale
-    if serviceOk and service and player then
-        local ok, value = pcall(function()
-            local translator = service:GetTranslatorForPlayerAsync(player)
-            return translator and translator.LocaleId
-        end)
-        if ok and type(value) == "string" and value ~= "" then locale = value end
-    end
-    if not locale and player then
-        local ok, value = pcall(function() return player.LocaleId end)
-        if ok and type(value) == "string" and value ~= "" then locale = value end
-    end
-    if not locale and serviceOk and service then
-        local ok, value = pcall(function() return service.SystemLocaleId end)
-        if ok then locale = value end
-    end
-    EZ_DiscordLanguage = EZ_ResolveLanguage(locale) or "en"
     local gui = Instance.new("ScreenGui")
     gui.Name = EZ_RandName("Discord")
     gui.ResetOnSpawn = false
@@ -9611,19 +9603,13 @@ function EZ:CreateWindow(options)
 
         if EZ_AutoLoad then EZ_Window:LoadAutoConfig() end
 
-        if not EZ_LanguageWasExplicitlyChosen
-            and not EZ_LanguagePromptShown
-            and EZ_DetectedLanguage ~= "en"
+        if not EZ_LanguagePromptShown
             and EZ_DetectedLanguage ~= EZ_CurrentLanguage then
             EZ_LanguagePromptShown = true
             local suggestedLanguage = EZ_DetectedLanguage
             EZ_ShowLanguagePrompt(suggestedLanguage, function(accepted)
                 if EZ_Destroyed then return end
-                if accepted then
-                    if not EZ:SetLanguage(suggestedLanguage) then return end
-                else
-                    EZ_LanguageWasExplicitlyChosen = true
-                end
+                if accepted and not EZ:SetLanguage(suggestedLanguage) then return end
                 if EZ_Window.AutoSave and EZ_Window._ScheduleSave then
                     EZ_Window:_ScheduleSave(EZ_Window.CurrentConfig)
                 end
